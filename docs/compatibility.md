@@ -30,7 +30,8 @@ Same read path; just select the smaller flash size (`--size 1.5M`).
 
 ### Tier C — same ECU generation, other engines
 Reading **plausibly** works, but the address map and everything downstream must be re-checked
-per ECU. Treat as unverified.
+per ECU. Treat as unverified. Examples in this generation: Lexus **2.0T (8AR-FTS)** across the
+NX/RX/IS/GS/RC 200t, Toyota **Corolla/Auris 1.2T**, **Camry 2.0**, and **Prado 4.0**.
 
 ## Before trying another vehicle
 1. **Read first — it is non-destructive.**

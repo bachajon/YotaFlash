@@ -2,9 +2,15 @@
 
 **Open-source ECU reading and research for Denso "Gen-2" (RH850) Toyota & Lexus engine ECUs.**
 
-Reference platform: **2016–2023 Toyota Tacoma 3.5L V6 (2GR-FKS)**. The same OBD read protocol
-is shared across a wide range of same-generation Toyota/Lexus engine ECUs — see
-[docs/compatibility.md](docs/compatibility.md).
+Reference platform: **2016–2023 Toyota Tacoma 3.5L V6 (2GR-FKS)**. The same OBD read protocol is
+shared across a wide range of same-generation Toyota/Lexus engine ECUs:
+
+| Same 2GR-FKS 3.5L V6 — highest confidence | Same Denso Gen-2 family — read likely; rest per-ECU |
+| --- | --- |
+| **Toyota:** Tacoma · Highlander · Sienna · Avalon · Camry V6 | Lexus 2.0T 8AR-FTS (NX/RX/IS/GS/RC 200t) |
+| **Lexus:** RX350 · ES350 · IS350 · GS350 | Toyota Corolla/Auris 1.2T · Camry 2.0 · Prado 4.0 |
+
+Full tiered list + caveats: [docs/compatibility.md](docs/compatibility.md).
 
 ToyECU exists so owners can read their own ECU, and so the community can build an open,
 peer-reviewed map of what's inside it — without any closed, paid tool. Everything here is
@@ -22,9 +28,9 @@ own vehicle.
 | Pillar | State |
 |--------|-------|
 | **Reading** | ✅ Working, multi-platform, validated byte-for-byte on the reference ECU |
-| **Writing** | 🟡 Documented, reproduced in an emulator only — **not** implemented or hardware-verified |
+| **Writing** | 🟡 Protocol **fully documented** (reproduced in an emulator); no writer shipped, not hardware-verified |
 | **Mapping** (table definitions) | 🟠 In progress — this is where contributed bins matter most |
-| **Checksumming** | 🟡 Understood and validated offline — implementation **withheld** until writing is verified |
+| **Checksumming** | 🟡 Method **fully documented** + validated offline; no turnkey tool shipped until writing is verified |
 
 ### Reading ✅
 A working, open, read-only flash reader in [`reader/`](reader/). Pure Python standard library;
@@ -32,21 +38,21 @@ runs on macOS, Linux, and Windows. It pulls the full internal flash over OBD-II 
 UDS services — no vendor software, no bootloader kernel, no security unlock, no password.
 Protocol: [docs/read-protocol.md](docs/read-protocol.md).
 
-### Writing 🟡 — documented, not implemented
-We understand the write path and have reproduced the full sequence against a software
-emulator, but it has **never** been run on real hardware and **no writer is published**.
-Writing is destructive; we will not ship one we haven't validated. Details and the validation
-plan: [docs/write-findings.md](docs/write-findings.md).
+### Writing 🟡 — protocol documented, no writer shipped
+The full **byte-level** write protocol is documented (and reproduced against a software
+emulator), but it has **never** been run on real hardware and **no writer is published** —
+writing is destructive and we won't ship a flasher we haven't validated. Full sequence:
+[docs/write-findings.md](docs/write-findings.md).
 
 ### Mapping 🟠
 Locating the tunable tables — fuel, timing, cam, load/boost, rev limit, throttle, shift — in
 the image. This is a differential problem: it gets easier the more factory and modified
 calibrations can be compared. Work in progress.
 
-### Checksumming 🟡 — understood, withheld
-A modified image must have two ROM checksums regenerated. We know how both are computed and
-have validated it offline against factory images, but we are **not** publishing an
-implementation: it is only useful for flashing, and flashing isn't verified yet. Reasoning:
+### Checksumming 🟡 — method documented, no tool shipped
+A modified image needs two ROM checksums regenerated. The **full method** is documented and
+validated offline against factory images (every byte matches); we just don't ship a **turnkey
+tool**, since that only helps flash an image and flashing isn't verified yet. Method:
 [docs/checksum-findings.md](docs/checksum-findings.md).
 
 ---
