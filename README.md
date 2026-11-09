@@ -3,14 +3,30 @@
 **Open-source ECU reading and research for Denso "Gen-2" (RH850) Toyota & Lexus engine ECUs.**
 
 Reference platform: **2016–2023 Toyota Tacoma 3.5L V6 (2GR-FKS)**. The same OBD read protocol is
-shared across a wide range of same-generation Toyota/Lexus engine ECUs:
+shared across a wide range of same-generation Toyota/Lexus engine ECUs.
 
-| Same 2GR-FKS 3.5L V6 — highest confidence | Same Denso Gen-2 family — read likely; rest per-ECU |
-| --- | --- |
-| **Toyota:** Tacoma · Highlander · Sienna · Avalon · Camry V6 | Lexus 2.0T 8AR-FTS (NX/RX/IS/GS/RC 200t) |
-| **Lexus:** RX350 · ES350 · IS350 · GS350 | Toyota Corolla/Auris 1.2T · Camry 2.0 · Prado 4.0 |
+### 🚗 Will it work on your Toyota / Lexus?
 
-Full tiered list + caveats: [docs/compatibility.md](docs/compatibility.md).
+**🟢 Verified** · **🟡 Maybe** · **🟠 Slight maybe** — rates the non-destructive **read**; writing
+and checksum are per-ECU regardless. Years are approximate; the real gate is the ECU generation
+(it answers on `0x700`/`0x708` and uses a Denso `76F02xx` MCU). Detail + caveats:
+[docs/compatibility.md](docs/compatibility.md).
+
+| Make | Years | Model (engine) | Read |
+| --- | --- | --- | :---: |
+| Toyota | 2016–2023 | Tacoma — 3.5 V6 (2GR-FKS) | 🟢 |
+| Toyota | 2017–2023 | Highlander — 3.5 V6 (2GR-FKS) | 🟡 |
+| Toyota | 2017–2020 | Sienna — 3.5 V6 (2GR-FKS) | 🟡 |
+| Toyota | 2016–2022 | Avalon — 3.5 V6 (2GR-FKS) | 🟡 |
+| Toyota | 2018–2024 | Camry — 3.5 V6 (2GR-FKS) | 🟡 |
+| Lexus  | 2016–2022 | RX350 — 3.5 V6 (2GR-FKS) | 🟡 |
+| Lexus  | 2019–2024 | ES350 — 3.5 V6 (2GR-FKS) | 🟡 |
+| Lexus  | 2016–2023 | IS350 — 3.5 V6 (2GR-FKS) | 🟡 |
+| Lexus  | 2016–2020 | GS350 — 3.5 V6 (2GR-FKS) | 🟡 |
+| Lexus  | 2015–2022 | NX/RX/IS/GS/RC 200t–300 — 2.0T (8AR-FTS) | 🟠 |
+| Toyota | 2015–2019 | Corolla / Auris — 1.2T (8NR-FTS) | 🟠 |
+| Toyota | 2015–2019 | Camry — 2.0 (China) | 🟠 |
+| Toyota | 2016–2020 | Land Cruiser Prado — 4.0 V6 (1GR-FE) | 🟠 |
 
 ToyECU exists so owners can read their own ECU, and so the community can build an open,
 peer-reviewed map of what's inside it — without any closed, paid tool. Everything here is
