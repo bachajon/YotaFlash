@@ -2,11 +2,6 @@
 
 **Open-source ECU read, write, and checksum correction research for Denso "Gen-2" (RH850) Toyota & Lexus engine ECUs.**
 
-This project exists so owners can read their own ECU, and so the community can build an open,
-peer-reviewed map of what's inside it — without any closed, paid tool. Everything here is
-plain protocol facts and working code. The read is non-destructive and **safe** to run on your
-own vehicle.
-
 Initial testing was confirmed on a **2019 Toyota Tacoma 3.5L V6 (2GR-FKS)**. The same OBD read protocol is
 shared across a wide range of same-generation Toyota/Lexus engine ECUs.
 

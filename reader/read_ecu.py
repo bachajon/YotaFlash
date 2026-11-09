@@ -46,6 +46,10 @@ FLASH_SIZES = {"1.28M": 0x140000, "1.5M": 0x180000, "2M": 0x200000}
 DEFAULT_SIZE = "2M"
 
 
+class ReadCancelled(Exception):
+    """Raised by dump() when should_cancel() returns True (used by the web UI to stop a read)."""
+
+
 def read_block(tp: IsoTp, off: int, length: int, retries: int = 6, timeout: float = 2.0) -> bytes:
     """One ReadMemoryByAddress: 23 15 01 <4-byte big-endian offset> <1-byte length> -> 63 <data>.
     Resilient to transient ISO-TP timeouts (a slow Flow Control over WiFi): the whole block is
@@ -75,9 +79,13 @@ def read_block(tp: IsoTp, off: int, length: int, retries: int = 6, timeout: floa
 
 
 def dump(tp: IsoTp, start: int = 0x000000, end: int = 0x200000, block: int = BLOCK,
-         progress: bool = True) -> bytes:
+         progress: bool = True, on_progress=None, should_cancel=None) -> bytes:
     """Enter Extended Session, read [start, end) in `block`-sized ReadMemoryByAddress requests,
-    return to Default Session, and return the assembled image."""
+    return to Default Session, and return the assembled image.
+
+    on_progress(done, total, rate_kib) -- optional callback, invoked at ~64 KiB intervals (for a
+    GUI/web UI to show progress). should_cancel() -> True aborts with ReadCancelled, after the ECU
+    is returned to the default session."""
     r = tp.request(REQ_ID, b"\x10\x03", timeout=2.0)
     if not r or r[0].negative or r[0].data[:2] != b"\x50\x03":
         raise RuntimeError(f"could not enter Extended Session (10 03): {r or 'no reply'}")
@@ -88,14 +96,19 @@ def dump(tp: IsoTp, start: int = 0x000000, end: int = 0x200000, block: int = BLO
     try:
         with tp.keepalive(REQ_ID):      # 3E 80 in the gaps; back-to-back reads also hold S3 open
             while off < end:
+                if should_cancel is not None and should_cancel():
+                    raise ReadCancelled()
                 length = min(block, end - off)
                 image[off - start: off - start + length] = read_block(tp, off, length)
                 off += length
-                if progress and (off % (64 * 1024) < block or off >= end):
+                if (off % (64 * 1024) < block) or off >= end:
                     done = off - start
                     rate = done / max(time.monotonic() - t0, 1e-6) / 1024
-                    print(f"\r  {done:>8}/{end - start} B ({100 * done / (end - start):5.1f}%)"
-                          f"  {rate:6.1f} KiB/s", end="", file=sys.stderr, flush=True)
+                    if on_progress is not None:
+                        on_progress(done, end - start, rate)
+                    if progress:
+                        print(f"\r  {done:>8}/{end - start} B ({100 * done / (end - start):5.1f}%)"
+                              f"  {rate:6.1f} KiB/s", end="", file=sys.stderr, flush=True)
     finally:
         try:
             tp.request(REQ_ID, b"\x10\x01", timeout=1.0)   # always return to default session
