@@ -17,22 +17,22 @@ See: [docs/compatibility.md](docs/compatibility.md).
 > 📝 **This table is updated as GitHub users confirm results on their own vehicles** — open an
 > issue or PR with your make / year / model and what worked (or didn't).
 
-| Years | Make / Model (engine) | Read | Write | CVN |
-| --- | --- | :-: | :-: | :-: |
-| 2016–2023 | Toyota Tacoma — 3.5 V6 (2GR-FKS) | 🟢 | 🟡 | 🟢 |
-| 2017–2023 | Toyota Highlander — 3.5 V6 (2GR-FKS) | 🟡 | 🟡 | 🟡 |
-| 2017–2020 | Toyota Sienna — 3.5 V6 (2GR-FKS) | 🟡 | 🟡 | 🟡 |
-| 2016–2022 | Toyota Avalon — 3.5 V6 (2GR-FKS) | 🟡 | 🟡 | 🟡 |
-| 2018–2024 | Toyota Camry — 3.5 V6 (2GR-FKS) | 🟡 | 🟡 | 🟡 |
-| 2016–2022 | Lexus RX350 — 3.5 V6 (2GR-FKS) | 🟡 | 🟡 | 🟡 |
-| 2019–2024 | Lexus ES350 — 3.5 V6 (2GR-FKS) | 🟡 | 🟡 | 🟡 |
-| 2016–2023 | Lexus IS350 — 3.5 V6 (2GR-FKS) | 🟡 | 🟡 | 🟡 |
-| 2016–2020 | Lexus GS350 — 3.5 V6 (2GR-FKS) | 🟡 | 🟡 | 🟡 |
-| 2015–2022 | Lexus NX/RX/IS/GS/RC 200t–300 — 2.0T (8AR-FTS) | 🟠 | 🟠 | 🟠 |
-| 2015–2019 | Toyota Corolla / Auris — 1.2T (8NR-FTS) | 🟠 | 🟠 | 🟠 |
-| 2015–2019 | Toyota Camry — 2.0 (China) | 🟠 | 🟠 | 🟠 |
-| 2016–2020 | Toyota Hilux / Prado / Fortuner — 2.4–2.8 diesel | 🟠 | 🟠 | 🟠 |
-| 2016–2020 | Toyota Land Cruiser Prado — 4.0 V6 (1GR-FE) | 🟠 | 🟠 | 🟠 |
+| Years | Make / Model | Engine | Read | Write | CVN |
+| --- | --- | --- | :-: | :-: | :-: |
+| 2016–2023 | Toyota Tacoma | 3.5 V6 (2GR-FKS) | 🟢 | 🟡 | 🟢 |
+| 2017–2023 | Toyota Highlander | 3.5 V6 (2GR-FKS) | 🟡 | 🟡 | 🟡 |
+| 2017–2020 | Toyota Sienna | 3.5 V6 (2GR-FKS) | 🟡 | 🟡 | 🟡 |
+| 2016–2022 | Toyota Avalon | 3.5 V6 (2GR-FKS) | 🟡 | 🟡 | 🟡 |
+| 2018–2024 | Toyota Camry | 3.5 V6 (2GR-FKS) | 🟡 | 🟡 | 🟡 |
+| 2016–2022 | Lexus RX350 | 3.5 V6 (2GR-FKS) | 🟡 | 🟡 | 🟡 |
+| 2019–2024 | Lexus ES350 | 3.5 V6 (2GR-FKS) | 🟡 | 🟡 | 🟡 |
+| 2016–2023 | Lexus IS350 | 3.5 V6 (2GR-FKS) | 🟡 | 🟡 | 🟡 |
+| 2016–2020 | Lexus GS350 | 3.5 V6 (2GR-FKS) | 🟡 | 🟡 | 🟡 |
+| 2015–2022 | Lexus NX/RX/IS/GS/RC 200t–300 | 2.0T (8AR-FTS) | 🟠 | 🟠 | 🟠 |
+| 2015–2019 | Toyota Corolla / Auris | 1.2T (8NR-FTS) | 🟠 | 🟠 | 🟠 |
+| 2015–2019 | Toyota Camry | 2.0 (China) | 🟠 | 🟠 | 🟠 |
+| 2016–2020 | Toyota Hilux / Prado / Fortuner | 2.4–2.8 diesel | 🟠 | 🟠 | 🟠 |
+| 2016–2020 | Toyota Land Cruiser Prado | 4.0 V6 (1GR-FE) | 🟠 | 🟠 | 🟠 |
 
 
 > ⚠️ **Scope.** This is for research and for tuning your **own** vehicle, for off-road /
