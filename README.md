@@ -1,4 +1,4 @@
-# ToyECU
+# YotaFlash
 
 **Open-source ECU read, write, and checksum correction research for Denso "Gen-2" (RH850) Toyota & Lexus engine ECUs.**
 
@@ -100,7 +100,7 @@ Pick your flash size with `--size 1.28M|1.5M|2M` (default `2M`). More in
 - For research and for tuning **your own** vehicle; off-road / competition use.
 - **You** are responsible for your vehicle's compliance. Emissions-related calibration changes
   on a road-registered vehicle are illegal in many jurisdictions (e.g. the US Clean Air Act).
-  ToyECU does not endorse or assist illegal modifications.
+  YotaFlash does not endorse or assist illegal modifications.
 - This is independent, derivative research produced from owners' own vehicles. It documents a
   protocol; it does not reproduce, bundle, or depend on anyone's proprietary software.
 - No warranty. Working on an ECU carries risk; the read is non-destructive, but you proceed at
