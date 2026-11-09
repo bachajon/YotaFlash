@@ -10,6 +10,3 @@ __pycache__/
 *.cuw
 # raw CAN / OBD logs can contain a full image as hex
 *.log
-
-# per-contributor image collections live off-repo; only bins/manifest.md is tracked
-bins/images/

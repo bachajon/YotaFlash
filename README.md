@@ -40,8 +40,8 @@ plan: [docs/write-findings.md](docs/write-findings.md).
 
 ### Mapping 🟠
 Locating the tunable tables — fuel, timing, cam, load/boost, rev limit, throttle, shift — in
-the image. This is a differential problem that gets dramatically easier with more real bins to
-compare. **This is how you can help:** [CONTRIBUTING.md](CONTRIBUTING.md).
+the image. This is a differential problem: it gets easier the more factory and modified
+calibrations can be compared. Work in progress.
 
 ### Checksumming 🟡 — understood, withheld
 A modified image must have two ROM checksums regenerated. We know how both are computed and
@@ -78,14 +78,6 @@ python3 read_ecu.py -t serial:///dev/cu.usbserial10 -o my_ecu.bin
 Pick your flash size with `--size 1.28M|1.5M|2M` (default `2M`). More in
 [reader/README.md](reader/README.md).
 
-## Contributing — send us your bin
-
-The fastest path to a complete open map is **more real ECU images to compare.** If you read
-your ECU (it's safe), you can contribute the image and help decode the whole thing. Stock bins
-are the priority; a stock→tuned pair you own is the single most valuable datapoint. **Scrub
-identifying data first**, and never commit binaries to git. Full guide:
-[CONTRIBUTING.md](CONTRIBUTING.md).
-
 ## Scope & legal
 
 - For research and for tuning **your own** vehicle; off-road / competition use.
@@ -99,5 +91,6 @@ identifying data first**, and never commit binaries to git. Full guide:
 
 ## License
 
-See [LICENSE](LICENSE). *(Not yet finalized — intended open source; GPLv3 vs MIT under
-consideration.)*
+The software in this repository (the reader) is released under the **MIT License** — see
+[LICENSE](LICENSE). The documentation describes a publicly observable diagnostic protocol and
+is provided as factual reference, not as a licensable work.
