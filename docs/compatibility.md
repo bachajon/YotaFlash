@@ -1,0 +1,39 @@
+# Compatibility — which ECUs this applies to
+
+Everything here was developed and validated on the **2016–2023 Toyota Tacoma 3.5L V6
+(2GR-FKS)** engine ECU — a Denso "Gen-2" unit built on a Renesas **RH850** microcontroller.
+The same OBD read protocol (diagnostic pair `0x700`/`0x708`, the `10 03` + `23` loop) is shared
+across a broad set of **same-generation** Toyota/Lexus engine ECUs. Confidence drops as you move
+away from the reference ECU: **reading is always safe to try; writing is not covered here.**
+
+## Flash sizes (same protocol, different chip)
+Every 3rd-gen Tacoma 2GR-FKS ECU — and its same-generation siblings — is one of these. The read
+differs only in the end offset.
+
+| Chip         | Flash   |
+|--------------|---------|
+| D76F0199     | 1.28 MB |
+| D76F0196/0198| 1.5 MB  |
+| D76F0219     | 2 MB    |
+
+## Confidence tiers
+
+### Tier A — same ECU generation, 2 MB 2GR-FKS
+Read expected to work as-is. Byte-for-byte comparable only **within the same calibration
+family**. Same-generation 2.0 MB 2GR-FKS vehicles include: **Tacoma** (reference), **Highlander
+V6, Sienna, Avalon V6, Camry V6**; Lexus **RX350, ES350, IS350, GS350**. Each ships its own
+calibration (a different `8966x` part number), so offsets shift between families — confirm the
+layout on a real dump before trusting anything beyond the read.
+
+### Tier B — same engine, earlier (≤2017 2GR-FKS, 1.5 MB)
+Same read path; just select the smaller flash size (`--size 1.5M`).
+
+### Tier C — same ECU generation, other engines
+Reading **plausibly** works, but the address map and everything downstream must be re-checked
+per ECU. Treat as unverified.
+
+## Before trying another vehicle
+1. **Read first — it is non-destructive.**
+2. Confirm you actually have a **Gen-2 RH850 engine ECU on `0x700`/`0x708`** — not an older CAN
+   generation (which answers on `7E0`/`7E8`), and not a newer generation.
+3. Treat **every write-related finding as unverified** until proven on that exact ECU.

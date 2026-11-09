@@ -1,0 +1,11 @@
+ToyECU — license to be finalized before public release.
+
+This project is intended to be open source. The license has not been chosen yet. Leading
+options:
+
+  - GPLv3  copyleft: keeps this tool and its derivatives open, preventing a closed,
+           commercial fork. Recommended for a community-owned project.
+  - MIT    permissive: maximum adoption, but allows closed derivatives.
+
+Until a final LICENSE is committed, all rights are reserved by the author. Please do not
+redistribute.

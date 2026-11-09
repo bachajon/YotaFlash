@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+
+# NEVER commit ECU images, or anything that is effectively a full dump.
+*.bin
+*.hex
+*.p5f
+*.pcm
+*.cuw
+# raw CAN / OBD logs can contain a full image as hex
+*.log
+
+# per-contributor image collections live off-repo; only bins/manifest.md is tracked
+bins/images/
