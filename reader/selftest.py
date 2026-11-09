@@ -9,8 +9,34 @@ no car and no adapter attached.
 from __future__ import annotations
 
 import collections
+import hashlib
 
 from link import Link
+
+
+DEFAULT_SIM_IDENTITY = {
+    0xF190: b"SIMULATEDECU00001",   # VIN (17 chars)
+    0xF187: b"89661-0R010",         # vehicle-manufacturer spare part number
+    0xF18C: b"SIM00-000000-01",     # ECU serial number
+    0xF194: b"YF-SIM-1.00",         # system-supplier ECU software number
+    0xF195: b"\x11\x00",            # software calibration (binary)
+    0xF191: b"RH850-SIM-A",         # ECU hardware number
+    0xF181: b"8965A-SIMUL",         # active calibration
+}
+
+
+def sim_image(size: int = 0x200000) -> bytes:
+    """Deterministic pseudo-random 'flash' for the virtual ECU: stable contents (so a dump and
+    its SHA-256 are reproducible run to run) with a readable banner at offset 0."""
+    out = bytearray()
+    ctr = 0
+    while len(out) < size:
+        out += hashlib.sha256(b"YotaFlash-virtual-ECU/" + ctr.to_bytes(4, "big")).digest()
+        ctr += 1
+    out = out[:size]
+    banner = b"YOTAFLASH VIRTUAL ECU  2GR-FKS (simulated)  -- not a real calibration"
+    out[: len(banner)] = banner
+    return bytes(out)
 
 
 class SimEcuLink(Link):
@@ -19,9 +45,10 @@ class SimEcuLink(Link):
     an in-memory image -- the exact shape of the real OBD read."""
     REQ, RESP = 0x700, 0x708
 
-    def __init__(self, image, bs=0, stmin=0):
+    def __init__(self, image, bs=0, stmin=0, identity=None):
         super().__init__()
         self.image = bytes(image)
+        self.identity = DEFAULT_SIM_IDENTITY if identity is None else identity
         self.q = collections.deque()
         self.bs, self.stmin = bs, stmin
         self.sent = []
@@ -60,8 +87,17 @@ class SimEcuLink(Link):
     def _answer(self, req):
         if req[:1] == b"\x10":                         # DiagnosticSessionControl -> 50 xx 00 32 01 F4
             self.q.append((self.RESP, bytes([0x06, 0x50, req[1] & 0x7F, 0x00, 0x32, 0x01, 0xF4, 0x00])))
-        elif req[:1] == b"\x3E":                        # TesterPresent 3E 80: suppressed, no reply
-            return
+        elif req[:1] == b"\x3E":                        # TesterPresent: 3E 80 suppressed; 3E 00 -> 7E 00
+            if len(req) >= 2 and req[1] & 0x80:
+                return
+            self.q.append((self.RESP, bytes([0x02, 0x7E, req[1] if len(req) > 1 else 0, 0, 0, 0, 0, 0])))
+        elif req[0] == 0x22 and len(req) >= 3:          # ReadDataByIdentifier -> 62 <did> <value>
+            did = (req[1] << 8) | req[2]
+            val = self.identity.get(did)
+            if val is None:
+                self.q.append((self.RESP, bytes([0x03, 0x7F, 0x22, 0x31, 0, 0, 0, 0])))  # requestOutOfRange
+            else:
+                self._start(b"\x62" + bytes(req[1:3]) + val)
         elif req[0] == 0x23:                            # ReadMemoryByAddress
             alfid = req[1]
             alen, slen = alfid & 0xF, (alfid >> 4) & 0xF

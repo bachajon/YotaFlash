@@ -1,0 +1,78 @@
+:root {
+  --bg: #0e1116;
+  --card: #161b22;
+  --line: #30363d;
+  --fg: #e6edf3;
+  --mut: #8b949e;
+  --accent: #e63946;
+  --ok: #2ea043;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }   /* beats .download's display:inline-block etc. */
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+header { padding: 30px 20px 8px; text-align: center; }
+.brand { font-size: 30px; font-weight: 600; letter-spacing: .5px; }
+.brand span { color: var(--mut); }
+.brand strong { color: var(--accent); }
+.sub { color: var(--mut); margin-top: 4px; font-size: 14px; }
+main { max-width: 620px; margin: 0 auto; padding: 16px 16px 48px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 22px; }
+h2 { margin: 0 0 6px; }
+.hint { color: var(--mut); margin: 0 0 18px; font-size: 14px; }
+label { display: block; margin: 14px 0; font-size: 13px; color: var(--mut); }
+input, select {
+  width: 100%; margin-top: 6px; padding: 10px 12px;
+  background: #0d1117; border: 1px solid var(--line); border-radius: 8px;
+  color: var(--fg); font-size: 14px;
+}
+input:focus, select:focus { outline: none; border-color: var(--accent); }
+.help { display: block; margin-top: 6px; color: var(--mut); font-size: 12px; }
+code {
+  background: #0d1117; border: 1px solid var(--line); border-radius: 4px;
+  padding: 1px 5px; font-size: 12px;
+}
+.row { display: flex; gap: 14px; }
+.row label { flex: 1; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+button {
+  padding: 10px 16px; border-radius: 8px; border: 1px solid var(--line);
+  background: #21262d; color: var(--fg); font-size: 14px; cursor: pointer;
+}
+button:hover { border-color: #484f58; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+button.primary:disabled { opacity: .5; cursor: default; }
+button.ghost { background: transparent; }
+#progwrap { margin-top: 20px; }
+.bar { height: 10px; background: #0d1117; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), #ff6b6b); transition: width .2s; }
+.stat { margin-top: 8px; color: var(--mut); font-size: 13px; font-variant-numeric: tabular-nums; }
+.download {
+  display: inline-block; margin-top: 18px; padding: 10px 16px;
+  background: var(--ok); color: #fff; border-radius: 8px; text-decoration: none; font-weight: 600;
+}
+.sha { margin-top: 10px; color: var(--mut); font-size: 12px; word-break: break-all; font-family: ui-monospace, Menlo, monospace; }
+.log {
+  margin-top: 16px; background: #0d1117; border: 1px solid var(--line); border-radius: 8px;
+  padding: 12px; font: 12px/1.5 ui-monospace, Menlo, monospace; color: #adbac7;
+  max-height: 220px; overflow: auto; white-space: pre-wrap;
+}
+label.check { display: flex; align-items: center; gap: 8px; color: var(--mut); font-size: 13px; margin: 4px 0 2px; cursor: pointer; }
+label.check input { width: auto; margin: 0; flex: none; }
+.tag { font-size: 11px; color: var(--mut); border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; vertical-align: middle; font-weight: 400; }
+.warn { color: #e0a85e; margin: 0 0 16px; font-size: 13px; }
+.warn code { color: var(--fg); }
+.idtable { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 13px; }
+.idtable th, .idtable td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+.idtable th { color: var(--mut); font-weight: 500; font-size: 12px; }
+.idtable td:first-child, .mono { font-family: ui-monospace, Menlo, monospace; }
+.consolerow { align-items: stretch; gap: 10px; }
+.consolerow input { flex: 1; font-family: ui-monospace, Menlo, monospace; }
+.consolerow button { white-space: nowrap; }
+button:disabled, input:disabled, select:disabled { opacity: .5; cursor: default; }
+footer { color: var(--mut); font-size: 12px; text-align: center; margin-top: 22px; }
+@media (max-width: 480px) { .row:not(.consolerow) { flex-direction: column; gap: 0; } }

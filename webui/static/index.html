@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="yf-token" content="{{TOKEN}}">
+<title>YotaFlash</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <div class="brand">🚗 <span>Yota</span><strong>Flash</strong></div>
+  <div class="sub">Open-source Denso Gen-2 (RH850) Toyota / Lexus ECU reader</div>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Read your ECU</h2>
+    <p class="hint">Key&nbsp;ON, engine&nbsp;OFF, battery maintainer connected. The read is
+      <strong>non-destructive</strong> — it can't brick the ECU.</p>
+
+    <label>Interface
+      <input id="transport" type="text" placeholder="tcp://192.168.0.10:3333">
+      <span class="help">SLCAN over WiFi <code>tcp://host:3333</code> · USB <code>serial:///dev/…</code> · raw-CAN server <code>j2534://host:6809</code></span>
+    </label>
+    <label class="check"><input id="sim" type="checkbox">
+      🧪 Use the <strong>virtual&nbsp;ECU</strong> — a built-in simulator, so Read, Identify and the
+      console all work with no adapter and no car.</label>
+
+    <div class="row">
+      <label>Flash size
+        <select id="size"></select>
+      </label>
+      <label>Save as
+        <input id="outname" type="text" value="ecu_dump.bin">
+      </label>
+    </div>
+
+    <div class="actions">
+      <button id="read" class="primary">Read ECU</button>
+      <button id="cancel" class="ghost" hidden>Cancel</button>
+      <button id="identify" class="ghost">Read identification</button>
+      <button id="selftest" class="ghost">Self-test (no hardware)</button>
+    </div>
+
+    <div id="progwrap" hidden>
+      <div class="bar"><div id="bar" class="fill"></div></div>
+      <div id="stat" class="stat"></div>
+    </div>
+
+    <table id="idtable" class="idtable" hidden></table>
+    <a id="download" class="download" hidden>⬇ Download .bin</a>
+    <div id="sha" class="sha" hidden></div>
+    <pre id="log" class="log" hidden></pre>
+  </section>
+
+  <section class="card">
+    <h2>CAN console <span class="tag">advanced</span></h2>
+    <p class="warn">Sends a <strong>raw UDS request</strong> and shows the reply. Only
+      <strong>read-only</strong> services are allowed — write, erase, routine, security and reset are
+      refused by the transport, so the console can't modify the ECU. Disabled while a read is running.</p>
+    <div class="row consolerow">
+      <input id="cmd" type="text" placeholder="e.g.  22 F1 90   (ReadDataByIdentifier · VIN)"
+        autocomplete="off" spellcheck="false">
+      <button id="send" class="ghost">Send</button>
+    </div>
+    <span class="help">Request bytes in hex; spaces optional. Default arb-ID
+      <code>0x700</code> (reply <code>0x708</code>). The server adds ISO-TP framing.</span>
+    <pre id="console" class="log" hidden></pre>
+  </section>
+
+  <footer>
+    Loopback only — this page talks to a local Python server that does the CAN I/O.
+    Writing is not wired up here (it isn't hardware-verified). Compatibility and protocol
+    notes live in the repo docs.
+  </footer>
+</main>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

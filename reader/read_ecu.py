@@ -119,6 +119,49 @@ def dump(tp: IsoTp, start: int = 0x000000, end: int = 0x200000, block: int = BLO
     return bytes(image)
 
 
+IDENTITY_DIDS = {
+    0xF190: "VIN",
+    0xF187: "Part number",
+    0xF18C: "ECU serial",
+    0xF194: "Software version",
+    0xF195: "Software calibration",
+    0xF191: "Hardware version",
+    0xF181: "Active calibration",
+}
+
+
+def _ascii(b: bytes) -> str:
+    s = "".join(chr(c) if 32 <= c < 127 else "" for c in b)
+    return s if len(s) >= max(1, len(b) // 2) else ""
+
+
+def identify(tp: IsoTp, dids=None) -> dict:
+    """Read UDS identification DIDs (0x22) in an extended session; non-destructive. Returns
+    {"F190": {"name": "VIN", "hex": "...", "ascii": "..."}, ...} for the DIDs that answer."""
+    dids = dids or IDENTITY_DIDS
+    out: dict = {}
+    tp.request(REQ_ID, b"\x10\x03", timeout=2.0)
+    try:
+        with tp.keepalive(REQ_ID):
+            for did, name in dids.items():
+                key = did.to_bytes(2, "big")
+                try:
+                    replies = tp.request(REQ_ID, b"\x22" + key, timeout=1.5)
+                except Exception:                      # noqa: BLE001 - a DID that times out is just skipped
+                    continue
+                for m in replies:
+                    if not m.negative and m.data[:1] == b"\x62" and m.data[1:3] == key:
+                        raw = m.data[3:]
+                        out[f"{did:04X}"] = {"name": name, "hex": raw.hex(), "ascii": _ascii(raw)}
+                        break
+    finally:
+        try:
+            tp.request(REQ_ID, b"\x10\x01", timeout=1.0)
+        except Exception:                              # noqa: BLE001
+            pass
+    return out
+
+
 def self_test() -> int:
     """Offline end-to-end check against a simulated ECU (no hardware, no car)."""
     import os

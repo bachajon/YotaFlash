@@ -594,12 +594,17 @@ def open_link(url: str, **kw) -> Link:
     if url.upper().startswith("COM") or url.startswith("/dev/"):
         url = "serial://" + url
     scheme, _, rest = url.partition("://")
-    if not rest:
-        raise ValueError(f"bad link url {url!r}")
     query = {}
     if "?" in rest:
         rest, q = rest.split("?", 1)
         query = dict(p.split("=", 1) for p in q.split("&") if "=" in p)
+    if scheme == "sim":                     # in-process virtual ECU -- no hardware, no car
+        from selftest import SimEcuLink, sim_image
+        from read_ecu import FLASH_SIZES
+        s = query.get("size", "2M")
+        return SimEcuLink(sim_image(FLASH_SIZES.get(s) or int(str(s), 0)))
+    if not rest:
+        raise ValueError(f"bad link url {url!r}")
     if scheme == "serial":
         return SerialSlcanLink(rest, baud=int(query.get("baud", 2000000)), **kw)
     host, _, port = rest.partition(":")
