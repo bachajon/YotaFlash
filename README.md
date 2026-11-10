@@ -45,10 +45,11 @@ See: [docs/compatibility.md](docs/compatibility.md).
 | **Checksumming** | 🟡 Method **fully documented** + validated offline; no turnkey tool shipped until writing is verified |
 
 ### Reading ✅
-A working, open, read-only flash reader in [`reader/`](reader/). Pure Python standard library;
-runs on macOS, Linux, and Windows. It pulls the full internal flash over OBD-II using stock
-UDS services — no vendor software, no bootloader kernel, no security unlock, no password.
-Protocol: [docs/read-protocol.md](docs/read-protocol.md).
+A working, open, read-only flash reader — drive it from a **browser** ([`webui/`](webui/): live
+progress, identify, a read-only CAN console, and a virtual ECU) or the **command line**
+([`reader/`](reader/)). Pure Python standard library; runs on macOS, Linux, and Windows. It pulls
+the full internal flash over OBD-II using stock UDS services — no vendor software, no bootloader
+kernel, no security unlock, no password. Protocol: [docs/read-protocol.md](docs/read-protocol.md).
 
 ### Writing 🟡 — protocol documented, no writer shipped (IMPORTANT: see checksumming below)
 The full **byte-level** write protocol is documented (and reproduced against a software
@@ -77,14 +78,31 @@ Battery maintainer (highly recommended for any ECU session), key ON / engine OFF
 
 ## Read your ECU (quick start)
 
+Two front-ends over the same read engine. Use the **web UI** for buttons, live progress, and a
+one-click try-it-with-no-hardware mode; use the **CLI** for scripting. Either way: battery
+maintainer on, key ON / engine OFF, and the read is non-destructive.
+
+### Web UI — recommended
+
+A local control panel: a standard-library server on `127.0.0.1` that opens in your browser. No
+`pip install`.
+
+```bash
+python3 webui/server.py        # opens http://127.0.0.1:8765
+```
+
+Read (live progress → **Download .bin** + SHA-256), **Read identification** (VIN / part / cal),
+a read-only **CAN console**, and a built-in **🧪 virtual ECU** so the whole page works with no
+adapter and no car. Loopback-only and gated by a per-launch token. More:
+[webui/README.md](webui/README.md).
+
+### CLI
+
 ```bash
 cd reader
-# offline sanity check, no hardware:
-python3 read_ecu.py --self-test
-# real read over a WiFi SLCAN adapter:
-python3 read_ecu.py -t tcp://192.168.0.10:3333 -o my_ecu.bin
-# or over USB:
-python3 read_ecu.py -t serial:///dev/cu.usbserial10 -o my_ecu.bin
+python3 read_ecu.py --self-test                                    # offline, no hardware
+python3 read_ecu.py -t tcp://192.168.0.10:3333 -o my_ecu.bin       # WiFi SLCAN
+python3 read_ecu.py -t serial:///dev/cu.usbserial10 -o my_ecu.bin  # USB
 ```
 
 Pick your flash size with `--size 1.28M|1.5M|2M` (default `2M`). More in
