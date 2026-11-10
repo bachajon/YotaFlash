@@ -12,11 +12,6 @@ See: [docs/compatibility.md](docs/compatibility.md).
 > 📝 **This table is updated as GitHub users confirm results on their own vehicles** — open an
 > issue or PR with your make / year / model and what worked (or didn't).
 
-**Legend:** 🟢 verified on real hardware · 🟡 same ECU **and** engine family (2GR-FKS) — expected to
-read, unproven · 🟠 same Denso Gen-2 platform (P5-CAN) but a **different engine** — plausible, fully
-untested. Everything but 🟢 is a starting point, not a promise. Reading is non-destructive, so try
-it and report back.
-
 | Years | Make / Model | Engine | Read | Write | CVN |
 | --- | --- | --- | :-: | :-: | :-: |
 | 2016–2023 | Toyota Tacoma | 3.5 V6 (2GR-FKS) | 🟢 | 🟡 | 🟢 |
@@ -31,14 +26,6 @@ it and report back.
 | 2015–2022 | Lexus NX/RX/IS/GS/RC 200t–300 | 2.0T (8AR-FTS) | 🟠 | 🟠 | 🟠 |
 | 2015–2019 | Toyota Corolla / Auris | 1.2T (8NR-FTS) | 🟠 | 🟠 | 🟠 |
 | 2015–2019 | Toyota Camry (China) | 2.0 (6AR-FSE) | 🟠 | 🟠 | 🟠 |
-
-> 🚫 **Different ECU — not covered here.** These are a *different generation* of Denso ECU, so the
-> Gen-2 read/write/CVN above does **not** apply:
-> - **Hilux / Prado / Fortuner / HiAce / Innova 2.4–2.8 diesel (1GD-FTV / 2GD-FTV)** — Denso
->   **"Gen-3"** on a Renesas **R7F701216 / R7F701202** MCU, a different chip and tool family from
->   our 2GR-FKS; the findings here don't transfer.
-> - **Land Cruiser Prado 4.0 V6 (1GR-FE)** — older petrol engine, not confirmed on the Gen-2
->   P5-CAN platform (likely an earlier generation answering on `7E0/7E8`). Verify before assuming.
 
 
 > ⚠️ **Scope.** This is for research and for tuning your **own** vehicle, for off-road /

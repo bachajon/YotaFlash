@@ -30,16 +30,8 @@ Same read path; just select the smaller flash size (`--size 1.5M`).
 
 ### Tier C — same ECU generation, other engines
 Reading **plausibly** works, but the address map and everything downstream must be re-checked
-per ECU. Treat as unverified. These share the Gen-2 P5-CAN platform (PCMflash module 46/49):
-Lexus **2.0T (8AR-FTS)** across the NX/RX/IS/GS/RC 200t, Toyota **Corolla/Auris 1.2T (8NR-FTS)**,
-and the China-market **Camry 2.0 (6AR-FSE)**.
-
-### Not this generation — out of scope
-A different Denso ECU; nothing here (read, write, or CVN) applies:
-- **Hilux / Prado / Fortuner / HiAce / Innova 2.4–2.8 diesel (1GD-FTV / 2GD-FTV)** — Denso
-  "Gen-3" on a Renesas **R7F701216 / R7F701202** MCU, handled by separate Gen-3 tools.
-- **Land Cruiser Prado 4.0 V6 (1GR-FE)** — older petrol engine, not confirmed on the Gen-2
-  P5-CAN platform; likely an earlier generation answering on `7E0`/`7E8`. Verify before assuming.
+per ECU. Treat as unverified. Examples in this generation: Lexus **2.0T (8AR-FTS)** across the
+NX/RX/IS/GS/RC 200t, Toyota **Corolla/Auris 1.2T**, **Camry 2.0**, and **Prado 4.0**.
 
 ## Before trying another vehicle
 1. **Read first — it is non-destructive.**
