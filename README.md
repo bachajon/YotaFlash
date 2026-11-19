@@ -14,7 +14,7 @@ See: [docs/compatibility.md](docs/compatibility.md).
 
 | Years | Make / Model | Engine | Read | Write | CVN |
 | --- | --- | --- | :-: | :-: | :-: |
-| 2016–2023 | Toyota Tacoma | 3.5 V6 (2GR-FKS) | 🟢 | 🟡 | 🟢 |
+| 2016–2023 | Toyota Tacoma | 3.5 V6 (2GR-FKS) | 🟢 | 🟢 04B83 bench | 🟢 |
 | 2017–2023 | Toyota Highlander | 3.5 V6 (2GR-FKS) | 🟡 | 🟡 | 🟡 |
 | 2017–2020 | Toyota Sienna | 3.5 V6 (2GR-FKS) | 🟡 | 🟡 | 🟡 |
 | 2016–2022 | Toyota Avalon | 3.5 V6 (2GR-FKS) | 🟡 | 🟡 | 🟡 |
@@ -39,7 +39,7 @@ See: [docs/compatibility.md](docs/compatibility.md).
 | Pillar | State |
 |--------|-------|
 | **Reading** | ✅ Working, multi-platform, validated byte-for-byte on the reference ECU |
-| **Writing** | 🟡 04B83 stock and modified images verified on the Tacoma bench; this repository has no live writer |
+| **Writing** | ✅ 04B83 stock and modified images verified on the Tacoma bench. This repository ships offline firmware tools. |
 | **Checksumming** | ✅ Offline BIN/CUW preparation for the calibration profiles in the tested corpus |
 
 ### Reading ✅
@@ -49,7 +49,7 @@ progress, identify, a read-only CAN console, and a virtual ECU) or the **command
 the full internal flash over OBD-II using stock UDS services — no vendor software, no bootloader
 kernel, no security unlock, no password. Protocol: [docs/read-protocol.md](docs/read-protocol.md).
 
-### Writing 🟡
+### Writing ✅ — 04B83 bench verified
 The open Tacoma bench writer flashed stock and modified 04B83 images. Both booted and
 matched their input images byte for byte on readback. Live write support is established for
 that loader profile. Each additional controller needs its own compatibility evidence even
