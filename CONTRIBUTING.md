@@ -16,6 +16,6 @@ Contributions to the **reader** and the **documentation** are welcome.
   flash size, result) helps everyone.
 
 ## Scope
-Reading is implemented and safe. Writing and checksumming are documented but deliberately **not**
-implemented (see the docs) until they are hardware-verified — please don't submit a writer or a
-checksum generator.
+Reading and offline image preparation are implemented. For additional firmware profiles,
+include the calibration ID, image size, controller type and validation evidence. Live
+writer profiles require evidence on the matching hardware.

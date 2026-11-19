@@ -1,8 +1,8 @@
-# Write findings — protocol documented in full; no writer shipped
+# Write findings
 
-**Status: the write path is documented here in full and reproduced against a software emulator.
-It has never been run on real hardware, and this repo ships no writer tool.** Writing is
-destructive — a wrong step bricks the ECU.
+The open Tacoma bench writer completed stock and one-byte modified 04B83 reflashes. Both
+images booted and matched the complete USB readback. This repository ships offline image
+tools. Live erase layouts for other controller profiles still need separate evidence.
 
 ## Overview
 Writing a modified calibration to this ECU generation is:
@@ -13,8 +13,8 @@ Writing a modified calibration to this ECU generation is:
 4. the two ROM checksums ([checksum-findings.md](checksum-findings.md)) regenerated so the ECU
    accepts the image.
 
-Calibration data crosses the wire as **compressed plaintext** (liblzf) behind a small header —
-there is no extra scrambling to undo.
+On the physical 04B83 capture, the flash image is transformed in 4 KiB blocks before ZV
+compression. The separate first header block is compressed without that transform.
 
 ## Transport & addressing
 - **ISO-TP (ISO 15765-2) over CAN.** The interface assembles ISO-TP; the ECU sees whole UDS messages.
@@ -68,25 +68,26 @@ program. After the `76` gate passes, the tool streams (ack each with `3C`, excep
 → 42 01 FF 01 FF FF        ← 3C          prepare / erase
 → 5A 56 <block table / auth: file password + signature>   ← 3C
 → 50                       ← 3C <status> 3C   completion/status poll
-→ 5A 56 <block data …>     ← 3C          program block; payload = liblzf-compressed plaintext
+→ 5A 56 <block data …>     ← 3C          transformed flash data framed as ZV
   … repeat 5A56 blocks …
 ```
 
 ## On-wire payload
-The flashed image is **liblzf-compressed plaintext**, carried in the `5A56` blocks behind a small
-header block. Reassembling the `5A56` stream, decompressing, and dropping the header yields the
-exact image written — byte-for-byte the input, except the regenerated checksum field.
+Each ZV record is split into application messages of at most 1,024 bytes. The loader
+acknowledges and commits each message before the next. A commit response contains a leading
+acknowledgement, a status byte (`00` done, `40` busy), and a trailing acknowledgement.
+
+The `55` finalizer is the sum of little-endian 32-bit words in the plaintext firmware plus
+`0x3D38E359`, reduced modulo 2³² and sent in big-endian order. The 4 KiB transfer header
+is excluded.
 
 ## Confirmed vs. tentative
-- **Confirmed / live-validated:** transport + CAN ids, the `0x27` key (`seed XOR 00606000`), the
-  identify step, the CheckID password ack, the memory-info end-address gate (`1F FF FF`), the
-  `0x720` `E0 27` echo, and the liblzf-plaintext payload. The full sequence runs green against the
-  emulator.
-- **Tentative (a single clean real capture would pin these):** the exact `42 …` erase arguments,
-  the `5A56` auth/signature layout, and the `50` status byte.
+- **Bench-verified on 04B83:** the physical loader entry, identity and memory range, erase and
+  transfer sequence, finalizer, reboot and full readback. The status and erase arguments
+  observed for this controller do not establish the layout on other ECU variants.
+- **Package evidence:** a matching OEM CUW supplies the target image, CPU type, image size,
+  and the factory-listed source CIDs. Confirm the actual controller, installed CID,
+  memory layout and recovery procedure before adding its write profile.
 
-## Why no writer is shipped here
-The protocol is documented above; a **turnkey writer is not**, and won't be until it is validated
-on hardware that is safe to brick — a spare/bench ECU, or by passively capturing a genuine update —
-**never on a daily-driven vehicle**. Documenting a protocol and handing out a one-click flasher are
-different things; this repo does the first, not the second.
+The [offline tooling](../firmware/README.md) can inspect and prepare matching packages
+and report the target profile for further bench validation.

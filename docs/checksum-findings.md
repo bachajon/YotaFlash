@@ -1,7 +1,8 @@
-# Checksum findings — method documented in full; no tool shipped
+# ROM and CVN checksum findings
 
-**Status: both ROM checksums are fully specified below and validated offline against factory
-images — every byte matches, across many samples. This repo ships no turnkey checksum tool.**
+The checksum tool reproduces both ROM checksum fields for the calibration IDs and sizes in
+the [local firmware profiles](../firmware/checksum.py). The 04B83 formula also reproduced
+the modified image used in the bench write and readback.
 
 A modified calibration is rejected unless two ROM checksums, stored in a small fixed field, are
 regenerated. Both derive from a single **Adler-32** over the image with that field zeroed —
@@ -27,12 +28,12 @@ B      = (adler >> 16) & 0xFFFF           # Adler s2 (high 16 bits)
 A_odd  = (sum of zeroed[p] for every ODD offset p: 1,3,5,…) & 0xFFFF
 
 u32 @ 0x3084 = adler                                       # store little-endian
-u16 @ 0x3080 = (0x45BA - 2*A - B - 255*A_odd) & 0xFFFF     # store little-endian
+u16 @ 0x3080 = (C16 - 2*A - B - 255*A_odd) & 0xFFFF       # store little-endian
 ```
 
 - The `0x3080` reduction is **mod 65536** (the final `& 0xFFFF`), *not* mod 65521.
-- **`0x45BA` is specific to the 2 MB (`0x200000`-byte) image size** — it absorbs the Adler init and
-  the byte count. A different flash size needs a different constant (re-derive; see caveats).
+- Use the calibration ID and image size to look up `C16`. 04B31 and 04B33 use `0x45BA`,
+  while 04B81, 04B82 and 04B83 use `0x486C`, all with 2 MiB images.
 
 ## Adler-32, for an implementer without a library
 
@@ -71,14 +72,11 @@ Solving `c = C + α·A + β·B + γ·A_odd` across the probes gives a perfect fi
 `(α, β, γ, C) = (−2, −1, −255, 0x45BA)` — every probe exact, even and odd offsets, including carries.
 
 ## Caveats
-- `0x45BA` and the `0x3080`/`0x3084` offsets are the **2 MB 2GR-FKS** layout. On another ECU or
-  flash size, verify the method against a **factory dump** first — if the stored fields match what
-  this computes, it transfers; otherwise re-derive the constant/offsets. See
+- On a new calibration, verify the field offsets and constant against a factory dump.
+  Stock matches for a profile are evidence for its layout and constant. Modified-image
+  verification was independent for 04B33 and 04B83. See
   [compatibility.md](compatibility.md).
 - `0x3082` (the third, smaller-region checksum) is still uncharacterized.
 
-## Why no tool is shipped here
-A one-click checksum generator is only useful for producing a **flashable, modified** image, and
-the write path isn't hardware-verified yet (see [write-findings.md](write-findings.md)). The method
-is documented in full above; the **turnkey tool** is what we hold back until flashing is proven
-safe — not the method, which is standard and re-derivable by anyone determined.
+Use [the offline firmware tool](../firmware/README.md) to verify or prepare a BIN or CUW.
+Its preparation command preserves the uncharacterized field at `0x3082`.

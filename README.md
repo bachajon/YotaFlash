@@ -39,8 +39,8 @@ See: [docs/compatibility.md](docs/compatibility.md).
 | Pillar | State |
 |--------|-------|
 | **Reading** | ✅ Working, multi-platform, validated byte-for-byte on the reference ECU |
-| **Writing** | 🟡 Protocol **fully documented** (reproduced in an emulator); no writer shipped, not hardware-verified |
-| **Checksumming** | 🟡 Method **fully documented** + validated offline; no turnkey tool shipped until writing is verified |
+| **Writing** | 🟡 04B83 stock and modified images verified on the Tacoma bench; this repository has no live writer |
+| **Checksumming** | ✅ Offline BIN/CUW preparation for the calibration profiles in the tested corpus |
 
 ### Reading ✅
 A working, open, read-only flash reader — drive it from a **browser** ([`webui/`](webui/): live
@@ -49,17 +49,22 @@ progress, identify, a read-only CAN console, and a virtual ECU) or the **command
 the full internal flash over OBD-II using stock UDS services — no vendor software, no bootloader
 kernel, no security unlock, no password. Protocol: [docs/read-protocol.md](docs/read-protocol.md).
 
-### Writing 🟡 — protocol documented, no writer shipped (IMPORTANT: see checksumming below)
-The full **byte-level** write protocol is documented (and reproduced against a software
-emulator), but it has **never** been run on real hardware and **no writer is published** —
-writing is destructive and we won't ship a flasher we haven't validated. Full sequence:
-[docs/write-findings.md](docs/write-findings.md).
+### Writing 🟡
+The open Tacoma bench writer flashed stock and modified 04B83 images. Both booted and
+matched their input images byte for byte on readback. Live write support is established for
+that loader profile. Each additional controller needs its own compatibility evidence even
+when it uses the same P5-CAN transport. See [docs/write-findings.md](docs/write-findings.md).
 
-### Checksumming 🟡 — method documented, no tool shipped
-A modified image needs two ROM checksums regenerated. The **full method** is documented and
-validated offline against factory images (every byte matches); we just don't ship a **turnkey
-tool**, since that only helps flash an image and flashing isn't verified yet. Method:
-[docs/checksum-findings.md](docs/checksum-findings.md).
+### Prepare a BIN or CUW offline
+
+```bash
+python3 -m firmware package.cuw
+python3 -m firmware package.cuw --module engine -o prepared.bin
+```
+
+The first command lists every attachment, its CPU type and the factory-listed source
+calibrations. The second extracts one attachment and prepares a checksum-corrected BIN
+without opening a CAN connection. See [supported image profiles](firmware/README.md).
 
 ---
 
@@ -119,6 +124,6 @@ Pick your flash size with `--size 1.28M|1.5M|2M` (default `2M`). More in
 
 ## License
 
-The software in this repository (the reader) is released under the **MIT License** — see
+The software in this repository is released under the **MIT License** — see
 [LICENSE](LICENSE). The documentation describes a publicly observable diagnostic protocol and
 is provided as factual reference, not as a licensable work.

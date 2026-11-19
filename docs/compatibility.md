@@ -1,10 +1,10 @@
 # Compatibility — which ECUs this applies to
 
-Everything here was developed and validated on the **2016–2023 Toyota Tacoma 3.5L V6
-(2GR-FKS)** engine ECU — a Denso "Gen-2" unit built on a Renesas **RH850** microcontroller.
+The hardware reference is a **2019 Toyota Tacoma 3.5L V6 (2GR-FKS)** Denso Gen-2 engine ECU.
 The same OBD read protocol (diagnostic pair `0x700`/`0x708`, the `10 03` + `23` loop) is shared
 across a broad set of **same-generation** Toyota/Lexus engine ECUs. Confidence drops as you move
-away from the reference ECU: **reading is always safe to try; writing is not covered here.**
+away from the reference ECU. The 04B83 stock and modified bench writes are verified. Reading
+another controller and preparing its firmware offline are independent of live write support.
 
 ## Flash sizes (same protocol, different chip)
 Every 3rd-gen Tacoma 2GR-FKS ECU — and its same-generation siblings — is one of these. The read
@@ -38,3 +38,14 @@ NX/RX/IS/GS/RC 200t, Toyota **Corolla/Auris 1.2T**, **Camry 2.0**, and **Prado 4
 2. Confirm you actually have a **Gen-2 RH850 engine ECU on `0x700`/`0x708`** — not an older CAN
    generation (which answers on `7E0`/`7E8`), and not a newer generation.
 3. Treat **every write-related finding as unverified** until proven on that exact ECU.
+
+## What a matching CUW establishes
+
+Inspect a package with `python3 -m firmware package.cuw`. The CUW reports an update
+per controller, including the destination and factory-listed source CIDs, CPU type and
+decoded image size. Packages in the tested corpus use CPU 86 for 2 MiB engines, CPU 87 for
+1.5 MiB engines and CPU 89 for 1.25 MiB transmissions, all over P5-CAN.
+
+For a new live write profile, compare the running controller's hardware ID and calibration
+with the package and confirm its loader memory range, erase layout and recovery path.
+Bench-test a complete write, reboot and readback before marking the profile verified.
