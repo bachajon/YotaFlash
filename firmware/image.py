@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 from configparser import ConfigParser, Error as ConfigError
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from hashlib import sha256
 from pathlib import Path
 import re
@@ -13,7 +13,7 @@ import sys
 
 from .cuw import decode_image_payload, decode_native_records, parse_cuw, parse_native_records
 from .checksum import (
-    ENGINE_SIZES, TCM_SIZE, calibration_id, checksum_profile, cvn, fix, read_stored,
+    ENGINE_SIZES, TCM_SIZE, calibration_id, checksum_profile, discover_checksum_profile, cvn, fix, read_stored,
 )
 
 FINALIZE_SEED = 0x3D38E359
@@ -36,6 +36,7 @@ class Firmware:
     image: bytes
     format: str
     cuw_target: CuwTarget | None = None
+    stock_profile: tuple[int, int | None] | None = None
 
     @property
     def calibration(self) -> str:
@@ -45,12 +46,16 @@ class Firmware:
     def module(self) -> str:
         return "engine" if self.calibration.startswith("89663-") else "gearbox"
 
+    @property
+    def rom_profile(self) -> tuple[int, int | None] | None:
+        return self.stock_profile or checksum_profile(self.image)
+
     def checksums_match(self) -> bool:
-        profile = checksum_profile(self.image)
+        profile = self.rom_profile
         return profile is not None and read_stored(self.image) == cvn(self.image, profile[1])
 
     def corrected(self) -> bytes:
-        profile = checksum_profile(self.image)
+        profile = self.rom_profile
         if profile is None:
             raise ValueError(f"{self.calibration}: no checksum profile for this calibration and size")
         return fix(self.image, profile[1])
@@ -136,8 +141,61 @@ def finalize_command(image: bytes) -> bytes:
     return b"\x55" + (total & 0xFFFFFFFF).to_bytes(4, "big")
 
 
+def validate_stock_reference(reference: Firmware) -> tuple[int, int | None]:
+    """Validate and derive a checksum profile from an explicitly trusted original."""
+    return discover_checksum_profile(reference.image)
+
+
+def with_checksum_reference(target: Firmware, path: Path) -> Firmware:
+    """Use a matching original BIN or CUW attachment as the checksum baseline."""
+    reference = select_firmware(load_firmware(path), target.module, target.calibration)
+    if reference.format not in ("plaintext BIN", "CUW"):
+        raise ValueError("--checksum-reference requires an original BIN or factory CUW")
+    profile = validate_stock_reference(reference)
+    if len(reference.image) != len(target.image):
+        raise ValueError("checksum reference and target have different image sizes")
+    if reference.image[0x3082:0x3084] != target.image[0x3082:0x3084]:
+        raise ValueError("target changes the uncharacterized ROM field at 0x3082")
+    return replace(target, stock_profile=profile)
+
+
+def compare_stock_reference(reference: Firmware, target: Firmware,
+                            profile: tuple[int, int | None] | None) -> Firmware:
+    """Report a CUW's source CID match or apply a same-calibration stock profile."""
+    print(f"  Stock reference: {reference.calibration} / {len(reference.image):#x} bytes")
+    if reference.calibration == target.calibration:
+        if len(reference.image) != len(target.image):
+            raise ValueError("same calibration ID has different image sizes")
+        if reference.image[0x3082:0x3084] != target.image[0x3082:0x3084]:
+            raise ValueError("target changes the uncharacterized ROM field at 0x3082")
+        if profile is None:
+            raise ValueError("stock reference cannot establish a ROM checksum profile")
+        if checksum_profile(reference.image) is None:
+            print(f"  C16 inferred from stock: {profile[1]:#06x} (offline Gen-2 formula)")
+        else:
+            print("  Same-calibration ROM profile confirmed against stock.")
+        return replace(target, stock_profile=profile)
+
+    source_cid = reference.calibration[:-1].replace("-", "") + "00" if reference.calibration.endswith("-") else None
+    if target.cuw_target is None:
+        print("  Different calibration ID. This file has no CUW source list.")
+    elif source_cid in target.cuw_target.sources:
+        print(f"  Factory CUW lists {source_cid} as an approved source CID.")
+    else:
+        print("  Factory CUW has no matching source CID for this stock reference.")
+    return target
+
+
+def with_stock_reference(target: Firmware, path: Path) -> Firmware:
+    reference = select_firmware(load_firmware(path), None, None)
+    if reference.format != "plaintext BIN":
+        raise ValueError("--stock-reference requires a plaintext BIN read from the ECU")
+    profile = validate_stock_reference(reference) if reference.calibration == target.calibration else None
+    return compare_stock_reference(reference, target, profile)
+
+
 def describe(fw: Firmware) -> str:
-    if checksum_profile(fw.image) is None:
+    if fw.rom_profile is None:
         checksums = "unknown profile"
     else:
         checksums = "match" if fw.checksums_match() else "mismatch"
@@ -157,12 +215,20 @@ def main() -> int:
     ap.add_argument("image", type=Path)
     ap.add_argument("--module", choices=("engine", "gearbox"))
     ap.add_argument("--calibration", help="exact embedded ID, including trailing hyphen if present")
+    ap.add_argument("--stock-reference", type=Path, metavar="STOCK.bin",
+                    help="compare with a trusted original read and derive missing same-calibration C16 offline")
+    ap.add_argument("--checksum-reference", type=Path, metavar="ORIGINAL",
+                    help="trusted original BIN or CUW for the destination calibration")
     ap.add_argument("-o", "--out", type=Path, help="create a checksum-corrected plaintext BIN")
     args = ap.parse_args()
     try:
         images = load_firmware(args.image)
-        if args.out or args.module or args.calibration:
+        if args.out or args.module or args.calibration or args.stock_reference or args.checksum_reference:
             images = [select_firmware(images, args.module, args.calibration)]
+        if args.stock_reference:
+            images = [with_stock_reference(images[0], args.stock_reference)]
+        if args.checksum_reference:
+            images = [with_checksum_reference(images[0], args.checksum_reference)]
         for fw in images:
             print(describe(fw))
         if args.out:

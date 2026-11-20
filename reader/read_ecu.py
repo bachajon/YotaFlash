@@ -177,7 +177,8 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="Open-source Denso Gen-2 (RH850) OBD flash reader.")
     ap.add_argument("-t", "--transport", default="tcp://192.168.0.10:3333",
                     help="tcp://host:3333 (SLCAN/WiFi) | serial:///dev/... (SLCAN/USB) | "
-                         "j2534://host:6809 (raw-CAN server). Default: %(default)s")
+                         "j2534://host:6809 (WiCAN TCP) | j2534dll://Driver key (Windows). "
+                         "Default: %(default)s")
     ap.add_argument("-o", "--out", default="ecu_dump.bin")
     ap.add_argument("--size", choices=sorted(FLASH_SIZES), default=DEFAULT_SIZE,
                     help="flash size by ECU chip (default: %(default)s); overridden by --end")

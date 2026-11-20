@@ -14,6 +14,7 @@ Transports (pick one with open_link("<url>")):
     serial:///dev/cu.wchusbserialX Needs a connection row  can <-slcan-> usb_obd.
     j2534://192.168.0.10:6809      WiCAN's J2534 wire protocol (raw CAN channel) spoken natively,
                                    no PassThru DLL needed.  J2534 server must be enabled.
+    j2534dll://Driver key         Windows registry name of an installed J2534 04.04 driver.
 
 Frames are returned as ``(arb_id, data)``.  Extended (29-bit) frames, which a car's OBD
 port may also carry, are returned with ``CAN_EFF_FLAG`` OR-ed into ``arb_id``.
@@ -29,6 +30,7 @@ import struct
 import sys
 import threading
 import time
+from urllib.parse import unquote
 
 __all__ = [
     "CAN_EFF_FLAG", "LinkError", "Link", "TcpSlcanLink", "SerialSlcanLink",
@@ -590,7 +592,8 @@ class J2534TcpLink(Link):
 
 def open_link(url: str, **kw) -> Link:
     """``tcp://host[:3333]`` | ``serial://COM5[?baud=2000000]`` | ``serial:///dev/cu.x`` |
-    ``j2534://host[:6809]``.  A bare ``COMn`` or ``/dev/...`` means serial."""
+    ``j2534://host[:6809]`` | ``j2534dll://Driver key``.
+    A bare ``COMn`` or ``/dev/...`` means serial."""
     if url.upper().startswith("COM") or url.startswith("/dev/"):
         url = "serial://" + url
     scheme, _, rest = url.partition("://")
@@ -607,6 +610,9 @@ def open_link(url: str, **kw) -> Link:
         raise ValueError(f"bad link url {url!r}")
     if scheme == "serial":
         return SerialSlcanLink(rest, baud=int(query.get("baud", 2000000)), **kw)
+    if scheme == "j2534dll":
+        from j2534_dll import J2534DllLink
+        return J2534DllLink(unquote(rest), **kw)
     host, _, port = rest.partition(":")
     host = host or DEFAULT_HOST
     if scheme in ("tcp", "slcan"):

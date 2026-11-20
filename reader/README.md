@@ -21,10 +21,28 @@ Any CAN interface that can carry ISO-TP on the OBD-II port works. Pick one with 
 |-----|-----------|
 | `tcp://host:3333` | SLCAN over TCP (a WiFi adapter's socket server) |
 | `serial:///dev/cu.usbserialX` or `serial://COMx` | SLCAN over USB |
-| `j2534://host:6809` | a raw-CAN TCP server (one adapter's native protocol) |
+| `j2534://host:6809` | WiCAN native raw-CAN TCP server |
+| `j2534dll://Driver key` | Installed Windows J2534 04.04 PassThru driver |
 
-A J2534 pass-thru you already own works too — wire its driver to the same
-`send_frame` / `recv_frame` interface. This tool favors none of them.
+### Windows J2534 PassThru
+
+Install the adapter vendor's Windows driver. Python and the PassThru DLL must use the
+same architecture. To find the registered driver key names, run:
+
+```bat
+reg query HKLM\SOFTWARE\PassThruSupport.04.04 /reg:32
+reg query HKLM\SOFTWARE\PassThruSupport.04.04 /reg:64
+```
+
+Use the last component of the matching registry key as the driver name. Put
+`j2534dll://Driver key` in the web UI's **Interface** field, or pass it to the CLI:
+
+```bat
+python reader\read_ecu.py -t "j2534dll://Driver key" -o dump.bin
+```
+
+The driver opens a classic CAN channel at 500 kbit/s. The reader handles ISO-TP.
+The Tactrix OpenPort 2.0 is a target for hardware validation.
 
 ## Usage
 ```bash

@@ -39,7 +39,7 @@ See: [docs/compatibility.md](docs/compatibility.md).
 | Pillar | State |
 |--------|-------|
 | **Reading** | ✅ Working, multi-platform, validated byte-for-byte on the reference ECU |
-| **Writing** | ✅ 04B83 stock and modified images verified on the Tacoma bench. This repository ships offline firmware tools. |
+| **Writing** | ✅ Stock and modified 04B83 writes and 04B82 downgrade and restore verified on the Tacoma bench. This repository ships offline firmware tools. |
 | **Checksumming** | ✅ Offline BIN/CUW preparation for the calibration profiles in the tested corpus |
 
 ### Reading ✅
@@ -50,10 +50,12 @@ the full internal flash over OBD-II using stock UDS services — no vendor softw
 kernel, no security unlock, no password. Protocol: [docs/read-protocol.md](docs/read-protocol.md).
 
 ### Writing ✅ — 04B83 bench verified
-The open Tacoma bench writer flashed stock and modified 04B83 images. Both booted and
-matched their input images byte for byte on readback. Live write support is established for
-that loader profile. Each additional controller needs its own compatibility evidence even
-when it uses the same P5-CAN transport. See [docs/write-findings.md](docs/write-findings.md).
+The open Tacoma writer flashed stock and modified 04B83 images and completed an
+04B83 → 04B82 downgrade and 04B82 → 04B83 restore on the same bench ECM.
+After power cycling, each full 2 MiB readback matched its input. The restore used
+installed loader metadata read from the ECU without a full stock reference.
+The 1.5 MiB engine and 1.25 MiB gearbox paths have virtual-ECU coverage.
+See [write findings](docs/write-findings.md).
 
 ### Prepare a BIN or CUW offline
 
@@ -76,8 +78,9 @@ The reader is **interface-agnostic** — bring whatever CAN/OBD interface you al
 
 - **An SLCAN adapter** over WiFi or USB (for example a MeatPi WiCAN Pro, or a USB CANable).
   Works out of the box.
-- **A J2534 pass-thru** something like a Tactrix OpenPort 2.0, Mongoose, or
-  OBDLink
+- **A Windows J2534 04.04 pass-thru** with a vendor CAN driver and matching Python bitness.
+  The [reader guide](reader/README.md#windows-j2534-pass-thru) shows how to select it.
+  Individual adapter models still need hardware verification.
 
 Battery maintainer (highly recommended for any ECU session), key ON / engine OFF.
 

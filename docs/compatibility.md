@@ -3,7 +3,7 @@
 The hardware reference is a **2019 Toyota Tacoma 3.5L V6 (2GR-FKS)** Denso Gen-2 engine ECU.
 The same OBD read protocol (diagnostic pair `0x700`/`0x708`, the `10 03` + `23` loop) is shared
 across a broad set of **same-generation** Toyota/Lexus engine ECUs. Confidence drops as you move
-away from the reference ECU. The 04B83 stock and modified bench writes are verified. Reading
+away from the reference ECU. Stock and modified 04B83 images, an 04B82 downgrade, and an 04B83 restore passed full readback on the same bench ECM. Reading
 another controller and preparing its firmware offline are independent of live write support.
 
 ## Flash sizes (same protocol, different chip)
@@ -31,7 +31,7 @@ Same read path; just select the smaller flash size (`--size 1.5M`).
 ### Tier C — same ECU generation, other engines
 Reading **plausibly** works, but the address map and everything downstream must be re-checked
 per ECU. Treat as unverified. Examples in this generation: Lexus **2.0T (8AR-FTS)** across the
-NX/RX/IS/GS/RC 200t, Toyota **Corolla/Auris 1.2T**, **Camry 2.0**, and **Prado 4.0**.
+NX/RX/IS/GS/RC 200t, Toyota **Corolla/Auris 1.2T**, and **China-market Camry 2.0 (6AR-FSE)**.
 
 ## Before trying another vehicle
 1. **Read first — it is non-destructive.**
@@ -49,3 +49,6 @@ decoded image size. Packages in the tested corpus use CPU 86 for 2 MiB engines, 
 For a new live write profile, compare the running controller's hardware ID and calibration
 with the package and confirm its loader memory range, erase layout and recovery path.
 Bench-test a complete write, reboot and readback before marking the profile verified.
+
+The shared write path has virtual-ECU coverage for 1.5 MiB engines and 1.25 MiB gearboxes.
+The Tacoma bench result applies to the tested 2 MiB ECM and the 04B82/04B83 transition.

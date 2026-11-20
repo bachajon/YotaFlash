@@ -1,8 +1,18 @@
 # Write findings
 
-The open Tacoma bench writer completed stock and one-byte modified 04B83 reflashes. Both
-images booted and matched the complete USB readback. This repository ships offline image
-tools. Live erase layouts for other controller profiles still need separate evidence.
+The open Tacoma bench writer completed stock and one-byte modified 04B83 reflashes,
+an 04B83 → 04B82 downgrade, and an 04B82 → 04B83 restore over USB SLCAN. Each image
+booted and matched the complete 2 MiB readback. The restore used live metadata from
+the installed calibration without a full stock reference.
+
+The shared writer ran on the 2 MiB 04B83 bench ECM and exercises 1.5 MiB engines,
+1.25 MiB gearboxes, and interrupted-write recovery in the virtual ECU. Physical
+recovery from a deliberately interrupted write remains unverified.
+
+A separate Toyota CUW bench update completed 04B81 → 04B82 and reported the destination
+engine CID after ignition cycling. That trace showed a full second transfer for
+verification and a distinct completion command. The open writer's bench readback
+evidence applies to its own completion path. See [Tacoma bench status](https://github.com/bachajon/tacoma/blob/b393623/README.md#2-writing--verified-on-the-04b83-bench-ecm).
 
 ## Overview
 Writing a modified calibration to this ECU generation is:
@@ -79,7 +89,9 @@ acknowledgement, a status byte (`00` done, `40` busy), and a trailing acknowledg
 
 The `55` finalizer is the sum of little-endian 32-bit words in the plaintext firmware plus
 `0x3D38E359`, reduced modulo 2³² and sent in big-endian order. The 4 KiB transfer header
-is excluded.
+is excluded. Virtual-ECU captures from PCMflash independently matched this calculation
+for 04A61, 04C21, 1.5 MiB 04B04 and 1.25 MiB 04070. See the
+[finalizer evidence](https://github.com/bachajon/tacoma/tree/b393623/evidence/2026-11-19-finalizer-families).
 
 ## Confirmed vs. tentative
 - **Bench-verified on 04B83:** the physical loader entry, identity and memory range, erase and

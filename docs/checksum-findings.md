@@ -80,3 +80,13 @@ Solving `c = C + α·A + β·B + γ·A_odd` across the probes gives a perfect fi
 
 Use [the offline firmware tool](../firmware/README.md) to verify or prepare a BIN or CUW.
 Its preparation command preserves the uncharacterized field at `0x3082`.
+
+For an engine calibration outside the built-in table, an untouched original BIN or
+matching attachment in a factory CUW can supply C16. After validating the original
+Adler-32, compute the original u16 with C16 set to zero. Subtract that result from
+the stored u16 and reduce modulo 65536. This inference assumes the same Gen-2 field
+layout and formula. Adler-32 excludes the stored checksum fields, so it cannot
+authenticate the original u16. Use an original from before any edits.
+
+For supported 1.25 MiB gearbox references, the offline profile uses the Adler-32
+field and expects the stored u16 to be zero.

@@ -86,6 +86,30 @@ def checksum_profile(image: bytes) -> tuple[int, int | None] | None:
     return profile if profile is not None and profile[0] == len(image) else None
 
 
+def discover_checksum_profile(stock: bytes) -> tuple[int, int | None]:
+    """Derive a profile from a trusted unmodified BIN or decoded factory CUW."""
+    cal = calibration_id(stock)
+    sizes = ENGINE_SIZES if cal.startswith("89663-") else {TCM_SIZE}
+    if not cal.startswith(("89663-", "89665-")) or len(stock) not in sizes:
+        raise ValueError("reference has an unsupported calibration or image size")
+    stored16, stored32 = read_stored(stock)
+    zero16, expected32 = cvn(stock, 0)
+    if stored32 != expected32:
+        raise ValueError("reference Adler-32 does not match; use an unmodified stock reference")
+    known = checksum_profile(stock)
+    if known is not None:
+        if (stored16, stored32) != cvn(stock, known[1]):
+            raise ValueError("reference ROM checksum differs from its known profile")
+        return known
+    if stock[0x3082:0x3084] != b"\x00\x00":
+        raise ValueError("reference uses an uncharacterized nonzero 0x3082 field")
+    if cal.startswith("89665-"):
+        if stored16 != 0:
+            raise ValueError("gearbox reference uses an uncharacterized nonzero u16 checksum")
+        return len(stock), None
+    return len(stock), (stored16 - zero16) & 0xFFFF
+
+
 def cvn(image: bytes, c16):
     """Return (u16 @ 0x3080, u32 @ 0x3084) from the field-zeroed image.
     c16 int -> active u16 formula; c16 None -> u16 unused (0x0000)."""
