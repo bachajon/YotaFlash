@@ -57,6 +57,8 @@ when it uses the same P5-CAN transport. See [docs/write-findings.md](docs/write-
 
 ### Prepare a BIN or CUW offline
 
+The [bundled Tacoma service packages](cuw/README.md) include 11 stock Toyota CUWs.
+
 ```bash
 python3 -m firmware package.cuw
 python3 -m firmware package.cuw --module engine -o prepared.bin
