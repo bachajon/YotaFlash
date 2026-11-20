@@ -5,9 +5,13 @@ an 04B83 → 04B82 downgrade, and an 04B82 → 04B83 restore over USB SLCAN. Eac
 booted and matched the complete 2 MiB readback. The restore used live metadata from
 the installed calibration without a full stock reference.
 
-The shared writer ran on the 2 MiB 04B83 bench ECM and exercises 1.5 MiB engines,
-1.25 MiB gearboxes, and interrupted-write recovery in the virtual ECU. Physical
-recovery from a deliberately interrupted write remains unverified.
+Interrupted-write recovery was verified on November 20, 2026, using the
+`89661-04L50` bench ECM with calibration `89663-04B82-`. The test stopped after
+erasing the application. After a cold boot, the loader answered over OBD without
+a BOOT-pin connection. The open writer restored the original image over WiCAN
+USB SLCAN. Normal diagnostics returned and the full 2 MiB readback matched the
+pre-erase dump byte for byte. The 1.5 MiB engine and 1.25 MiB gearbox recovery
+paths have virtual-ECU coverage. [Bench recovery evidence](https://github.com/bachajon/tacoma/blob/54b60ba/evidence/bench-recovery-20261120/RESULT.md)
 
 A separate Toyota CUW bench update completed 04B81 → 04B82 and reported the destination
 engine CID after ignition cycling. That trace showed a full second transfer for

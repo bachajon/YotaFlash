@@ -52,3 +52,7 @@ Bench-test a complete write, reboot and readback before marking the profile veri
 
 The shared write path has virtual-ECU coverage for 1.5 MiB engines and 1.25 MiB gearboxes.
 The Tacoma bench result applies to the tested 2 MiB ECM and the 04B82/04B83 transition.
+
+Interrupted-write recovery was verified over OBD on the 2 MiB 04B82 bench profile
+with a full byte-exact readback. Recovery for the smaller engine and gearbox
+profiles has virtual-ECU coverage. See [write findings](write-findings.md).

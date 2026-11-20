@@ -39,7 +39,7 @@ See: [docs/compatibility.md](docs/compatibility.md).
 | Pillar | State |
 |--------|-------|
 | **Reading** | ✅ Working, multi-platform, validated byte-for-byte on the reference ECU |
-| **Writing** | ✅ Stock and modified 04B83 writes and 04B82 downgrade and restore verified on the Tacoma bench. This repository ships offline firmware tools. |
+| **Writing** | ✅ Stock and modified 04B83 writes and 04B82 downgrade and restore verified on the Tacoma bench. 04B82 interrupted-write recovery verified over OBD. This repository ships offline firmware tools. |
 | **Checksumming** | ✅ Offline BIN/CUW preparation for the calibration profiles in the tested corpus |
 
 ### Reading ✅
@@ -55,6 +55,8 @@ The open Tacoma writer flashed stock and modified 04B83 images and completed an
 After power cycling, each full 2 MiB readback matched its input. The restore used
 installed loader metadata read from the ECU without a full stock reference.
 The 1.5 MiB engine and 1.25 MiB gearbox paths have virtual-ECU coverage.
+The open writer also recovered the same bench ECM over OBD after an interrupted
+04B82 write erased the application. The full 2 MiB readback matched the original.
 See [write findings](docs/write-findings.md).
 
 ### Prepare a BIN or CUW offline
