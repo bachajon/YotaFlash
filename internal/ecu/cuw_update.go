@@ -199,15 +199,14 @@ func (b programmingBus) updateFlash(records [][]byte, phase func(string) error) 
 func (b programmingBus) stream(records [][]byte, busy byte, pass string) error {
 	for i, record := range records {
 		for start := 0; start < len(record); start += 1024 {
-			if err := b.command(record[start:min(start+1024, len(record))], 5*time.Second); err != nil {
+			end := min(start+1024, len(record))
+			if err := b.command(record[start:end], 5*time.Second); err != nil {
 				return fmt.Errorf("%s record %d: %w", pass, i, err)
 			}
 			if err := b.status(busy); err != nil {
 				return fmt.Errorf("%s record %d status: %w", pass, i, err)
 			}
-		}
-		if b.programmed != nil {
-			b.programmed((i+1)*firmware.PageSize, len(records)*firmware.PageSize)
+			b.report(i, end, len(record), len(records))
 		}
 	}
 	return nil

@@ -51,6 +51,21 @@ func (j *readJob) publish(e event, done bool, result []byte) {
 	j.changes = make(chan struct{})
 }
 
+// progressEvery spaces progress events: the reader and writer report every
+// block, which would grow a job's replayable event log by thousands.
+const progressEvery = 200 * time.Millisecond
+
+// throttle passes the first report, then at most one per progressEvery, and always the last.
+type throttle struct{ last time.Time }
+
+func (t *throttle) due(done, total int) bool {
+	if done < total && !t.last.IsZero() && time.Since(t.last) < progressEvery {
+		return false
+	}
+	t.last = time.Now()
+	return true
+}
+
 func (j *readJob) finished() bool {
 	j.mu.Lock()
 	defer j.mu.Unlock()
@@ -343,9 +358,12 @@ func (b *backend) runRead(ctx context.Context, job *readJob, transport string, s
 			}
 		}
 		if err == nil {
+			var shown throttle
 			result, err = ecu.Dump(ctx, link, 0, size, func(done, total int, rate float64) {
-				job.publish(event{"type": "progress", "done": done, "total": total,
-					"pct": math.Round(float64(done)*1000/float64(total)) / 10, "rate": math.Round(rate*10) / 10}, false, nil)
+				if shown.due(done, total) {
+					job.publish(event{"type": "progress", "done": done, "total": total,
+						"pct": math.Round(float64(done)*1000/float64(total)) / 10, "rate": math.Round(rate*10) / 10}, false, nil)
+				}
 			})
 		}
 		if err == nil {

@@ -246,7 +246,7 @@ func DumpBlocks(ctx context.Context, link Link, start, end, block int, progress 
 		}
 		off += size
 		done := off - start
-		if progress != nil && (done%(64*1024) < size || off == end) {
+		if progress != nil { // after every block; callers throttle display
 			progress(done, end-start, float64(done)/1024/time.Since(began).Seconds())
 		}
 	}

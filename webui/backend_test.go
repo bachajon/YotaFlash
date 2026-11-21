@@ -196,3 +196,15 @@ func TestHostAndOrigin(t *testing.T) {
 		t.Fatal("cross-origin request accepted")
 	}
 }
+
+// Progress reports arrive per block; the first, the last and one per interval are shown.
+func TestThrottleShowsFirstLastAndSpaced(t *testing.T) {
+	var shown throttle
+	if !shown.due(250, 2000) || shown.due(500, 2000) || !shown.due(2000, 2000) {
+		t.Fatal("throttle must show the first and last reports and drop one inside the interval")
+	}
+	shown.last = time.Now().Add(-progressEvery)
+	if !shown.due(750, 2000) {
+		t.Fatal("throttle must show a report once the interval has passed")
+	}
+}
