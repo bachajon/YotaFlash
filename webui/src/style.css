@@ -3,7 +3,7 @@
    and the laptop is often on the WiCAN hotspot with no internet. */
 @import "tailwindcss" source(none);
 @source "../static/index.html";
-@source "../static/app.js";
+@source "../static/*.js";
 
 @plugin "daisyui" {
   themes: false;

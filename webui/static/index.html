@@ -9,9 +9,16 @@
 </head>
 <body class="min-h-screen bg-base-300 bg-[radial-gradient(ellipse_70%_40%_at_50%_-6%,oklch(62%_0.205_25/0.16),transparent)] bg-no-repeat text-base-content antialiased">
 
+<div class="drawer lg:drawer-open">
+<input id="navtoggle" type="checkbox" class="drawer-toggle" aria-label="Open the page menu">
+<div class="drawer-content flex min-h-screen min-w-0 flex-col">
+
 <header class="sticky top-0 z-30 border-b border-base-content/10 bg-base-300/75 backdrop-blur">
-  <div class="navbar mx-auto max-w-6xl gap-3 px-4 sm:px-6">
+  <div class="navbar gap-3 px-4 sm:px-6">
     <div class="flex flex-1 items-center gap-3">
+      <label for="navtoggle" class="btn btn-ghost btn-sm btn-square lg:hidden" aria-label="Open the page menu">
+        <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/></svg>
+      </label>
       <div class="grid size-9 place-items-center rounded-lg bg-primary/15 text-lg ring-1 ring-primary/30" aria-hidden="true">🚗</div>
       <div class="leading-tight">
         <div class="text-lg font-semibold tracking-tight">Yota<span class="text-primary">Flash</span></div>
@@ -61,17 +68,20 @@
   </div>
 </header>
 
-<main class="mx-auto grid max-w-6xl items-start gap-5 px-4 py-6 sm:px-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
-
-  <div id="recoverybar" role="alert" class="alert alert-error alert-soft alert-vertical sm:alert-horizontal lg:col-span-2" hidden>
-    <svg class="size-6 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/></svg>
-    <div class="min-w-0 text-left">
-      <div class="font-medium">An interrupted write needs recovery</div>
-      <div id="recoveryinfo" class="mt-0.5 break-all font-mono text-xs opacity-80"></div>
-      <div class="mt-1 text-xs opacity-80">Keep the same ECM and adapter connected. Click Recover, then cold-boot the ECM when prompted.</div>
+<div class="mx-auto w-full max-w-6xl px-4 pt-6 empty:hidden sm:px-6">
+    <div id="recoverybar" role="alert" class="alert alert-error alert-soft alert-vertical sm:alert-horizontal" hidden>
+      <svg class="size-6 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/></svg>
+      <div class="min-w-0 text-left">
+        <div class="font-medium">An interrupted write needs recovery</div>
+        <div id="recoveryinfo" class="mt-0.5 break-all font-mono text-xs opacity-80"></div>
+        <div class="mt-1 text-xs opacity-80">Keep the same ECM and adapter connected. Click Recover, then cold-boot the ECM when prompted.</div>
+      </div>
+      <button id="recover" class="btn btn-error btn-sm">Recover</button>
     </div>
-    <button id="recover" class="btn btn-error btn-sm">Recover</button>
-  </div>
+</div>
+
+<main data-page="rw" class="mx-auto grid w-full max-w-6xl items-start gap-5 px-4 py-6 sm:px-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
+
 
   <div class="flex flex-col gap-5">
     <section class="card card-border border-base-content/10 bg-base-100">
@@ -207,27 +217,157 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="card-title text-base">
             <svg class="size-5 text-primary" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6.75 7.5 3 2.25-3 2.25m4.5 0h3m-9 8.25h13.5A2.25 2.25 0 0 0 21 18V6a2.25 2.25 0 0 0-2.25-2.25H5.25A2.25 2.25 0 0 0 3 6v12a2.25 2.25 0 0 0 2.25 2.25Z"/></svg>
-            CAN console
+            CAN logger
           </h2>
-          <span class="badge badge-soft badge-warning text-xs">read-only</span>
+          <div class="flex gap-2">
+            <button type="button" data-logclear class="btn btn-ghost btn-xs">Clear</button>
+            <a data-logdownload class="btn btn-soft btn-xs">Download log</a>
+          </div>
         </div>
-        <p class="text-sm text-base-content/60">Shows the live CAN messages of every identify, read and write. Send a raw UDS request while nothing else runs; write, erase, routine, security and reset services are blocked by the Go backend.</p>
-        <div id="console" class="h-52 overflow-y-auto rounded-box border border-base-content/10 bg-base-300 p-3 font-mono text-xs leading-relaxed" aria-live="polite">
-          <div id="consoleempty" class="text-base-content/40">Try <kbd class="kbd kbd-xs">22 F1 90</kbd> for the VIN or <kbd class="kbd kbd-xs">3E 00</kbd> for tester-present. <kbd class="kbd kbd-xs">↑</kbd> recalls history.</div>
+        <p class="text-sm text-base-content/60">Live CAN messages of every identify, read and write, reassembled, without flow control or unrelated bus traffic. The download has every message with its full payload. Send requests from the <a href="#/console" class="link">CAN Console</a>.</p>
+        <div class="canlog h-52 overflow-y-auto rounded-box border border-base-content/10 bg-base-300 p-3 font-mono text-xs leading-relaxed" aria-live="polite">
+          <div data-logempty class="text-base-content/40">No CAN traffic yet.</div>
         </div>
-        <div class="join w-full">
-          <input id="cmd" type="text" class="input join-item w-full bg-base-200 font-mono text-sm" placeholder="22 F1 90" autocomplete="off" spellcheck="false" aria-label="UDS request in hex">
-          <button id="send" class="btn btn-primary join-item">Send</button>
-        </div>
-        <p class="text-xs text-base-content/50">Hex bytes, spaces optional · request <code class="font-mono">0x700</code> → reply <code class="font-mono">0x708</code> · messages are shown reassembled, without ISO-TP flow control or unrelated bus traffic.</p>
       </div>
     </section>
   </div>
 </main>
 
-<footer class="mx-auto max-w-6xl px-4 pb-10 text-center text-xs text-base-content/40 sm:px-6">
+
+<main data-page="dtc" class="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6" hidden>
+  <section class="card card-border border-base-content/10 bg-base-100">
+    <div class="card-body gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="card-title">
+          <svg class="size-5 text-primary" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/></svg>
+          Trouble codes
+        </h2>
+        <button id="dtcread" class="btn btn-primary btn-sm">Read codes</button>
+      </div>
+      <p class="text-sm text-base-content/60">Reads the engine ECM's codes with UDS <code class="font-mono">19 02</code> and the OBD stored, pending and permanent codes. The ECM numbers OBD codes its own way (UDS <span class="font-mono">P2120-14</span> is OBD <span class="font-mono">P2122</span>), so they are listed separately.</p>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <span id="dtcsummary" class="text-sm text-base-content/60">Not read yet.</span>
+        <div class="flex gap-2">
+          <button id="dtcclear" class="btn btn-soft btn-error btn-sm" disabled>Clear selected</button>
+          <button id="dtcclearall" class="btn btn-error btn-sm" disabled>Clear all</button>
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="table table-sm">
+          <thead>
+            <tr>
+              <th class="w-8"><input id="dtcall" type="checkbox" class="checkbox checkbox-sm" aria-label="Select every code" disabled></th>
+              <th>Code</th>
+              <th>Description</th>
+              <th>Status</th>
+              <th>Reported by</th>
+            </tr>
+          </thead>
+          <tbody id="dtcrows"></tbody>
+        </table>
+      </div>
+      <p class="text-xs leading-relaxed text-base-content/50">Clearing all codes sends UDS <code class="font-mono">14 FF FF FF</code>; the bench 04B82 ECM refuses it, so YotaFlash falls back to OBD mode <code class="font-mono">04</code>, which every OBD module obeys. The ECM cannot clear individual codes. Permanent codes stay until their monitor passes.</p>
+    </div>
+  </section>
+</main>
+
+<main data-page="console" class="mx-auto grid w-full max-w-6xl gap-5 px-4 py-6 sm:px-6" hidden>
+  <section class="card card-border border-base-content/10 bg-base-100">
+    <div class="card-body gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="card-title">
+          <svg class="size-5 text-primary" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6.75 7.5 3 2.25-3 2.25m4.5 0h3m-9 8.25h13.5A2.25 2.25 0 0 0 21 18V6a2.25 2.25 0 0 0-2.25-2.25H5.25A2.25 2.25 0 0 0 3 6v12a2.25 2.25 0 0 0 2.25 2.25Z"/></svg>
+          CAN Console
+        </h2>
+        <span class="badge badge-soft badge-warning text-xs">read-only services</span>
+      </div>
+      <p class="text-sm text-base-content/60">Send UDS or OBD requests to a module and watch every message the adapter carries for YotaFlash. Write, erase, routine, security and reset services, and OBD mode 04, are blocked by the Go backend; clear codes on the <a href="#/dtc" class="link">Trouble codes</a> page.</p>
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="join" role="radiogroup" aria-label="Target module">
+          <input type="radio" name="target" value="engine" class="join-item btn btn-sm" aria-label="Engine 0x700" checked>
+          <input type="radio" name="target" value="transmission" class="join-item btn btn-sm" aria-label="Transmission 0x701">
+          <input type="radio" name="target" value="obd" class="join-item btn btn-sm" aria-label="OBD 0x7DF">
+        </div>
+        <select id="preset" class="select select-sm w-auto min-w-48" aria-label="Common requests"></select>
+        <div class="ml-auto flex gap-2">
+          <button type="button" data-logclear class="btn btn-ghost btn-xs">Clear</button>
+          <a data-logdownload class="btn btn-soft btn-xs">Download log</a>
+        </div>
+      </div>
+      <div class="canlog h-[26rem] overflow-y-auto rounded-box border border-base-content/10 bg-base-300 p-3 font-mono text-xs leading-relaxed" aria-live="polite">
+        <div data-logempty class="text-base-content/40">Try <kbd class="kbd kbd-xs">22 F1 90</kbd> for the VIN or <kbd class="kbd kbd-xs">3E 00</kbd> for tester-present. <kbd class="kbd kbd-xs">↑</kbd> recalls history.</div>
+      </div>
+      <div class="join w-full">
+        <input id="cmd" type="text" class="input join-item w-full bg-base-200 font-mono text-sm" placeholder="22 F1 90" autocomplete="off" spellcheck="false" aria-label="Request in hex">
+        <button id="send" class="btn btn-primary join-item">Send</button>
+      </div>
+      <div id="cmdresult" class="min-h-5 font-mono text-xs text-base-content/70"></div>
+      <p id="targethint" class="text-xs text-base-content/50"></p>
+    </div>
+  </section>
+
+  <section class="card card-border border-base-content/10 bg-base-100">
+    <div class="card-body gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="card-title text-base">
+          <svg class="size-5 text-primary" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3v11.25A2.25 2.25 0 0 0 6 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0 1 18 16.5h-2.25m-7.5 0h7.5m-7.5 0-1 3m8.5-3 1 3m0 0 .5 1.5m-.5-1.5h-9.5m0 0-.5 1.5m.75-9 3-3 2.148 2.148A12.061 12.061 0 0 1 16.5 7.605"/></svg>
+          Bus monitor
+        </h2>
+        <div class="flex items-center gap-2">
+          <span class="badge badge-soft text-xs">receive only</span>
+          <a id="mondownload" class="btn btn-soft btn-xs">Download candump</a>
+          <button id="monstart" class="btn btn-primary btn-sm">Start</button>
+        </div>
+      </div>
+      <p class="text-sm text-base-content/60">Listens to every frame on the bus without sending anything, one row per CAN ID. It holds the adapter while it runs and stops if this page is closed. The download is a can-utils log that SavvyCAN imports.</p>
+      <div id="monstatus" class="text-sm text-base-content/60">Stopped.</div>
+      <div class="max-h-[28rem] overflow-auto rounded-box border border-base-content/10">
+        <table class="table table-xs table-pin-rows font-mono">
+          <thead><tr><th>ID</th><th class="text-right">Count</th><th class="text-right">Period</th><th>Data</th></tr></thead>
+          <tbody id="monrows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<main data-page="tune" class="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6" hidden>
+  <section class="card card-border border-base-content/10 bg-base-100">
+    <div class="card-body gap-3">
+      <h2 class="card-title">
+        <svg class="size-5 text-primary" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-9.75 0h9.75"/></svg>
+        Tune
+      </h2>
+      <p class="text-sm text-base-content/60">The tune editor is being designed: map tables with graphs, single values and on/off flags, with ROM checksums corrected before a write. Until then, edit a BIN elsewhere and fix its checksums with <code class="font-mono">yotaflash -image tune.bin -fix-checksum</code>.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="mx-auto mt-auto w-full max-w-6xl px-4 pb-10 text-center text-xs text-base-content/40 sm:px-6">
   Loopback only · the local Go server handles all CAN I/O · writes are journaled for recovery
 </footer>
+</div>
+
+<div class="drawer-side z-40">
+  <label for="navtoggle" aria-label="Close the page menu" class="drawer-overlay"></label>
+  <nav class="min-h-full w-60 border-r border-base-content/10 bg-base-200 p-3" aria-label="Pages">
+    <ul class="menu w-full gap-1">
+      <li><a href="#/rw" data-nav="rw">
+        <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 3v1.5M4.5 8.25H3m18 0h-1.5M4.5 12H3m18 0h-1.5m-15 3.75H3m18 0h-1.5M8.25 19.5V21M12 3v1.5m0 15V21m3.75-18v1.5m0 15V21m-9-1.5h10.5a2.25 2.25 0 0 0 2.25-2.25V6.75a2.25 2.25 0 0 0-2.25-2.25H6.75A2.25 2.25 0 0 0 4.5 6.75v10.5a2.25 2.25 0 0 0 2.25 2.25Zm.75-12h9v9h-9v-9Z"/></svg>
+        Read &amp; Write ECU</a></li>
+      <li><a href="#/dtc" data-nav="dtc">
+        <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/></svg>
+        Trouble codes</a></li>
+      <li><a href="#/console" data-nav="console">
+        <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6.75 7.5 3 2.25-3 2.25m4.5 0h3m-9 8.25h13.5A2.25 2.25 0 0 0 21 18V6a2.25 2.25 0 0 0-2.25-2.25H5.25A2.25 2.25 0 0 0 3 6v12a2.25 2.25 0 0 0 2.25 2.25Z"/></svg>
+        CAN Console</a></li>
+      <li><a href="#/tune" data-nav="tune">
+        <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-9.75 0h9.75"/></svg>
+        Tune <span class="badge badge-soft badge-xs">soon</span></a></li>
+    </ul>
+  </nav>
+</div>
+</div>
 
 <dialog id="wpower" class="modal">
   <div class="modal-box">
@@ -278,8 +418,22 @@
   </div>
 </dialog>
 
+<dialog id="dtcconfirm" class="modal">
+  <div class="modal-box border border-error/40">
+    <h3 id="dtcctitle" class="text-lg font-semibold">Clear trouble codes?</h3>
+    <p id="dtccbody" class="mt-2 text-sm text-base-content/70"></p>
+    <div role="alert" class="alert alert-warning alert-soft mt-4 text-sm">Clearing also erases freeze-frame data and resets the readiness monitors: an emissions inspection fails until they complete again. Engine off, key on.</div>
+    <div class="modal-action">
+      <button id="dtccancel" class="btn btn-ghost btn-sm">Cancel</button>
+      <button id="dtcgo" class="btn btn-error btn-sm">Clear codes</button>
+    </div>
+  </div>
+</dialog>
+
 <div id="toasts" class="toast toast-end z-50"></div>
 
 <script src="/static/app.js"></script>
+<script src="/static/console.js"></script>
+<script src="/static/dtc.js"></script>
 </body>
 </html>
