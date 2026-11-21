@@ -8,15 +8,20 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/bachajon/YotaFlash/internal/firmware"
 )
 
+// recoveryRecord is the interrupted-write journal. Version 2 adds Source, the
+// installed metadata block whose password logged in; version 1 journals came
+// from same-calibration writes, so their source is the target.
 type recoveryRecord struct {
 	Version int
 	Adapter string
 	Target  firmware.Plan
+	Source  []byte `json:",omitempty"`
 	Phase   string
 }
 
@@ -29,8 +34,11 @@ func loadRecovery(path string, expected recoveryRecord) (recoveryRecord, error) 
 	if err := json.Unmarshal(data, &record); err != nil {
 		return recoveryRecord{}, err
 	}
-	if record.Version != expected.Version || record.Adapter != expected.Adapter || record.Target != expected.Target {
+	if record.Version < 1 || record.Version > 2 || record.Adapter != expected.Adapter || record.Target != expected.Target {
 		return recoveryRecord{}, fmt.Errorf("journal, adapter and target image do not match")
+	}
+	if record.Version == 2 && len(record.Source) != 36 {
+		return recoveryRecord{}, fmt.Errorf("journal lacks the installed metadata")
 	}
 	switch record.Phase {
 	case "header_started", "header_committed", "flash_started", "flash_committed", "verifying", "finalizing":
@@ -66,52 +74,28 @@ func saveRecovery(path string, record recoveryRecord, create bool) error {
 	return syncJournalDirectory(filepath.Dir(path))
 }
 
-func (b programmingBus) checkInstalled(image []byte) error {
-	if _, err := b.diagnostic(0x700, []byte{0x10, 3}, 2*time.Second); err != nil {
-		return err
-	}
-	result := func() error {
-		for _, field := range []struct{ offset, size int }{{0x1000, 36}, {engineSize - 36, 36}, {0x3082, 2}} {
-			offset := field.offset
-			request := []byte{0x23, 0x15, 1, 0, byte(offset >> 16), byte(offset >> 8), byte(offset), byte(field.size)}
-			r, err := b.diagnostic(0x700, request, 2*time.Second)
-			if err != nil {
-				return err
-			}
-			if !bytes.Equal(r[1:], image[offset:offset+field.size]) {
-				return fmt.Errorf("installed ECM metadata differs at 0x%06X", offset)
-			}
-		}
-		return nil
-	}()
-	_, err := b.diagnostic(0x700, []byte{0x10, 1}, 2*time.Second)
-	return errors.Join(result, err)
-}
-
 // CheckProgrammable applies the writer's offline gates to a target image: a
-// 2 MiB engine BIN with mirrored metadata, matching ROM checksums, and a
-// calibration in the hardware-proven series. ProgramEngine runs exactly these
-// checks before any bus traffic, so callers can pre-validate with it.
+// 2 MiB engine BIN with mirrored metadata and matching ROM checksums. The
+// installed ECM is compared with it live, before arming. ProgramEngine runs
+// exactly these checks before any bus traffic, so callers can pre-validate with it.
 func CheckProgrammable(image []byte) (firmware.Plan, error) {
-	if len(image) != engineSize || !bytes.Equal(image[0x1000:0x1024], image[engineSize-36:]) {
+	if len(image) != engineSize || metadataOf(image).layout() == nil {
 		return firmware.Plan{}, fmt.Errorf("programming requires a 2 MiB engine BIN with mirrored metadata")
 	}
-	target, err := firmware.PlanWrite(image)
-	if err != nil {
-		return firmware.Plan{}, err
+	if cal := firmware.Calibration(image); !engineCalibration.MatchString(cal) {
+		return firmware.Plan{}, fmt.Errorf("not an engine calibration: %q", cal)
 	}
-	// Use the proven engine calibration series until other units are validated.
-	if target.Calibration != "89663-04B82-" && target.Calibration != "89663-04B83-" {
-		return firmware.Plan{}, fmt.Errorf("unsupported programming calibration %s", target.Calibration)
-	}
-	return target, nil
+	return firmware.PlanWrite(image)
 }
 
-// ProgramEngine writes a same-calibration 2 MiB target on the validated bench
-// loader profile. Recovery restarts the identical journaled target from erase.
+// ProgramEngine writes a checksum-correct 2 MiB engine target on the bench
+// loader profile: the same calibration, another one, or a downgrade, as long
+// as the running ECU's loader layout matches. It logs in with the installed
+// calibration's password. Recovery restarts the identical journaled target
+// from erase. confirm receives the target plan and the installed calibration;
 // progress receives each journal phase; programmed, if non-nil, receives the
 // image bytes programmed so far after each flash page commits.
-func ProgramEngine(ctx context.Context, link Link, adapter, journal string, image []byte, recover bool, confirm func(firmware.Plan) error, progress func(string), programmed func(done, total int)) error {
+func ProgramEngine(ctx context.Context, link Link, adapter, journal string, image []byte, recover bool, confirm func(plan firmware.Plan, installed string) error, progress func(string), programmed func(done, total int)) error {
 	b := programmingBus{ctx: ctx, link: link, programmed: programmed, fast: simulated(link)}
 	return b.program(adapter, journal, image, recover, confirm, progress)
 }
@@ -130,7 +114,7 @@ func simulated(link Link) bool {
 	return ok
 }
 
-func (b programmingBus) program(adapter, journal string, image []byte, recover bool, confirm func(firmware.Plan) error, progress func(string)) error {
+func (b programmingBus) program(adapter, journal string, image []byte, recover bool, confirm func(firmware.Plan, string) error, progress func(string)) error {
 	if adapter == "" || journal == "" || confirm == nil {
 		return fmt.Errorf("adapter, journal and confirmation are required")
 	}
@@ -138,11 +122,14 @@ func (b programmingBus) program(adapter, journal string, image []byte, recover b
 	if err != nil {
 		return err
 	}
-	record := recoveryRecord{Version: 1, Adapter: adapter, Target: target}
+	record := recoveryRecord{Version: 2, Adapter: adapter, Target: target}
 	if recover {
 		record, err = loadRecovery(journal, record)
 		if err != nil {
 			return err
+		}
+		if len(record.Source) == 0 {
+			record.Source = image[0x1000:0x1024]
 		}
 	} else if _, err = os.Stat(journal); !errors.Is(err, os.ErrNotExist) {
 		if err != nil {
@@ -159,12 +146,32 @@ func (b programmingBus) program(adapter, journal string, image []byte, recover b
 		}
 		needsArm = errors.Is(err, errApplicationRunning)
 	}
+	source := metadata{header: record.Source, footer: record.Source}
+	var passwords [][]byte
+	var allowed []string
 	if needsArm {
-		if err = b.checkInstalled(image); err != nil {
+		// The loader layout comes from the running ECU and must match the target.
+		if source, err = b.readInstalled(); err == nil {
+			err = writeBlocker(source, image)
+		}
+		if err != nil {
 			return fmt.Errorf("installed ECM preflight: %w", err)
 		}
+		record.Source = source.header
+		passwords, allowed = [][]byte{source.password()}, []string{source.calibration()}
+	} else {
+		// A blank loader may hold either calibration's password: the header
+		// record carries the destination's, so it goes first once committed.
+		passwords = [][]byte{source.password()}
+		if destination := image[0x1004:0x1008]; !bytes.Equal(destination, passwords[0]) {
+			passwords = append(passwords, destination)
+			if record.Phase != "header_started" {
+				slices.Reverse(passwords)
+			}
+		}
+		allowed = []string{source.calibration(), target.Calibration, ""}
 	}
-	if err = confirm(target); err != nil {
+	if err = confirm(target, source.calibration()); err != nil {
 		return err
 	}
 	if needsArm {
@@ -172,7 +179,7 @@ func (b programmingBus) program(adapter, journal string, image []byte, recover b
 			return fmt.Errorf("arm loader: %w", err)
 		}
 	}
-	if err = b.login(image[0x1000:0x1024], target.Calibration, !needsArm); err != nil {
+	if err = b.loginWith(passwords, allowed); err != nil {
 		return err
 	}
 	if err = b.memory(); err != nil {

@@ -1,0 +1,109 @@
+package ecu
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"errors"
+	"fmt"
+	"regexp"
+	"slices"
+	"strings"
+	"time"
+)
+
+var engineCalibration = regexp.MustCompile(`^89663-[0-9A-Z]{5}-[0-9A-Z]?$`)
+
+// metadata is an engine image's identity: the 36-byte block at 0x1000, its
+// mirror at the end of flash, and the 2-byte field at 0x3082.
+type metadata struct{ header, footer, aux []byte }
+
+func metadataOf(image []byte) metadata {
+	return metadata{image[0x1000:0x1024], image[len(image)-36:], image[0x3082:0x3084]}
+}
+
+func (m metadata) calibration() string { return string(bytes.TrimRight(m.header[12:29], " ")) }
+
+// password is the calibration's native login password.
+func (m metadata) password() []byte { return m.header[4:8] }
+
+// layout is the loader layout every block carries apart from the password and
+// calibration field, or nil when the block is not mirrored.
+func (m metadata) layout() []byte {
+	if len(m.header) != 36 || !bytes.Equal(m.header, m.footer) {
+		return nil
+	}
+	return slices.Concat(m.header[:4], m.header[8:12], m.header[28:])
+}
+
+// writeBlocker reports why the installed ECM cannot take a target, following
+// the hardware-proven open writer (tacoma open_flasher.py): the same
+// calibration must keep identical metadata; another calibration, including a
+// downgrade, must share the loader layout.
+func writeBlocker(installed metadata, target []byte) error {
+	destination := metadataOf(target)
+	if installed.calibration() == destination.calibration() {
+		if !bytes.Equal(installed.header, destination.header) || !bytes.Equal(installed.footer, destination.footer) || !bytes.Equal(installed.aux, destination.aux) {
+			return errors.New("installed ECM metadata differs from the same-calibration target (fixed identity blocks or the 0x3082 field)")
+		}
+		return nil
+	}
+	if layout := installed.layout(); layout == nil || !bytes.Equal(layout, destination.layout()) {
+		return fmt.Errorf("the target's loader metadata differs from the installed %s layout", installed.calibration())
+	}
+	return nil
+}
+
+// IsDowngrade reports a lower revision in the same calibration series, such
+// as 89663-04B82- to 89663-04B81-. A downgrade is allowed; callers warn.
+func IsDowngrade(installed, destination string) bool {
+	a, b := strings.Split(installed, "-"), strings.Split(destination, "-")
+	if len(a) < 2 || len(b) < 2 || a[1] == "" || len(a[1]) != len(b[1]) {
+		return false
+	}
+	s, t := a[1], b[1]
+	last, digit := len(s)-1, func(c byte) bool { return c >= '0' && c <= '9' }
+	return s[:last] == t[:last] && digit(s[last]) && digit(t[last]) && t[last] < s[last]
+}
+
+// readInstalled reads the installed metadata over diagnostics before arming.
+func (b programmingBus) readInstalled() (metadata, error) {
+	if _, err := b.diagnostic(0x700, []byte{0x10, 3}, 2*time.Second); err != nil {
+		return metadata{}, err
+	}
+	var blocks [][]byte
+	var err error
+	for _, field := range []struct{ offset, size int }{{0x1000, 36}, {engineSize - 36, 36}, {0x3082, 2}} {
+		request := []byte{0x23, 0x15, 1, 0, byte(field.offset >> 16), byte(field.offset >> 8), byte(field.offset), byte(field.size)}
+		var r []byte
+		if r, err = b.diagnostic(0x700, request, 2*time.Second); err != nil {
+			break
+		}
+		if len(r) != field.size+1 {
+			err = fmt.Errorf("short metadata read at 0x%06X", field.offset)
+			break
+		}
+		blocks = append(blocks, r[1:])
+	}
+	_, exitErr := b.diagnostic(0x700, []byte{0x10, 1}, 2*time.Second)
+	if err = errors.Join(err, exitErr); err != nil {
+		return metadata{}, err
+	}
+	m := metadata{blocks[0], blocks[1], blocks[2]}
+	if m.layout() == nil || !engineCalibration.MatchString(m.calibration()) {
+		return metadata{}, errors.New("the installed ECM lacks recognizable mirrored engine metadata")
+	}
+	return m, nil
+}
+
+// VirtualMetadata is a metadata block for simulated 2 MiB engine images: the
+// loader layout all 2 MiB engine calibrations share, the calibration, and a
+// password derived from it, so each calibration logs in with its own.
+func VirtualMetadata(calibration string) []byte {
+	m := make([]byte, 36)
+	sum := sha256.Sum256([]byte(calibration))
+	copy(m[4:8], sum[:4])
+	copy(m[8:12], []byte{0x9e, 0x5d, 0x12, 0x3a})
+	copy(m[12:29], fmt.Sprintf("%-17s", calibration))
+	copy(m[29:], []byte{7, 7, 0, 1, 0, 2, 0})
+	return m
+}

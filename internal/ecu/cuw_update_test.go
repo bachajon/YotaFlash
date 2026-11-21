@@ -39,11 +39,11 @@ func cuwFixture(t *testing.T, destination []byte, cpu string) []byte {
 	return data
 }
 
-// sourceFixture is an installed 04B81 with its own password.
-func sourceFixture(destination []byte) []byte {
+// sourceFixture is an installed ECM with another calibration (and password).
+func sourceFixture(destination []byte, calibration string) []byte {
 	installed := bytes.Clone(destination)
 	for _, off := range []int{0x1000, engineSize - 36} {
-		copy(installed[off:], "0000srcpDATA89663-04B81-")
+		copy(installed[off:], VirtualMetadata(calibration))
 	}
 	return installed
 }
@@ -60,11 +60,8 @@ func TestCheckCUW(t *testing.T) {
 	if _, err := CheckCUW(cuwFixture(t, destination, "87")); err == nil || !strings.Contains(err.Error(), "CPU 87") {
 		t.Fatalf("accepted another loader: %v", err)
 	}
-	other := sourceFixture(destination)
-	profile, _ := firmware.Lookup(other)
-	other, _ = firmware.Fix(other, profile)
-	if _, err := CheckCUW(cuwFixture(t, other, "86")); err == nil || !strings.Contains(err.Error(), "unsupported programming calibration") {
-		t.Fatalf("accepted a destination the proven writer cannot recover: %v", err)
+	if _, err := CheckCUW(cuwFixture(t, engineFixture(t, "89663-04B81-", true), "86")); err != nil {
+		t.Fatalf("any checksum-correct 2 MiB engine destination is writable: %v", err)
 	}
 }
 
@@ -74,12 +71,12 @@ func TestIntegrationCUWUpdate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	v, err := NewVirtualProgram(sourceFixture(destination), destination)
+	v, err := NewVirtualProgram(sourceFixture(destination, "89663-04B81-"), destination)
 	if err != nil {
 		t.Fatal(err)
 	}
 	path := filepath.Join(t.TempDir(), "recovery.json")
-	expected := recoveryRecord{Version: 1, Adapter: "virtual", Target: update.Plan}
+	expected := recoveryRecord{Version: 2, Adapter: "virtual", Target: update.Plan}
 	var phases []string
 	var installed string
 	err = ProgramCUW(context.Background(), v, "virtual", path, update, func(plan firmware.Plan, from string) error {
@@ -106,7 +103,7 @@ func TestIntegrationCUWUpdateRefusesOtherInstalledCalibration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	v, err := NewVirtualProgram(destination, destination) // already updated
+	v, err := NewVirtualProgram(sourceFixture(destination, "89663-04B79-"), destination) // another series, not listed
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,7 +111,7 @@ func TestIntegrationCUWUpdateRefusesOtherInstalledCalibration(t *testing.T) {
 		t.Fatal("must check the installed calibration before asking for confirmation")
 		return nil
 	}, nil, nil)
-	if err == nil || !strings.Contains(err.Error(), "not one this CUW updates (89663-04B80-, 89663-04B81-)") || v.loader || v.blank {
+	if err == nil || !strings.Contains(err.Error(), `"89663-04B79-" is not one this CUW updates (89663-04B80-, 89663-04B81-)`) || v.loader || v.blank {
 		t.Fatalf("got %v (loader %v, blank %v)", err, v.loader, v.blank)
 	}
 }
@@ -137,7 +134,7 @@ func TestIntegrationCUWUpdateInterruptedRecovers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	v, err := NewVirtualProgram(sourceFixture(destination), destination)
+	v, err := NewVirtualProgram(sourceFixture(destination, "89663-04B81-"), destination)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -147,7 +144,7 @@ func TestIntegrationCUWUpdateInterruptedRecovers(t *testing.T) {
 	if !errors.Is(err, errCable) || !v.blank {
 		t.Fatalf("expected an interrupted, erased ECM: %v", err)
 	}
-	record, err := loadRecovery(path, recoveryRecord{Version: 1, Adapter: "virtual", Target: update.Plan})
+	record, err := loadRecovery(path, recoveryRecord{Version: 2, Adapter: "virtual", Target: update.Plan})
 	if err != nil || record.Phase != "verifying" {
 		t.Fatalf("journal = %+v, %v", record, err)
 	}

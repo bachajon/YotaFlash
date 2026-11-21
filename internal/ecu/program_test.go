@@ -13,17 +13,17 @@ import (
 
 func writeFixture(t *testing.T, change bool) []byte {
 	t.Helper()
+	return engineFixture(t, "89663-04B82-", change)
+}
+
+// engineFixture is a checksum-correct 2 MiB engine image of a calibration.
+func engineFixture(t *testing.T, calibration string, change bool) []byte {
+	t.Helper()
 	image := make([]byte, engineSize)
-	copy(image[0x1000:], "0000passDATA89663-04B82-")
+	copy(image[0x1000:], VirtualMetadata(calibration))
 	copy(image[engineSize-36:], image[0x1000:0x1024])
 	if change {
 		copy(image[0x40000:], VirtualImage(4096))
-	}
-	// Calibration is a space-padded field in the actual ROM.
-	for _, off := range []int{0x1000, engineSize - 36} {
-		for i := 24; i < 29; i++ {
-			image[off+i] = ' '
-		}
 	}
 	p, err := firmware.Lookup(image)
 	if err != nil {
@@ -56,7 +56,7 @@ func (f *failingWriteLink) Send(frame Frame) error {
 	return nil
 }
 
-func approve(firmware.Plan) error { return nil }
+func approve(firmware.Plan, string) error { return nil }
 
 func TestIntegrationProgramAndRecoverAfterErase(t *testing.T) {
 	original, target := writeFixture(t, false), writeFixture(t, true)
@@ -123,7 +123,7 @@ func TestIntegrationProgramRejectsInstalledIdentityMismatch(t *testing.T) {
 		t.Fatal(err)
 	}
 	path := filepath.Join(t.TempDir(), "recovery.json")
-	err = ProgramEngine(context.Background(), v, "virtual", path, target, false, func(firmware.Plan) error {
+	err = ProgramEngine(context.Background(), v, "virtual", path, target, false, func(firmware.Plan, string) error {
 		t.Fatal("must validate installed metadata before asking for confirmation")
 		return nil
 	}, nil, nil)

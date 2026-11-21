@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"time"
 
 	"github.com/bachajon/YotaFlash/internal/firmware"
@@ -287,8 +288,22 @@ func (b programmingBus) command(p []byte, timeout time.Duration) error {
 	return b.ack(timeout)
 }
 
-func (b programmingBus) login(header []byte, calibration string, recover bool) error {
-	for _, p := range [][]byte{{0}, {0}, {0x20, 7, 1, 0, 2, 0}, {7, 0}, header[4:8]} {
+// loginWith tries each password in turn; a loader that does not acknowledge
+// one gets the next.
+func (b programmingBus) loginWith(passwords [][]byte, allowed []string) error {
+	var err error
+	for _, password := range passwords {
+		if err = b.login(password, allowed); err == nil || !errors.Is(err, os.ErrDeadlineExceeded) {
+			return err
+		}
+	}
+	return err
+}
+
+// login sends the native login with a calibration password and requires one of
+// the allowed loader identities ("" accepts a blank loader's).
+func (b programmingBus) login(password []byte, allowed []string) error {
+	for _, p := range [][]byte{{0}, {0}, {0x20, 7, 1, 0, 2, 0}, {7, 0}, password} {
 		if err := b.sendPDU(1, 2, p, time.Second); err != nil {
 			return err
 		}
@@ -308,8 +323,8 @@ func (b programmingBus) login(header []byte, calibration string, recover bool) e
 		if bytes.Equal(id, []byte{0x3c}) {
 			continue
 		}
-		stripped := bytes.Trim(id, " \x00")
-		if string(stripped) == calibration || recover && len(id) == 16 && len(stripped) == 0 {
+		stripped := string(bytes.Trim(id, " \x00"))
+		if slices.Contains(allowed, stripped) && (stripped != "" || len(id) == 16) {
 			return nil
 		}
 		return fmt.Errorf("unexpected loader identity %q", id)

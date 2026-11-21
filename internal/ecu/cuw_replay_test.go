@@ -127,3 +127,54 @@ func TestCUWReplayMatchesToyotaCapture(t *testing.T) {
 	}
 	t.Logf("%d messages match Toyota's from login to 80 (status polls excluded)", len(a))
 }
+
+// TestRealDowngradeThenCUWUpdate rehearses the bench plan with the real images
+// on the simulated loader: the BIN writer downgrades 04B82 to 04B81, then the
+// 04B82 CUW updates it back. Uses the same YOTAFLASH_CUW_REPLAY directory.
+func TestRealDowngradeThenCUWUpdate(t *testing.T) {
+	dir := os.Getenv("YOTAFLASH_CUW_REPLAY")
+	if dir == "" {
+		t.Skip("set YOTAFLASH_CUW_REPLAY to rehearse with the real CUWs")
+	}
+	data, err := os.ReadFile(filepath.Join(dir, "04B82.cuw"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	update, err := CheckCUW(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	images, err := firmware.LoadImages(filepath.Join(dir, "04B81.cuw"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	older, err := firmware.SelectImage(images, "engine", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	v, err := NewVirtualProgram(update.Image.Data, older.Data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var from string
+	if err := ProgramEngine(ctx, v, "virtual", filepath.Join(t.TempDir(), "a.json"), older.Data, false,
+		func(_ firmware.Plan, installed string) error { from = installed; return nil }, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	if from != "89663-04B82-" || !IsDowngrade(from, older.Calibration) || !bytes.Equal(v.image, older.Data) {
+		t.Fatalf("downgrade from %q did not leave 04B81 installed", from)
+	}
+	v.PowerCycle()
+	u, err := NewVirtualProgram(v.image, update.Image.Data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := ProgramCUW(ctx, u, "virtual", filepath.Join(t.TempDir(), "b.json"), update,
+		func(_ firmware.Plan, installed string) error { from = installed; return nil }, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	if from != "89663-04B81-" || !bytes.Equal(u.image, update.Image.Data) {
+		t.Fatalf("CUW update from %q did not leave 04B82 installed", from)
+	}
+}

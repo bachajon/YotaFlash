@@ -107,14 +107,14 @@
           <div class="flex flex-wrap items-center justify-between gap-3">
             <h2 class="card-title">
               <svg class="size-5 text-primary" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 3v1.5M4.5 8.25H3m18 0h-1.5M4.5 12H3m18 0h-1.5m-15 3.75H3m18 0h-1.5M8.25 19.5V21M12 3v1.5m0 15V21m3.75-18v1.5m0 15V21m-9-1.5h10.5a2.25 2.25 0 0 0 2.25-2.25V6.75a2.25 2.25 0 0 0-2.25-2.25H6.75A2.25 2.25 0 0 0 4.5 6.75v10.5a2.25 2.25 0 0 0 2.25 2.25Zm.75-12h9v9h-9v-9Z"/></svg>
-              Flash
+              Read &amp; Write ECU
             </h2>
             <div class="flex flex-wrap gap-2">
               <button id="selftest" class="btn btn-ghost btn-sm">Self-test</button>
               <button id="cancel" class="btn btn-outline btn-error btn-sm" hidden>Cancel</button>
             </div>
           </div>
-          <p class="mt-1 text-sm text-base-content/60">Key ON, engine OFF, battery maintainer connected. Reads are non-destructive and detect the flash size automatically. Writes program a checksum-correct BIN onto an ECM whose installed calibration matches, or apply a Toyota CUW update to a calibration it lists, after a checklist, a power cycle and a 5-second hold; an interrupted write can be recovered.</p>
+          <p class="mt-1 text-sm text-base-content/60">Key ON, engine OFF, battery maintainer connected. Reads are non-destructive and detect the flash size automatically. Writes program any checksum-correct 2 MiB engine BIN whose loader layout matches the running ECU (a calibration change or downgrade included), or apply a Toyota CUW update, after a checklist, a power cycle and a 5-second hold; an interrupted write can be recovered.</p>
         </div>
 
         <div class="space-y-2">
@@ -258,11 +258,13 @@
 <dialog id="wconfirm" class="modal">
   <div class="modal-box border border-error/40">
     <h3 id="wctitle" class="text-lg font-semibold">Erase and program the ECM?</h3>
-    <p id="wcbody" class="mt-2 text-sm text-base-content/70">The installed ECM matched the target. Programming erases flash; if it is interrupted, the ECM must be recovered.</p>
+    <p id="wcbody" class="mt-2 text-sm text-base-content/70">The running ECU's loader layout matches the target. Programming erases flash; if it is interrupted, the ECM must be recovered.</p>
+    <div id="wcdowngrade" role="alert" class="alert alert-warning alert-soft mt-3 text-sm" hidden></div>
     <dl class="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
       <dt class="text-base-content/50">Adapter</dt><dd id="wcadapter" class="break-all font-mono"></dd>
-      <dt id="wcfromlabel" class="text-base-content/50" hidden>Update</dt><dd id="wcfrom" class="font-mono" hidden></dd>
-      <dt class="text-base-content/50">Calibration</dt><dd id="wccal" class="font-mono"></dd>
+      <dt id="wcfromlabel" class="text-base-content/50" hidden>Calibration</dt><dd id="wcfrom" class="font-mono" hidden></dd>
+      <dt class="text-base-content/50">Loader layout</dt><dd id="wclayout" class="text-success">Matches the running ECU</dd>
+      <dt id="wccallabel" class="text-base-content/50">Calibration</dt><dd id="wccal" class="font-mono"></dd>
       <dt class="text-base-content/50">SHA-256</dt><dd id="wcsha" class="break-all font-mono text-xs leading-relaxed"></dd>
     </dl>
     <p class="mt-5 text-sm text-base-content/70">Press and hold for 5 seconds to confirm. Letting go early cancels.</p>

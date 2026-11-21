@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 
 	"github.com/bachajon/YotaFlash/internal/firmware"
@@ -32,13 +33,13 @@ func TestRecoveryJournalExclusiveCreationAndPhaseReplacement(t *testing.T) {
 	if err := saveRecovery(path, next, true); !errors.Is(err, os.ErrExist) {
 		t.Fatalf("exclusive create with an existing journal returned %v", err)
 	}
-	if got, err := loadRecovery(path, record); err != nil || got != record {
+	if got, err := loadRecovery(path, record); err != nil || !reflect.DeepEqual(got, record) {
 		t.Fatalf("failed create changed the journal: %+v, %v", got, err)
 	}
 	if err := saveRecovery(path, next, false); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := loadRecovery(path, record); err != nil || got != next {
+	if got, err := loadRecovery(path, record); err != nil || !reflect.DeepEqual(got, next) {
 		t.Fatalf("journal update gave %+v, %v", got, err)
 	}
 	entries, err := os.ReadDir(directory)
@@ -112,7 +113,7 @@ func TestProgramPreflightStopsBeforeTransmitting(t *testing.T) {
 				}
 			}
 			link := &scripted{t: t}
-			err := ProgramEngine(context.Background(), link, "virtual", path, image, false, func(firmware.Plan) error {
+			err := ProgramEngine(context.Background(), link, "virtual", path, image, false, func(firmware.Plan, string) error {
 				t.Fatal("invalid preflight reached operator confirmation")
 				return nil
 			}, nil, nil)
