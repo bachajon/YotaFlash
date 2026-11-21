@@ -39,15 +39,20 @@ only while no read, write or recovery runs.
 
 ### Write and recovery
 
-Writes from the **Flash** card program the same targets as the CLI writer (a
-checksum-correct 2 MiB 04B82 or 04B83 BIN) through the same Go code and gates:
+Writes from the **Read & Write ECU** card use the same Go code and gates as
+the CLI writer. Any checksum-correct 2 MiB engine BIN can be written,
+including a calibration change or a downgrade:
 
 1. Choosing a file runs the writer's offline checks (size, mirrored metadata,
-   ROM checksums, calibration) and shows the result.
+   ROM checksums) and shows the result.
 2. **Start write** reads the identity, opens a setup checklist and walks you
-   through a power cycle (key off, a 10 s wait, key on), then compares the
-   installed ECM's metadata with the target. Only if they match does the page
-   ask you to press and hold a button for 5 seconds. The server still checks
+   through a power cycle (key off, a 10 s wait, key on). It then reads the
+   running ECU's metadata and compares its loader layout with the target:
+   everything in the 36-byte block except the password and calibration
+   field. The same calibration must match exactly, including the `0x3082`
+   field. Only if it matches does the page show installed → target and ask
+   you to press and hold a button for 5 seconds; a lower revision in the same
+   series (04B82 → 04B81) is flagged as a downgrade. The server still checks
    the CLI's confirmation phrase and refuses a confirmation that arrives before
    the hold could finish.
 3. The run holds the adapter until it finishes. Closing or reloading the page
@@ -74,9 +79,10 @@ applies its engine attachment the way Toyota's CUW tool did on the bench ECM
   are sent unchanged, then the loader verifies the whole stream a second time
   (`17`), and `80` on `0x720` ends reprogramming. There is no header record
   and no `55` finalizer.
-- The destination must be a calibration the BIN writer can program (04B82 or
-  04B83). The decoded destination is staged like a BIN, so an interrupted
-  update is recovered with the BIN writer.
+- The running ECU's loader layout must match the destination, and its
+  calibration must be a listed source unless the update is a downgrade.
+- The decoded destination is staged like a BIN, so an interrupted update is
+  recovered with the BIN writer.
 
 Against the November 19 J2534 log, everything this writer sends from the login
 to `80` (3,124 messages, status polls excluded) matches Toyota's byte for
@@ -128,10 +134,13 @@ its own recovery journal when programming begins.
 
 ### Bench write and recovery
 
-The Go CLI supports same-calibration 2 MiB 04B82 and 04B83 BINs on the bench
-loader profile with memory-info trailer `04 97 01`. The writer checks the
-ROM checksums and compares the installed mirrored metadata and auxiliary
-checksum field against the target before arming the loader.
+The Go CLI writes checksum-correct 2 MiB engine BINs on the bench loader
+profile with memory-info trailer `04 97 01`, following the hardware-proven
+Tacoma open writer: it reads the installed mirrored metadata live, requires
+the target to share its loader layout (or, for the same calibration, identical
+metadata and `0x3082` field), and logs in with the installed calibration's
+password. The header record carries the destination's password, so the
+journal keeps the installed metadata and recovery tries both passwords.
 
 ```sh
 go run ./cmd/yotaflash -write -transport serial:///dev/cu.wchusbserialDEVICE -image corrected.bin -journal bench-recovery.json

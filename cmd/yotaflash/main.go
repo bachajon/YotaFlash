@@ -117,10 +117,9 @@ func program(address, input, journal string, recover bool) error {
 		fmt.Fprintln(os.Stderr, "Listening for a recovery boot. Power on the isolated bench ECM now if it is off.")
 	}
 	ask := func(plan firmware.Plan, installed string) error {
-		if installed != "" {
-			fmt.Fprintf(os.Stderr, "Adapter %s, update %s to %s, image SHA-256 %s\n", address, installed, plan.Calibration, plan.SHA256)
-		} else {
-			fmt.Fprintf(os.Stderr, "Adapter %s, calibration %s, image SHA-256 %s\n", address, plan.Calibration, plan.SHA256)
+		fmt.Fprintf(os.Stderr, "Adapter %s, installed %s, target %s, image SHA-256 %s\n", address, installed, plan.Calibration, plan.SHA256)
+		if ecu.IsDowngrade(installed, plan.Calibration) {
+			fmt.Fprintf(os.Stderr, "WARNING: calibration downgrade %s -> %s.\n", installed, plan.Calibration)
 		}
 		phrase := "WRITE THE BENCH ECM"
 		if recover {
@@ -144,7 +143,7 @@ func program(address, input, journal string, recover bool) error {
 		fmt.Println("The loader verified the update and reprogramming ended. Cold boot the ECM and compare a full readback to the CUW's destination.")
 		return nil
 	}
-	err = ecu.ProgramEngine(ctx, link, address, journal, image, recover, func(plan firmware.Plan) error { return ask(plan, "") }, phase, nil)
+	err = ecu.ProgramEngine(ctx, link, address, journal, image, recover, ask, phase, nil)
 	if err != nil {
 		return err
 	}

@@ -16,11 +16,14 @@ import (
 // programFixture is a checksum-correct 2 MiB 04B82 image, built like the ecu tests'.
 func programFixture(t *testing.T) []byte {
 	t.Helper()
+	return engineFixture(t, "89663-04B82-")
+}
+
+// engineFixture is a checksum-correct 2 MiB engine image of a calibration.
+func engineFixture(t *testing.T, calibration string) []byte {
+	t.Helper()
 	image := make([]byte, 0x200000)
-	copy(image[0x1000:], "0000passDATA89663-04B82-")
-	for i := 24; i < 29; i++ { // the calibration field is space-padded in the ROM
-		image[0x1000+i] = ' '
-	}
+	copy(image[0x1000:], ecu.VirtualMetadata(calibration))
 	copy(image[len(image)-36:], image[0x1000:0x1024])
 	copy(image[0x40000:], ecu.VirtualImage(4096))
 	profile, err := firmware.Lookup(image)
@@ -335,8 +338,15 @@ func TestIntegrationVirtualCUWUpdate(t *testing.T) {
 	if !check.OK || check.Kind != "cuw" || check.Calibration != "89663-04B82-" || strings.Join(check.Sources, ",") != "89663-04B80-,89663-04B81-" {
 		t.Fatalf("check = %+v", check)
 	}
+	// The bench plan: downgrade the 04B82 virtual ECM with a 04B81 BIN, then update it with the CUW.
+	downgrade := startRun(t, h, "/api/write?transport=sim%3A%2F%2F", engineFixture(t, "89663-04B81-"))
+	if e := waitEvent(t, downgrade, "confirm"); e["from"] != "89663-04B82-" || e["calibration"] != "89663-04B81-" || e["downgrade"] != true {
+		t.Fatalf("downgrade confirm event = %v", e)
+	}
+	confirmRun(t, h, downgrade, writePhrase)
+	waitEvent(t, downgrade, "done")
 	job := startRun(t, h, "/api/write?transport=sim%3A%2F%2F", data)
-	if e := waitEvent(t, job, "confirm"); e["from"] != "89663-04B80-" || e["calibration"] != "89663-04B82-" {
+	if e := waitEvent(t, job, "confirm"); e["from"] != "89663-04B81-" || e["calibration"] != "89663-04B82-" || e["downgrade"] != false || e["cuw"] != true {
 		t.Fatalf("confirm event = %v", e)
 	}
 	if _, active := status(t, h); !active {

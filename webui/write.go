@@ -371,8 +371,7 @@ func (b *backend) runProgram(ctx context.Context, job *writeJob, transport strin
 		if update != nil {
 			err = ecu.ProgramCUW(ctx, link, transport, journal, *update, confirm, phase, b.programmed(job, transport))
 		} else {
-			err = ecu.ProgramEngine(ctx, link, transport, journal, image, job.recover,
-				func(plan firmware.Plan) error { return confirm(plan, "") }, phase, b.programmed(job, transport))
+			err = ecu.ProgramEngine(ctx, link, transport, journal, image, job.recover, confirm, phase, b.programmed(job, transport))
 		}
 		link.Close()
 	}
@@ -399,9 +398,10 @@ func (b *backend) runProgram(ctx context.Context, job *writeJob, transport strin
 }
 
 // programLink opens the adapter. sim:// is a rehearsal bench ECM whose installed
-// metadata matches the target (for a CUW update, a calibration the CUW updates).
-// It persists so an interrupted rehearsal can be recovered, and recovery
-// power-cycles it as the bench procedure does.
+// flash is the virtual ECU's current flash, so a calibration change, downgrade
+// or CUW update is checked against it as on the bench. It persists so an
+// interrupted rehearsal can be recovered, and recovery power-cycles it as the
+// bench procedure does.
 func (b *backend) programLink(transport string, image []byte, recover bool, update *ecu.CUWUpdate) (ecu.Link, error) {
 	if transport != "sim://" {
 		return b.open(transport)
@@ -410,11 +410,7 @@ func (b *backend) programLink(transport string, image []byte, recover bool, upda
 	defer b.mu.Unlock()
 	sum := fmt.Sprintf("%x", sha256.Sum256(image))
 	if !recover || b.sim == nil || b.simSHA != sum {
-		installed := image
-		if update != nil {
-			installed = simSource(image, update.Sources()[0])
-		}
-		v, err := ecu.NewVirtualProgram(installed, image)
+		v, err := ecu.NewVirtualProgram(b.currentVirtualImage(), image)
 		if err != nil {
 			return nil, err
 		}
@@ -458,13 +454,15 @@ func (b *backend) programmed(job *writeJob, transport string) func(done, total i
 
 // confirm publishes the verified plan and waits for the typed phrase.
 // ProgramEngine calls it after the installed-ECM preflight and before arming.
-// installed is the calibration a CUW update replaces ("" for a BIN write).
+// installed is the calibration the running ECU reported; its loader layout
+// already matched the target when this is asked.
 func (j *writeJob) confirm(ctx context.Context, plan firmware.Plan, installed string) error {
 	j.mu.Lock()
 	j.awaiting, j.askedAt = true, time.Now()
 	j.mu.Unlock()
 	j.publish(event{"type": "confirm", "calibration": plan.Calibration, "sha256": plan.SHA256, "bytes": plan.Bytes,
-		"adapter": j.transport, "phrase": j.phrase, "recover": j.recover, "from": installed}, false, nil)
+		"adapter": j.transport, "phrase": j.phrase, "recover": j.recover, "cuw": j.cuw, "from": installed,
+		"downgrade": ecu.IsDowngrade(installed, plan.Calibration)}, false, nil)
 	timer := time.NewTimer(confirmWindow)
 	defer timer.Stop()
 	select {

@@ -24,6 +24,7 @@ type VirtualProgram struct {
 	request, reply                    []byte
 	total                             int
 	sequence                          byte
+	password                          []byte   // the password the loader accepts
 	busy                              byte     // reported once by the next status poll
 	length                            int      // size of the CUW record being received
 	current                           []byte   // CUW record being received
@@ -39,7 +40,8 @@ func NewVirtualProgram(installed, target []byte) (*VirtualProgram, error) {
 		return nil, err
 	}
 	header, pages := firmware.NativeRecords(target, true)
-	return &VirtualProgram{Virtual: NewVirtual(installed), target: bytes.Clone(target), plan: plan, header: header, pages: pages}, nil
+	return &VirtualProgram{Virtual: NewVirtual(installed), target: bytes.Clone(target), plan: plan, header: header, pages: pages,
+		password: bytes.Clone(installed[0x1004:0x1008])}, nil
 }
 
 func (v *VirtualProgram) PowerCycle() {
@@ -88,6 +90,7 @@ func (v *VirtualProgram) Send(f Frame) error {
 		}
 		if v.loader && v.stage == 13 && !v.waitingCommit && bytes.Equal(d[:2], []byte{1, 0x80}) {
 			copy(v.image, v.target) // Toyota's end of reprogramming
+			v.password = bytes.Clone(v.target[0x1004:0x1008])
 			v.blank = false
 			v.stage = 14
 		}
@@ -171,12 +174,13 @@ func (v *VirtualProgram) nativeFrame(d []byte) error {
 func (v *VirtualProgram) nativeRequest(p []byte) error {
 	ack := []byte{0x3c}
 	if !v.loggedIn {
-		// The installed calibration's password logs in; a blank loader takes the target's.
-		password := v.image[0x1004:0x1008]
-		if v.blank {
-			password = v.target[0x1004:0x1008]
+		// The installed calibration's password logs in. Writing the header record
+		// stores the destination's, which a blank loader then expects.
+		setup := [][]byte{{0}, {0}, {0x20, 7, 1, 0, 2, 0}, {7, 0}, v.password}
+		if v.loginStep == len(setup)-1 && !bytes.Equal(p, v.password) {
+			v.loginStep = 0 // a wrong password gets no acknowledgment
+			return nil
 		}
-		setup := [][]byte{{0}, {0}, {0x20, 7, 1, 0, 2, 0}, {7, 0}, password}
 		if !bytes.Equal(p, setup[v.loginStep]) {
 			return fmt.Errorf("unexpected loader login step %d", v.loginStep)
 		}
@@ -240,6 +244,7 @@ func (v *VirtualProgram) nativeRequest(p []byte) error {
 			v.offset = 0
 			if v.stage == 3 {
 				v.stage = 4
+				v.password = bytes.Clone(v.target[0x1004:0x1008])
 			} else {
 				v.record++
 				if v.record == len(v.pages) {
@@ -261,6 +266,7 @@ func (v *VirtualProgram) nativeRequest(p []byte) error {
 		v.stage, v.record, v.offset = 12, 0, 0
 	case v.stage == 6 && bytes.Equal(p, v.plan.Finalizer[:]):
 		copy(v.image, v.target)
+		v.password = bytes.Clone(v.target[0x1004:0x1008])
 		v.blank = false
 		v.stage = 7
 	default:

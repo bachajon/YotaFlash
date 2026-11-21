@@ -620,14 +620,19 @@ function onWriteEvent(ev, recover) {
 }
 
 function openConfirm(ev, recover) {
-  $('wctitle').textContent = recover ? 'Recover the ECM?' : ev.from ? 'Update the ECM?' : 'Erase and program the ECM?';
+  const change = ev.from && ev.from !== ev.calibration;
+  $('wctitle').textContent = recover ? 'Recover the ECM?' : ev.cuw ? 'Update the ECM?' : 'Erase and program the ECM?';
   $('wcbody').textContent = recover
     ? 'This restarts the journaled write from erase on the same ECM. Keep power and the adapter connected until it finishes.'
-    : ev.from
-      ? 'The installed calibration is one this CUW updates. Updating erases flash; if it is interrupted, the ECM must be recovered.'
-      : 'The installed ECM matched the target. Programming erases flash; if it is interrupted, the ECM must be recovered.';
-  $('wcfromlabel').hidden = $('wcfrom').hidden = !ev.from;
-  $('wcfrom').textContent = ev.from ? `${ev.from} → ${ev.calibration}` : '';
+    : `The running ECU's loader layout matches the ${ev.cuw ? 'CUW destination' : 'target'}. ${ev.cuw ? 'Updating' : 'Programming'} erases flash; if it is interrupted, the ECM must be recovered.`;
+  // A calibration change shows installed → target in place of the single calibration row.
+  $('wcfromlabel').hidden = $('wcfrom').hidden = !change;
+  $('wccallabel').hidden = $('wccal').hidden = !!change;
+  $('wcfrom').textContent = change ? `${ev.from} → ${ev.calibration}` : '';
+  // A recovery on a blank loader has no running ECU to compare; the original write did.
+  $('wclayout').hidden = $('wclayout').previousElementSibling.hidden = !!recover;
+  $('wcdowngrade').hidden = !ev.downgrade;
+  $('wcdowngrade').textContent = ev.downgrade ? `Downgrade: ${ev.from} → ${ev.calibration} is an older revision in the same calibration series.` : '';
   $('wcadapter').textContent = ev.adapter || '';
   $('wccal').textContent = ev.calibration;
   $('wcsha').textContent = ev.sha256;

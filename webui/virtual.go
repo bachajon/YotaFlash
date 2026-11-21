@@ -1,7 +1,6 @@
 package webui
 
 import (
-	"fmt"
 	"time"
 
 	"github.com/bachajon/YotaFlash/internal/ecu"
@@ -71,8 +70,10 @@ func (b *backend) pace(transport, phase string) {
 // stamped as a 04B82 calibration with valid ROM checksums so it is writable.
 func virtualFlash() []byte {
 	image := ecu.VirtualFlashImage(0x200000)
-	copy(image[0x100c:0x101d], "89663-04B82-     ")   // space-padded calibration field
-	copy(image[len(image)-36:], image[0x1000:0x1024]) // keep the metadata mirrored
+	meta := ecu.VirtualMetadata("89663-04B82-") // the shared loader layout and a 04B82 password
+	copy(image[0x1000:], meta)
+	copy(image[len(image)-36:], meta)
+	clear(image[0x3082:0x3084]) // the 0x3082 field is zero in factory images
 	profile, err := firmware.Lookup(image)
 	if err == nil {
 		image, err = firmware.Fix(image, profile)
@@ -86,23 +87,15 @@ func virtualFlash() []byte {
 func (b *backend) virtualImage() []byte {
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	return b.currentVirtualImage()
+}
+
+// currentVirtualImage is virtualImage for callers that hold b.mu.
+func (b *backend) currentVirtualImage() []byte {
 	if b.simFlash == nil {
 		b.simFlash = virtualFlash()
 	}
 	return b.simFlash
-}
-
-// simSource is the rehearsal ECM's installed image for a CUW update: the
-// destination relabelled as a calibration the CUW updates, with its own password.
-func simSource(destination []byte, calibration string) []byte {
-	installed := append([]byte(nil), destination...)
-	for _, off := range []int{0x1000, len(installed) - 36} {
-		copy(installed[off+12:off+29], fmt.Sprintf("%-17s", calibration))
-		for i := off + 4; i < off+8; i++ {
-			installed[i] ^= 0x5a
-		}
-	}
-	return installed
 }
 
 func (b *backend) setVirtualImage(image []byte) {

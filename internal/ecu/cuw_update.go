@@ -1,7 +1,6 @@
 package ecu
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -39,7 +38,7 @@ func cidCalibration(cid string) string {
 
 // CheckCUW selects a CUW's engine attachment and checks that this writer can
 // apply it: a 2 MiB engine on the P5-CAN CPU 86 loader, whose destination the
-// proven writer can also program, so an interrupted update stays recoverable.
+// BIN writer can also program, so an interrupted update stays recoverable.
 func CheckCUW(data []byte) (CUWUpdate, error) {
 	container, err := firmware.ParseCUW(data)
 	if err != nil {
@@ -94,17 +93,17 @@ func (b programmingBus) programCUW(adapter, journal string, update CUWUpdate, co
 		}
 		return fmt.Errorf("pending journal exists at %s", journal)
 	}
-	meta, installed, err := b.installedSource(update)
+	installed, err := b.installedSource(update)
 	if err != nil {
 		return fmt.Errorf("installed ECM preflight: %w", err)
 	}
-	if err = confirm(update.Plan, installed); err != nil {
+	if err = confirm(update.Plan, installed.calibration()); err != nil {
 		return err
 	}
 	if err = b.arm(); err != nil {
 		return fmt.Errorf("arm loader: %w", err)
 	}
-	if err = b.login(meta, installed, false); err != nil {
+	if err = b.login(installed.password(), []string{installed.calibration()}); err != nil {
 		return err
 	}
 	// Toyota acknowledges the loader identity (3C) and asks for the memory map.
@@ -117,7 +116,7 @@ func (b programmingBus) programCUW(adapter, journal string, update CUWUpdate, co
 	if err = b.memoryInfo(); err != nil {
 		return err
 	}
-	record := recoveryRecord{Version: 1, Adapter: adapter, Target: update.Plan}
+	record := recoveryRecord{Version: 2, Adapter: adapter, Target: update.Plan, Source: installed.header}
 	create := true
 	err = b.updateFlash(update.Image.Records, func(phase string) error {
 		record.Phase = phase
@@ -142,40 +141,23 @@ func (b programmingBus) programCUW(adapter, journal string, update CUWUpdate, co
 	return nil
 }
 
-// installedSource reads the installed metadata and requires a calibration the
-// CUW updates. It returns the metadata (its password logs in) and calibration.
-func (b programmingBus) installedSource(update CUWUpdate) ([]byte, string, error) {
-	if _, err := b.diagnostic(0x700, []byte{0x10, 3}, 2*time.Second); err != nil {
-		return nil, "", err
+// installedSource reads the running ECU's metadata, requires its loader layout
+// to match the destination, and requires a calibration the CUW lists as a
+// source unless the update is a downgrade (open_flasher.py's rule).
+func (b programmingBus) installedSource(update CUWUpdate) (metadata, error) {
+	installed, err := b.readInstalled()
+	if err == nil {
+		err = writeBlocker(installed, update.Image.Data)
 	}
-	var blocks [][]byte
-	var err error
-	for _, offset := range []int{0x1000, engineSize - 36} {
-		var r []byte
-		request := []byte{0x23, 0x15, 1, 0, byte(offset >> 16), byte(offset >> 8), byte(offset), 36}
-		if r, err = b.diagnostic(0x700, request, 2*time.Second); err != nil {
-			break
-		}
-		if len(r) != 37 {
-			err = fmt.Errorf("short metadata read at 0x%06X", offset)
-			break
-		}
-		blocks = append(blocks, r[1:])
+	if err != nil {
+		return metadata{}, err
 	}
-	_, exitErr := b.diagnostic(0x700, []byte{0x10, 1}, 2*time.Second)
-	if err = errors.Join(err, exitErr); err != nil {
-		return nil, "", err
+	from, to := installed.calibration(), update.Plan.Calibration
+	cid := strings.ReplaceAll(from[:11], "-", "") + "00"
+	if from != to && !IsDowngrade(from, to) && !slices.Contains(update.Image.Target.Sources, cid) {
+		return metadata{}, fmt.Errorf("installed calibration %q is not one this CUW updates (%s)", from, strings.Join(update.Sources(), ", "))
 	}
-	if !bytes.Equal(blocks[0], blocks[1]) {
-		return nil, "", fmt.Errorf("installed ECM metadata is not mirrored")
-	}
-	meta := blocks[0]
-	installed := string(bytes.TrimRight(meta[12:29], " "))
-	cid := strings.ReplaceAll(installed[:min(11, len(installed))], "-", "") + "00"
-	if !slices.Contains(update.Image.Target.Sources, cid) {
-		return nil, "", fmt.Errorf("installed calibration %q is not one this CUW updates (%s)", installed, strings.Join(update.Sources(), ", "))
-	}
-	return meta, installed, nil
+	return installed, nil
 }
 
 // updateFlash erases code flash, writes the records, verifies them and ends
