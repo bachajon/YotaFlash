@@ -24,7 +24,8 @@ type Virtual struct {
 
 // virtualIDs are the identification DIDs the real ECM answers; it rejects others.
 var virtualIDs = map[uint16]string{
-	0xf190: "SIMULATEDECU00001", 0xf181: "89663SIM0000",
+	// A synthetic, well-formed 2020 Tacoma VIN (Mexico, serial 000001).
+	0xf190: "3TMCZ5AN6LM000001", 0xf181: "89663SIM0000",
 	0x0105: "\x00\x00\x00\x00SIM01\x00\x00", // hardware, framed like the truck's "04L01"
 }
 

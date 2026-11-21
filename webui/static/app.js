@@ -32,12 +32,26 @@ const DOT = {
   ok: 'status status-success',
   err: 'status status-error',
 };
-const BAR = {
-  run: 'progress progress-primary h-2.5 w-full',
-  done: 'progress progress-success h-2.5 w-full',
-  fail: 'progress progress-error h-2.5 w-full',
-};
-const WBAR = { run: 'progress progress-error h-2.5 w-full', done: BAR.done, stop: 'progress progress-warning h-2.5 w-full' };
+// The progress bar is two divs rather than <progress>, with no transition:
+// Safari animates a native bar's fill (daisyUI adds a transition) and falls far
+// behind the value, and any transition stalls whenever the page is not painting.
+// Updates arrive about five times a second, which already looks smooth.
+const BAR = { run: 'primary', done: 'success', fail: 'error' };
+const WBAR = { run: 'error', done: 'success', stop: 'warning' };
+const BAR_TRACK = { primary: 'bg-primary/20', success: 'bg-success/20', error: 'bg-error/20', warning: 'bg-warning/20' };
+const BAR_FILL = { primary: 'bg-primary', success: 'bg-success', error: 'bg-error', warning: 'bg-warning' };
+
+// setBar moves the bar to pct (when given) and recolors it to tone (when given).
+function setBar(pct, tone) {
+  if (tone) {
+    $('bar').className = `h-2.5 w-full overflow-hidden rounded-full ${BAR_TRACK[tone]}`;
+    $('barfill').className = `h-full rounded-full ${BAR_FILL[tone]}`;
+  }
+  if (pct !== undefined) {
+    $('barfill').style.width = `${pct}%`;
+    $('bar').setAttribute('aria-valuenow', Math.round(pct));
+  }
+}
 const LINE = { req: 'text-info', ok: 'text-success', neg: 'text-warning', err: 'text-error', meta: 'text-base-content/50' };
 const TOAST = {
   info: 'alert alert-info alert-soft text-sm shadow-lg',
@@ -266,7 +280,7 @@ function setPhase(text, spinning) {
 
 // reads and writes share the Flash card's progress panel
 function setProgress(ev) {
-  $('bar').value = ev.pct;
+  setBar(ev.pct);
   $('pct').textContent = `${ev.pct.toFixed(1)}%`;
   $('statdone').textContent = `${fmtBytes(ev.done)} / ${fmtBytes(ev.total)}`;
   $('statrate').textContent = fmtRate(ev.rate);
@@ -291,8 +305,7 @@ function resetProgress(write) {
   $('wsteps').hidden = !write;
   $('statlabel').textContent = write ? 'Written' : 'Read';
   $('spin').className = `inline-block size-3.5 shrink-0 animate-spin rounded-full border-2 ${write ? 'border-error' : 'border-primary'} border-t-transparent`;
-  $('bar').className = write ? WBAR.run : BAR.run;
-  $('bar').value = 0;
+  setBar(0, write ? WBAR.run : BAR.run);
   $('pct').textContent = '0%';
   ['statdone', 'statrate', 'stateta'].forEach((id) => { $(id).textContent = '—'; });
   startElapsed();
@@ -333,7 +346,7 @@ function finishUI() {
 }
 
 function failRead(msg) {
-  $('bar').className = BAR.fail;
+  setBar(undefined, BAR.fail);
   setPhase('Failed', false);
   setLink('err');
   log(msg);
@@ -384,8 +397,7 @@ async function startRead() {
     } else if (ev.type === 'log') {
       log(ev.msg);
     } else if (ev.type === 'done') {
-      $('bar').className = BAR.done;
-      $('bar').value = 100;
+      setBar(100, BAR.done);
       $('pct').textContent = '100%';
       $('statdone').textContent = fmtBytes(ev.bytes);
       $('stateta').textContent = '0s';
@@ -444,6 +456,28 @@ function renderIds(fields) {
   $('idempty').hidden = true;
 }
 
+// renderVehicle shows what the VIN and calibration say about the vehicle, decoded offline.
+function renderVehicle(v) {
+  $('vehicle').hidden = !v;
+  if (!v) return;
+  const name = [v.year, v.make, v.model].filter(Boolean).join(' ');
+  $('vehicletitle').textContent = name || 'Unknown vehicle';
+  const notes = [];
+  if (v.generation) notes.push(v.generation[0].toUpperCase() + v.generation.slice(1));
+  if (v.country) notes.push(`built in ${v.country}`);
+  if (!v.vin) notes.push('no VIN programmed, model from the calibration');
+  else if (v.checkDigit && !v.valid) notes.push('the VIN check digit does not match');
+  $('vehiclesub').textContent = notes.join(' · ');
+  $('vehiclesub').classList.toggle('text-warning', !!v.vin && v.checkDigit && !v.valid);
+  $('vehicleimg').hidden = !v.image;
+  if (v.image) {
+    $('vehicleimg').src = v.image;
+    $('vehicleimg').alt = name;
+  } else {
+    $('vehicleimg').removeAttribute('src');
+  }
+}
+
 // readIdentity fills the ECU identity card; it returns '' or why the ECU did not identify.
 async function readIdentity(transport) {
   log('identify on ' + transport);
@@ -454,6 +488,7 @@ async function readIdentity(transport) {
       return r.error;
     }
     renderIds(r.fields);
+    renderVehicle(r.vehicle);
     log(`identification read (${(r.fields || []).length} fields)`);
     return '';
   } catch (e) {
@@ -591,7 +626,7 @@ function onWriteEvent(ev, recover) {
     if (ev.phase in wstepOf) setStep(wstepOf[ev.phase]);
     if (ev.phase === 'verifying') { // the loader re-reads the whole stream; progress starts over
       $('statlabel').textContent = 'Verified';
-      $('bar').value = 0;
+      setBar(0);
       $('pct').textContent = '0%';
       ['statdone', 'statrate', 'stateta'].forEach((id) => { $(id).textContent = '—'; });
     }
@@ -708,7 +743,7 @@ function finishWrite(ev) {
   if (ev.type === 'done') {
     setStep(wstepOf.finalizing + 1);
     $('phase').textContent = 'Complete';
-    $('bar').className = WBAR.done;
+    setBar(100, WBAR.done);
     $('stateta').textContent = '0s';
     res.className = RESULT.ok;
     res.textContent = ev.msg;
@@ -716,7 +751,7 @@ function finishWrite(ev) {
     toast(wrecover ? 'Recovery complete' : 'Write complete', 'success');
   } else {
     $('phase').textContent = ev.recoverable ? 'Interrupted' : 'Stopped';
-    $('bar').className = WBAR.stop;
+    setBar(undefined, WBAR.stop);
     $('stateta').textContent = '—';
     res.className = RESULT.err;
     res.textContent = ev.recoverable
