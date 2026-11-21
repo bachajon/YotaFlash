@@ -1,6 +1,7 @@
 __pycache__/
 *.py[cod]
 .DS_Store
+node_modules/
 
 # Keep ECU dumps and generated firmware out of Git.
 *.bin

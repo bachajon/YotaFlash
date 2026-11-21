@@ -1,0 +1,54 @@
+/* Source for webui/static/style.css — rebuild with `npm run build:css` in webui/.
+   Compiled locally (not a CDN) because the Go backend's CSP is default-src 'self',
+   and the laptop is often on the WiCAN hotspot with no internet. */
+@import "tailwindcss" source(none);
+@source "../static/index.html";
+@source "../static/app.js";
+
+@plugin "daisyui" {
+  themes: false;
+  logs: false;
+}
+
+@plugin "daisyui/theme" {
+  name: "yotaflash";
+  default: true;
+  prefersdark: true;
+  color-scheme: dark;
+
+  --color-base-100: oklch(21.5% 0.013 258);
+  --color-base-200: oklch(18% 0.012 258);
+  --color-base-300: oklch(14.5% 0.011 258);
+  --color-base-content: oklch(92% 0.008 258);
+  --color-primary: oklch(62% 0.205 25);
+  --color-primary-content: oklch(98% 0.01 25);
+  --color-secondary: oklch(70% 0.06 258);
+  --color-secondary-content: oklch(18% 0.012 258);
+  --color-accent: oklch(78% 0.13 75);
+  --color-accent-content: oklch(20% 0.02 75);
+  --color-neutral: oklch(27% 0.015 258);
+  --color-neutral-content: oklch(88% 0.008 258);
+  --color-info: oklch(72% 0.11 235);
+  --color-info-content: oklch(18% 0.02 235);
+  --color-success: oklch(70% 0.15 152);
+  --color-success-content: oklch(18% 0.03 152);
+  --color-warning: oklch(81% 0.14 78);
+  --color-warning-content: oklch(20% 0.03 78);
+  --color-error: oklch(65% 0.2 25);
+  --color-error-content: oklch(98% 0.01 25);
+
+  --radius-selector: 0.5rem;
+  --radius-field: 0.5rem;
+  --radius-box: 0.875rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+/* daisyUI's noise texture is a data: SVG, which the backend CSP (default-src 'self') blocks.
+   Null it so nothing tries to load it. Doubled :root wins whether daisyUI's rule is layered or not. */
+:root:root {
+  --fx-noise: none;
+}
