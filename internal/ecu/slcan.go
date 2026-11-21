@@ -2,11 +2,15 @@ package ecu
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
 	"net"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -18,6 +22,7 @@ type slcan struct {
 	io.ReadWriteCloser
 	timeout func(time.Duration) error
 	pending []byte
+	lease   *os.File
 }
 
 func Open(address string) (Link, error) {
@@ -40,28 +45,61 @@ func Open(address string) (Link, error) {
 				return nil, fmt.Errorf("invalid serial baud rate")
 			}
 		}
+		lease, err := acquireAdapter("serial:" + port)
+		if err != nil {
+			return nil, err
+		}
 		device, err := serial.Open(port, &serial.Mode{BaudRate: baud})
 		if err != nil {
+			lease.Close()
 			return nil, err
 		}
 		if err = device.ResetInputBuffer(); err != nil {
 			device.Close()
+			lease.Close()
 			return nil, err
 		}
-		return &slcan{ReadWriteCloser: device, timeout: device.SetReadTimeout}, nil
+		return &slcan{ReadWriteCloser: device, timeout: device.SetReadTimeout, lease: lease}, nil
 	case "tcp", "slcan":
 		port := u.Port()
 		if port == "" {
 			port = "3333"
 		}
-		socket, err := net.DialTimeout("tcp", net.JoinHostPort(u.Hostname(), port), 5*time.Second)
+		endpoint := net.JoinHostPort(strings.ToLower(u.Hostname()), port)
+		lease, err := acquireAdapter("tcp:" + endpoint)
 		if err != nil {
 			return nil, err
 		}
-		return &slcan{ReadWriteCloser: socket, timeout: func(d time.Duration) error { return socket.SetReadDeadline(time.Now().Add(d)) }}, nil
+		socket, err := net.DialTimeout("tcp", endpoint, 5*time.Second)
+		if err != nil {
+			lease.Close()
+			return nil, err
+		}
+		return &slcan{lease: lease, ReadWriteCloser: socket, timeout: func(d time.Duration) error { return socket.SetReadDeadline(time.Now().Add(d)) }}, nil
 	default:
 		return nil, fmt.Errorf("Go backend supports USB and TCP SLCAN, got %q", u.Scheme)
 	}
+}
+
+func acquireAdapter(key string) (*os.File, error) {
+	name := fmt.Sprintf("yotaflash-adapter-%x.lock", sha256.Sum256([]byte(key)))
+	file, err := os.OpenFile(filepath.Join(os.TempDir(), name), os.O_CREATE|os.O_RDWR, 0600)
+	if err != nil {
+		return nil, err
+	}
+	if err = lockAdapter(file); err != nil {
+		file.Close()
+		return nil, fmt.Errorf("cannot acquire adapter %s: %w", key, err)
+	}
+	return file, nil
+}
+
+func (s *slcan) Close() error {
+	err := s.ReadWriteCloser.Close()
+	if s.lease != nil {
+		err = errors.Join(err, s.lease.Close())
+	}
+	return err
 }
 
 func (s *slcan) Send(f Frame) error {
@@ -117,7 +155,7 @@ func (s *slcan) Receive(deadline time.Time) (Frame, error) {
 		}
 		left := time.Until(deadline)
 		if left <= 0 {
-			return Frame{}, fmt.Errorf("CAN receive timeout")
+			return Frame{}, os.ErrDeadlineExceeded
 		}
 		if err := s.timeout(left); err != nil {
 			return Frame{}, err

@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-func TestVirtualFullImage(t *testing.T) {
+func TestIntegrationVirtualFullImage(t *testing.T) {
 	image := VirtualImage(0x200000)
 	const expected = "a544b9bce16f18bd206b6e574a726e561d067bd68d1a44bc45dcedbfda80352b"
 	if digest := fmt.Sprintf("%x", sha256.Sum256(image)); digest != expected {
@@ -33,7 +33,7 @@ func TestVirtualFullImage(t *testing.T) {
 	}
 }
 
-func TestVirtualCancelledDumpReturnsToDefaultSession(t *testing.T) {
+func TestIntegrationVirtualCancelledDumpReturnsToDefaultSession(t *testing.T) {
 	link := NewVirtual(VirtualImage(0x21000))
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()

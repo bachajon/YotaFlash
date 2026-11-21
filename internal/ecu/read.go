@@ -80,6 +80,9 @@ func Request(ctx context.Context, link Link, payload []byte) ([]byte, error) {
 			if len(d) < 3 || !matches(payload, d[2:]) {
 				continue
 			}
+			if len(d) != 8 {
+				return nil, fmt.Errorf("invalid ISO-TP first frame size: %d", len(d))
+			}
 			total = int(d[0]&15)<<8 | int(d[1])
 			if total <= 7 {
 				return nil, fmt.Errorf("invalid ISO-TP length %d", total)
@@ -95,6 +98,9 @@ func Request(ctx context.Context, link Link, payload []byte) ([]byte, error) {
 			}
 			if d[0]&15 != seq {
 				return nil, fmt.Errorf("ISO-TP sequence mismatch, want %X got %X", seq, d[0]&15)
+			}
+			if len(d)-1 < min(7, total-len(assembled)) {
+				return nil, fmt.Errorf("truncated ISO-TP consecutive frame")
 			}
 			assembled = append(assembled, d[1:]...)
 			if len(assembled) >= total {

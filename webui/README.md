@@ -84,3 +84,40 @@ also returned the bench ECM's calibration ID, `8966304B8200`.
 
 SHA-256: `1c94b7b624a3690a03018d4a64dddcf34edbee1a5cfcff0cbe22955db9845e0a`.
 See the [Tacoma bench reference](https://github.com/bachajon/tacoma/blob/54b60ba/evidence/bench-recovery-20261120/RESULT.md).
+
+### Offline firmware tools
+
+The Go CLI can check a raw BIN against a known checksum profile, save a
+corrected copy, and record the exact target for a later recovery attempt.
+
+```sh
+/tmp/yotaflash -image tune.bin -fix-checksum -out corrected.bin
+/tmp/yotaflash -image corrected.bin > target-plan.json
+/tmp/yotaflash -image corrected.bin -check-plan target-plan.json
+```
+
+The plan records the calibration ID, image length, SHA-256, and native
+finalizer bytes. All three commands work on local files.
+
+### Bench write and recovery
+
+The Go CLI supports same-calibration 2 MiB 04B82 and 04B83 BINs on the bench
+loader profile with memory-info trailer `04 97 01`. The writer checks the
+ROM checksums and compares the installed mirrored metadata and auxiliary
+checksum field against the target before arming the loader.
+
+```sh
+/tmp/yotaflash -write -transport serial:///dev/cu.wchusbserialDEVICE -image corrected.bin -journal bench-recovery.json
+/tmp/yotaflash -recover -transport serial:///dev/cu.wchusbserialDEVICE -image corrected.bin -journal bench-recovery.json
+```
+
+Both operations require typed confirmation. If a write stops after erase
+begins, preserve the journal and exact target BIN, cold-boot the same isolated
+ECM, and run the recovery command. Recovery uses the journal to match the
+image and adapter, then starts programming from erase. A blank loader can
+report a blank identity, so keep the same physical ECM connected. After
+finalization, cold-boot and compare a full readback with the target.
+
+The Go write and recovery paths are exercised against the CAN-frame simulator.
+The Tacoma Python tool is the hardware-verified reference. The web UI continues
+to provide identification, read and read-only diagnostics.

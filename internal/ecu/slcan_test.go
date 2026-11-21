@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-func TestTCPWithVirtualECU(t *testing.T) {
+func TestIntegrationTCPReadWithVirtualECU(t *testing.T) {
 	listener, err := net.Listen("tcp4", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)

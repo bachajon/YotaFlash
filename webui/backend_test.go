@@ -46,7 +46,7 @@ func startVirtualRead(t *testing.T, h *backend) string {
 	return "?job=" + url.QueryEscape(job.Job) + "&token=" + url.QueryEscape(h.token)
 }
 
-func TestVirtualBrowserWorkflow(t *testing.T) {
+func TestIntegrationVirtualBrowserWorkflow(t *testing.T) {
 	h := testBackend()
 	page := call(t, h, "GET", "/", "", "", 200).Body.String()
 	if !strings.Contains(page, h.token) || strings.Contains(page, "{{TOKEN}}") {
@@ -73,7 +73,7 @@ func TestVirtualBrowserWorkflow(t *testing.T) {
 	}
 }
 
-func TestBusyAndCancelledRead(t *testing.T) {
+func TestIntegrationBusyAndCancelledRead(t *testing.T) {
 	h := testBackend()
 	ready, release := make(chan struct{}), make(chan struct{})
 	var once sync.Once

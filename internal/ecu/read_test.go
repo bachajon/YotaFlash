@@ -17,6 +17,7 @@ type exchange struct {
 
 type scripted struct {
 	t     *testing.T
+	txID  uint16
 	steps []exchange
 	queue []Frame
 	sent  int
@@ -30,8 +31,12 @@ func (s *scripted) Send(f Frame) error {
 	}
 	step := s.steps[0]
 	s.steps = s.steps[1:]
-	if f.ID != requestID || !bytes.Equal(f.Data, step.tx) {
-		s.t.Fatalf("sent %03X % X, want 700 % X", f.ID, f.Data, step.tx)
+	id := s.txID
+	if id == 0 {
+		id = requestID
+	}
+	if f.ID != id || !bytes.Equal(f.Data, step.tx) {
+		s.t.Fatalf("sent %03X % X, want %03X % X", f.ID, f.Data, id, step.tx)
 	}
 	s.queue = append(s.queue, step.rx...)
 	return nil
@@ -177,4 +182,51 @@ func TestRequestFlowControlWaitAndRefusal(t *testing.T) {
 			t.Fatalf("flow-control refusal gave %v with %d frames", err, link.sent)
 		}
 	})
+}
+
+func TestDumpRejectsInvalidRangesBeforeEnteringSession(t *testing.T) {
+	for _, bounds := range [][2]int{{-1, 1}, {0, 0}, {12, 1}, {0, 0x200001}} {
+		link := &scripted{t: t}
+		if data, err := Dump(context.Background(), link, bounds[0], bounds[1], nil); err == nil || data != nil || link.sent != 0 {
+			t.Errorf("range %v returned % X, %v after %d frames", bounds, data, err, link.sent)
+		}
+	}
+}
+
+func TestDumpExhaustsRetriesAndRestoresSession(t *testing.T) {
+	steps := []exchange{session(3)}
+	for range 6 {
+		steps = append(steps, readBlock(0, 1)...)
+	}
+	link := &scripted{t: t, steps: append(steps, session(1))}
+	data, err := Dump(context.Background(), link, 0, 1, nil)
+	if !errors.Is(err, io.EOF) || data != nil || len(link.steps) != 0 {
+		t.Fatalf("retry result %v, %v, remaining exchanges %d", data, err, len(link.steps))
+	}
+}
+
+func TestRequestRejectsTruncatedISOFrames(t *testing.T) {
+	req := []byte{0x22, 0xf1, 0x81}
+	for _, tc := range []struct {
+		name  string
+		first Frame
+		tail  []Frame
+	}{
+		{"truncated first frame", frame(0x10, 9, 0x62, 0xf1, 0x81), nil},
+		{"truncated consecutive frame", frame(0x10, 9, 0x62, 0xf1, 0x81, 1, 2, 3), []Frame{
+			frame(0x21, 4, 5), frame(0x22, 6),
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			steps := []exchange{{padded(3, 0x22, 0xf1, 0x81), []Frame{tc.first}}}
+			if tc.tail != nil {
+				steps = append(steps, exchange{padded(0x30), tc.tail})
+			}
+			link := &scripted{t: t, steps: steps}
+			data, err := Request(context.Background(), link, req)
+			if err == nil || data != nil || len(link.steps) != 0 {
+				t.Fatalf("truncated frame accepted with payload % X, error %v, remaining exchanges %d", data, err, len(link.steps))
+			}
+		})
+	}
 }
