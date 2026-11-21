@@ -328,6 +328,11 @@ func (b programmingBus) memory() error {
 			return err
 		}
 	}
+	return b.memoryInfo()
+}
+
+// memoryInfo asks the loader for its memory map (76) and requires the bench profile.
+func (b programmingBus) memoryInfo() error {
 	if err := b.command([]byte{0x76}, time.Second); err != nil {
 		return err
 	}
@@ -342,6 +347,12 @@ func (b programmingBus) memory() error {
 }
 
 func (b programmingBus) commit() error {
+	return b.status(0x40)
+}
+
+// status polls the loader (50) until it reports done (00). busy is the code it
+// returns while still working: 40 after a write, 20 during a verify pass.
+func (b programmingBus) status(busy byte) error {
 	deadline := time.Now().Add(30 * time.Second)
 	for time.Now().Before(deadline) {
 		if err := b.command([]byte{0x50}, 2*time.Second); err != nil {
@@ -351,8 +362,8 @@ func (b programmingBus) commit() error {
 		if err != nil {
 			return err
 		}
-		if len(status) != 1 || status[0] != 0 && status[0] != 0x40 {
-			return fmt.Errorf("invalid commit status: % X", status)
+		if len(status) != 1 || status[0] != 0 && status[0] != busy {
+			return fmt.Errorf("invalid %s status: % X", map[byte]string{0x40: "commit", 0x20: "verify"}[busy], status)
 		}
 		if err := b.ack(2 * time.Second); err != nil {
 			return err
@@ -364,7 +375,7 @@ func (b programmingBus) commit() error {
 			return err
 		}
 	}
-	return fmt.Errorf("loader commit stayed busy")
+	return fmt.Errorf("loader %s stayed busy", map[byte]string{0x40: "commit", 0x20: "verify"}[busy])
 }
 
 func (b programmingBus) write(plan firmware.Plan, header []byte, records [][]byte, phase func(string) error) error {

@@ -97,6 +97,15 @@ func program(address, input, journal string, recover bool) error {
 	if err != nil {
 		return err
 	}
+	// A CUW is applied as Toyota's update; recovering one writes its decoded destination.
+	var update *ecu.CUWUpdate
+	if firmware.IsCUW(image) {
+		checked, err := ecu.CheckCUW(image)
+		if err != nil {
+			return err
+		}
+		update, image = &checked, checked.Image.Data
+	}
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer cancel()
 	link, err := ecu.Open(address)
@@ -107,8 +116,12 @@ func program(address, input, journal string, recover bool) error {
 	if recover {
 		fmt.Fprintln(os.Stderr, "Listening for a recovery boot. Power on the isolated bench ECM now if it is off.")
 	}
-	err = ecu.ProgramEngine(ctx, link, address, journal, image, recover, func(plan firmware.Plan) error {
-		fmt.Fprintf(os.Stderr, "Adapter %s, calibration %s, image SHA-256 %s\n", address, plan.Calibration, plan.SHA256)
+	ask := func(plan firmware.Plan, installed string) error {
+		if installed != "" {
+			fmt.Fprintf(os.Stderr, "Adapter %s, update %s to %s, image SHA-256 %s\n", address, installed, plan.Calibration, plan.SHA256)
+		} else {
+			fmt.Fprintf(os.Stderr, "Adapter %s, calibration %s, image SHA-256 %s\n", address, plan.Calibration, plan.SHA256)
+		}
 		phrase := "WRITE THE BENCH ECM"
 		if recover {
 			phrase = "RECOVER THE SAME BENCH ECM"
@@ -122,7 +135,16 @@ func program(address, input, journal string, recover bool) error {
 			return fmt.Errorf("programming confirmation declined")
 		}
 		return nil
-	}, func(phase string) { fmt.Fprintln(os.Stderr, phase) }, nil)
+	}
+	phase := func(phase string) { fmt.Fprintln(os.Stderr, phase) }
+	if update != nil && !recover {
+		if err = ecu.ProgramCUW(ctx, link, address, journal, *update, ask, phase, nil); err != nil {
+			return err
+		}
+		fmt.Println("The loader verified the update and reprogramming ended. Cold boot the ECM and compare a full readback to the CUW's destination.")
+		return nil
+	}
+	err = ecu.ProgramEngine(ctx, link, address, journal, image, recover, func(plan firmware.Plan) error { return ask(plan, "") }, phase, nil)
 	if err != nil {
 		return err
 	}
@@ -151,7 +173,7 @@ func main() {
 	input := flag.String("image", "", "BIN, native ZV or CUW for offline preparation")
 	correct := flag.Bool("fix-checksum", false, "write a checksum-corrected copy of -image to -out")
 	record := flag.String("check-plan", "", "validate -image against a previously recorded offline plan")
-	write := flag.Bool("write", false, "program -image on an isolated bench ECM")
+	write := flag.Bool("write", false, "program -image (a BIN, or a CUW update) on an isolated bench ECM")
 	recover := flag.Bool("recover", false, "restart a journaled write on the same isolated bench ECM")
 	journal := flag.String("journal", "", "path to the interrupted-write journal")
 	options := imageOptions{}

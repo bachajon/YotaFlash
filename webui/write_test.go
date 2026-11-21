@@ -306,3 +306,57 @@ func fileExists(path string) bool {
 	_, err := os.Stat(path)
 	return !errors.Is(err, os.ErrNotExist)
 }
+
+// cuwFixture packs programFixture into a CUW that updates 04B80 and 04B81.
+func cuwFixture(t *testing.T) []byte {
+	t.Helper()
+	payload, err := firmware.EncodeCUWPayload(programFixture(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	manifest := "[Vehicle]\nContactType=P5-CAN\n[CPU01]\nNewCID=8966304B8200\nCPUType=86\nNumberOfTargets=2\n" +
+		"1_TargetCalibration=8966304B8000\n2_TargetCalibration=8966304B8100\n"
+	data, err := firmware.BuildCUW(firmware.CUW{Metadata: []byte(manifest), Attachments: []firmware.Attachment{{Name: "engine", Payload: payload}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
+}
+
+func TestIntegrationVirtualCUWUpdate(t *testing.T) {
+	h := writeBackend(t)
+	data := cuwFixture(t)
+	var check struct {
+		OK                bool
+		Kind, Calibration string
+		Sources           []string
+	}
+	json.Unmarshal(call(t, h, "POST", "/api/write/check", string(data), h.token, 200).Body.Bytes(), &check)
+	if !check.OK || check.Kind != "cuw" || check.Calibration != "89663-04B82-" || strings.Join(check.Sources, ",") != "89663-04B80-,89663-04B81-" {
+		t.Fatalf("check = %+v", check)
+	}
+	job := startRun(t, h, "/api/write?transport=sim%3A%2F%2F", data)
+	if e := waitEvent(t, job, "confirm"); e["from"] != "89663-04B80-" || e["calibration"] != "89663-04B82-" {
+		t.Fatalf("confirm event = %v", e)
+	}
+	if _, active := status(t, h); !active {
+		t.Fatal("update not reported active")
+	}
+	confirmRun(t, h, job, writePhrase)
+	waitEvent(t, job, "done")
+	sse := call(t, h, "GET", "/api/write/stream?job="+job.id+"&token="+h.token, "", "", 200).Body.String()
+	at := 0
+	for _, want := range []string{"flash_started", `"done":2097152`, "flash_committed", "verifying", `"done":4096,`, `"done":2097152`, "finalizing", `"type":"done"`} {
+		i := strings.Index(sse[at:], want)
+		if i < 0 {
+			t.Fatalf("missing %q after offset %d", want, at)
+		}
+		at += i
+	}
+	if strings.Contains(sse, "header_started") {
+		t.Fatal("a CUW update writes no header record")
+	}
+	if !bytes.Equal(h.virtualImage(), programFixture(t)) {
+		t.Fatal("the virtual ECM does not hold the CUW's destination")
+	}
+}

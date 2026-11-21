@@ -47,8 +47,9 @@ checksum-correct 2 MiB 04B82 or 04B83 BIN) through the same Go code and gates:
 2. **Start write** reads the identity, opens a setup checklist and walks you
    through a power cycle (key off, a 10 s wait, key on), then compares the
    installed ECM's metadata with the target. Only if they match does the page
-   ask you to press and hold a button for 5 seconds. The server still checks the CLI's confirmation
-   phrase and refuses a confirmation that arrives before the hold could finish.
+   ask you to press and hold a button for 5 seconds. The server still checks
+   the CLI's confirmation phrase and refuses a confirmation that arrives before
+   the hold could finish.
 3. The run holds the adapter until it finishes. Closing or reloading the page
    does not stop it; reopening the page reattaches.
 
@@ -60,6 +61,26 @@ If a write stops after erase begins, the page shows a recovery banner on every
 launch until **Recover** finishes. Recovery reuses the recorded adapter and
 image and asks for the same 5-second hold. Keep the same ECM connected and
 cold-boot it when prompted.
+
+### CUW updates
+
+The write picker also takes a Toyota calibration update (`.cuw`). YotaFlash
+applies its engine attachment the way Toyota's CUW tool did on the bench ECM
+(04B81 to 04B82, November 19, 2026); the gearbox attachment is skipped.
+
+- The installed calibration must be one the CUW lists as a source, read from
+  the ECM's mirrored metadata before anything is erased.
+- The login uses the installed calibration's password. The CUW's own records
+  are sent unchanged, then the loader verifies the whole stream a second time
+  (`17`), and `80` on `0x720` ends reprogramming. There is no header record
+  and no `55` finalizer.
+- The destination must be a calibration the BIN writer can program (04B82 or
+  04B83). The decoded destination is staged like a BIN, so an interrupted
+  update is recovered with the BIN writer.
+
+Against the November 19 J2534 log, everything this writer sends from the login
+to `80` (3,124 messages, status polls excluded) matches Toyota's byte for
+byte; see `TestCUWReplayMatchesToyotaCapture`. It has not yet run on hardware.
 
 With **Virtual ECU** selected, reads, writes and recovery run against a
 simulated bench ECM that keeps what you write, so a readback shows it. Its
@@ -116,6 +137,10 @@ checksum field against the target before arming the loader.
 go run ./cmd/yotaflash -write -transport serial:///dev/cu.wchusbserialDEVICE -image corrected.bin -journal bench-recovery.json
 go run ./cmd/yotaflash -recover -transport serial:///dev/cu.wchusbserialDEVICE -image corrected.bin -journal bench-recovery.json
 ```
+
+`-write` also takes a CUW (`-image update.cuw`) and applies it as described in
+[CUW updates](#cuw-updates); `-recover` with the same CUW recovers an
+interrupted update by writing its decoded destination.
 
 Both operations require typed confirmation. If a write stops after erase
 begins, preserve the journal and exact target BIN, cold-boot the same isolated

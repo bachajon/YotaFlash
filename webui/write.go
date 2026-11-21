@@ -24,7 +24,7 @@ const (
 	writePhrase   = "WRITE THE BENCH ECM"
 	recoverPhrase = "RECOVER THE SAME BENCH ECM"
 	holdToConfirm = 5 * time.Second
-	maxImageBytes = 4 << 20
+	maxImageBytes = 8 << 20 // a CUW with engine and gearbox attachments is about 4 MB
 	confirmWindow = 5 * time.Minute
 )
 
@@ -36,6 +36,7 @@ var phaseText = map[string]string{
 	"header_committed": "Header committed",
 	"flash_started":    "Erasing and programming flash",
 	"flash_committed":  "Flash committed",
+	"verifying":        "Loader verifying the written flash (17)",
 	"finalizing":       "Finalizing",
 }
 
@@ -49,6 +50,7 @@ type answer struct {
 type writeJob struct {
 	readJob
 	recover   bool
+	cuw       bool // a CUW update rather than a BIN write
 	transport string
 	phrase    string
 	answers   chan answer
@@ -142,7 +144,7 @@ func (b *backend) serveWriteGet(w http.ResponseWriter, r *http.Request) {
 		running := !job.done
 		job.mu.Unlock()
 		if running {
-			status["active"] = event{"job": job.id, "recover": job.recover, "transport": job.transport}
+			status["active"] = event{"job": job.id, "recover": job.recover, "cuw": job.cuw, "transport": job.transport}
 		}
 	}
 	reply(w, 200, status)
@@ -157,7 +159,17 @@ func (b *backend) serveWritePost(w http.ResponseWriter, r *http.Request) {
 			failure(w, 400, err)
 			return
 		}
-		result := event{"bytes": len(image), "sha256": fmt.Sprintf("%x", sha256.Sum256(image)), "calibration": printable(firmware.Calibration(image))}
+		if firmware.IsCUW(image) {
+			result := event{"kind": "cuw", "bytes": len(image)}
+			if update, err := ecu.CheckCUW(image); err != nil {
+				result["ok"], result["error"] = false, printable(err.Error())
+			} else {
+				result["ok"], result["calibration"], result["sources"], result["sha256"] = true, update.Plan.Calibration, update.Sources(), update.Plan.SHA256
+			}
+			reply(w, 200, result)
+			return
+		}
+		result := event{"kind": "bin", "bytes": len(image), "sha256": fmt.Sprintf("%x", sha256.Sum256(image)), "calibration": printable(firmware.Calibration(image))}
 		if _, err := ecu.CheckProgrammable(image); err != nil {
 			result["ok"], result["error"] = false, printable(err.Error())
 		} else {
@@ -170,9 +182,18 @@ func (b *backend) serveWritePost(w http.ResponseWriter, r *http.Request) {
 			failure(w, 400, err)
 			return
 		}
-		b.startProgram(w, query.Get("transport"), image, false)
+		var update *ecu.CUWUpdate
+		if firmware.IsCUW(image) {
+			checked, err := ecu.CheckCUW(image)
+			if err != nil {
+				failure(w, 400, err)
+				return
+			}
+			update, image = &checked, checked.Image.Data // the decoded destination is staged for recovery
+		}
+		b.startProgram(w, query.Get("transport"), image, false, update)
 	case "/api/recover":
-		b.startProgram(w, "", nil, true)
+		b.startProgram(w, "", nil, true, nil)
 	case "/api/write/confirm", "/api/write/abort":
 		job := b.findWrite(query.Get("job"))
 		if job == nil {
@@ -219,8 +240,9 @@ func readImage(w http.ResponseWriter, r *http.Request) ([]byte, error) {
 }
 
 // startProgram validates and stages a write (or loads the staged recovery), then
-// runs it on its own goroutine, holding the adapter for the whole run.
-func (b *backend) startProgram(w http.ResponseWriter, transport string, image []byte, recover bool) {
+// runs it on its own goroutine, holding the adapter for the whole run. For a CUW
+// update, image is its decoded destination: recovery writes that with the proven writer.
+func (b *backend) startProgram(w http.ResponseWriter, transport string, image []byte, recover bool, update *ecu.CUWUpdate) {
 	if !b.adapter.TryLock() {
 		failure(w, 409, errors.New("an ECU operation is in progress"))
 		return
@@ -262,6 +284,9 @@ func (b *backend) startProgram(w http.ResponseWriter, transport string, image []
 			return
 		}
 		plan, err := ecu.CheckProgrammable(image)
+		if update != nil {
+			plan, err = update.Plan, nil
+		}
 		if err != nil {
 			failure(w, 400, err)
 			return
@@ -283,12 +308,12 @@ func (b *backend) startProgram(w http.ResponseWriter, transport string, image []
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	job := &writeJob{readJob: readJob{id: randomID(), cancel: cancel, changes: make(chan struct{})},
-		recover: recover, transport: transport, phrase: phrase, answers: make(chan answer, 1)}
+		recover: recover, cuw: update != nil, transport: transport, phrase: phrase, answers: make(chan answer, 1)}
 	b.mu.Lock()
 	b.writer = job
 	b.mu.Unlock()
 	started = true
-	go b.runProgram(ctx, job, transport, image)
+	go b.runProgram(ctx, job, transport, image, update)
 	reply(w, 202, event{"job": job.id})
 }
 
@@ -309,13 +334,13 @@ func writeDurable(path string, data []byte) error {
 	return os.Rename(file.Name(), path)
 }
 
-func (b *backend) runProgram(ctx context.Context, job *writeJob, transport string, image []byte) {
+func (b *backend) runProgram(ctx context.Context, job *writeJob, transport string, image []byte, update *ecu.CUWUpdate) {
 	defer b.adapter.Unlock()
 	defer job.cancel()
 	journal, targetPath, recordPath := b.pendingFiles()
 	job.phase("connect", "Connecting to "+transport)
 	b.pace(transport, "connect")
-	link, err := b.programLink(transport, image, job.recover)
+	link, err := b.programLink(transport, image, job.recover, update)
 	if err == nil {
 		purpose := "write"
 		if job.recover {
@@ -329,19 +354,26 @@ func (b *backend) runProgram(ctx context.Context, job *writeJob, transport strin
 			job.phase("preflight", "Comparing the installed ECM metadata with the target")
 			b.pace(transport, "preflight")
 		}
-		err = ecu.ProgramEngine(ctx, link, transport, journal, image, job.recover, func(plan firmware.Plan) error {
-			err := job.confirm(ctx, plan)
+		confirm := func(plan firmware.Plan, installed string) error {
+			err := job.confirm(ctx, plan, installed)
 			if err == nil {
 				b.pace(transport, "arming")
 			}
 			return err
-		}, func(phase string) {
+		}
+		phase := func(phase string) {
 			job.phase(phase, phaseText[phase])
 			if b.phaseHook != nil {
 				b.phaseHook(job, phase)
 			}
 			b.pace(transport, phase)
-		}, b.programmed(job, transport))
+		}
+		if update != nil {
+			err = ecu.ProgramCUW(ctx, link, transport, journal, *update, confirm, phase, b.programmed(job, transport))
+		} else {
+			err = ecu.ProgramEngine(ctx, link, transport, journal, image, job.recover,
+				func(plan firmware.Plan) error { return confirm(plan, "") }, phase, b.programmed(job, transport))
+		}
 		link.Close()
 	}
 	// ProgramEngine creates the journal just before erase and removes it after
@@ -359,13 +391,18 @@ func (b *backend) runProgram(ctx context.Context, job *writeJob, transport strin
 	if transport == "sim://" {
 		b.setVirtualImage(image) // the virtual bench ECM now holds what was written
 	}
-	job.publish(event{"type": "done", "msg": "Loader acknowledged finalization. Cold-boot the ECM and compare a full readback to the target."}, true, nil)
+	msg := "Loader acknowledged finalization. Cold-boot the ECM and compare a full readback to the target."
+	if update != nil {
+		msg = "The loader verified the update and reprogramming ended (80; the loader does not acknowledge it). Cold-boot the ECM, then read IDs and compare a full readback to the CUW's destination."
+	}
+	job.publish(event{"type": "done", "msg": msg}, true, nil)
 }
 
 // programLink opens the adapter. sim:// is a rehearsal bench ECM whose installed
-// metadata matches the target. It persists so an interrupted rehearsal can be
-// recovered, and recovery power-cycles it as the bench procedure does.
-func (b *backend) programLink(transport string, image []byte, recover bool) (ecu.Link, error) {
+// metadata matches the target (for a CUW update, a calibration the CUW updates).
+// It persists so an interrupted rehearsal can be recovered, and recovery
+// power-cycles it as the bench procedure does.
+func (b *backend) programLink(transport string, image []byte, recover bool, update *ecu.CUWUpdate) (ecu.Link, error) {
 	if transport != "sim://" {
 		return b.open(transport)
 	}
@@ -373,7 +410,11 @@ func (b *backend) programLink(transport string, image []byte, recover bool) (ecu
 	defer b.mu.Unlock()
 	sum := fmt.Sprintf("%x", sha256.Sum256(image))
 	if !recover || b.sim == nil || b.simSHA != sum {
-		v, err := ecu.NewVirtualProgram(image, image)
+		installed := image
+		if update != nil {
+			installed = simSource(image, update.Sources()[0])
+		}
+		v, err := ecu.NewVirtualProgram(installed, image)
 		if err != nil {
 			return nil, err
 		}
@@ -394,11 +435,12 @@ func (j *writeJob) phase(phase, msg string) {
 // simFlashPace so the bar fills visibly.
 func (b *backend) programmed(job *writeJob, transport string) func(done, total int) {
 	var start time.Time
-	first := 0
+	first, last := 0, 0
 	return func(done, total int) {
-		if start.IsZero() {
+		if start.IsZero() || done < last { // a CUW update's verify pass starts over
 			start, first = time.Now(), done
 		}
+		last = done
 		rate := 0.0
 		if elapsed := time.Since(start).Seconds(); elapsed > 0 {
 			rate = float64(done-first) / 1024 / elapsed
@@ -416,12 +458,13 @@ func (b *backend) programmed(job *writeJob, transport string) func(done, total i
 
 // confirm publishes the verified plan and waits for the typed phrase.
 // ProgramEngine calls it after the installed-ECM preflight and before arming.
-func (j *writeJob) confirm(ctx context.Context, plan firmware.Plan) error {
+// installed is the calibration a CUW update replaces ("" for a BIN write).
+func (j *writeJob) confirm(ctx context.Context, plan firmware.Plan, installed string) error {
 	j.mu.Lock()
 	j.awaiting, j.askedAt = true, time.Now()
 	j.mu.Unlock()
 	j.publish(event{"type": "confirm", "calibration": plan.Calibration, "sha256": plan.SHA256, "bytes": plan.Bytes,
-		"adapter": j.transport, "phrase": j.phrase, "recover": j.recover}, false, nil)
+		"adapter": j.transport, "phrase": j.phrase, "recover": j.recover, "from": installed}, false, nil)
 	timer := time.NewTimer(confirmWindow)
 	defer timer.Stop()
 	select {

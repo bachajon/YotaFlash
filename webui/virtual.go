@@ -1,6 +1,7 @@
 package webui
 
 import (
+	"fmt"
 	"time"
 
 	"github.com/bachajon/YotaFlash/internal/ecu"
@@ -27,6 +28,7 @@ var simPhasePace = map[string]time.Duration{
 	"header_committed": 500 * time.Millisecond,
 	"flash_started":    500 * time.Millisecond, // the erase; simFlashPace paces the transfer
 	"flash_committed":  500 * time.Millisecond,
+	"verifying":        500 * time.Millisecond,
 	"finalizing":       1200 * time.Millisecond,
 }
 
@@ -88,6 +90,19 @@ func (b *backend) virtualImage() []byte {
 		b.simFlash = virtualFlash()
 	}
 	return b.simFlash
+}
+
+// simSource is the rehearsal ECM's installed image for a CUW update: the
+// destination relabelled as a calibration the CUW updates, with its own password.
+func simSource(destination []byte, calibration string) []byte {
+	installed := append([]byte(nil), destination...)
+	for _, off := range []int{0x1000, len(installed) - 36} {
+		copy(installed[off+12:off+29], fmt.Sprintf("%-17s", calibration))
+		for i := off + 4; i < off+8; i++ {
+			installed[i] ^= 0x5a
+		}
+	}
+	return installed
 }
 
 func (b *backend) setVirtualImage(image []byte) {

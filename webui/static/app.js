@@ -520,6 +520,12 @@ const STEP_OF = {
   connect: 0, preflight: 0, boot: 0, confirm: 1, arming: 2,
   header_started: 3, header_committed: 3, flash_started: 4, flash_committed: 4, finalizing: 5,
 };
+// A CUW update writes no header record; the loader verifies the flash (17) instead.
+const CUW_STEP_OF = { ...STEP_OF, flash_started: 3, flash_committed: 3, verifying: 4, finalizing: 5 };
+const STEPS = ['Preflight', 'Confirm', 'Loader', 'Header', 'Flash', 'Finalize'];
+const CUW_STEPS = ['Preflight', 'Confirm', 'Loader', 'Flash', 'Verify', 'Finish'];
+let wcuw = false;       // the picked file is a CUW update
+let wstepOf = STEP_OF;  // the running job's step map
 const PROGRAMMING = new Set(['arming', 'header_started', 'header_committed', 'flash_started', 'flash_committed', 'finalizing']);
 const RESULT = { ok: 'alert alert-soft alert-success text-sm', err: 'alert alert-soft alert-error text-sm' };
 
@@ -549,9 +555,12 @@ async function onImagePicked() {
     const r = await (await api('/api/write/check', { method: 'POST', body: data, headers: { 'Content-Type': 'application/octet-stream' } })).json();
     wimage = data;
     wready = !!r.ok;
-    $('wstatus').textContent = r.ok ? '✓ Ready to write' : '✗ Not writable';
+    wcuw = r.kind === 'cuw';
+    $('wstatus').textContent = r.ok ? (wcuw ? '✓ Ready to update' : '✓ Ready to write') : '✗ Not writable';
     $('wstatus').className = r.ok ? 'font-medium text-success' : 'font-medium text-error';
-    $('wcal').textContent = [r.calibration, fmtBytes(r.bytes || data.byteLength)].filter(Boolean).join(' · ');
+    $('wcal').textContent = wcuw
+      ? [r.calibration && `CUW · ${(r.sources || []).join(' or ')} → ${r.calibration}`, fmtBytes(r.bytes || data.byteLength)].filter(Boolean).join(' · ')
+      : [r.calibration, fmtBytes(r.bytes || data.byteLength)].filter(Boolean).join(' · ');
     $('wsha').textContent = r.sha256 ? 'SHA-256  ' + r.sha256 : '';
     $('wproblem').textContent = r.error || '';
     $('wproblem').hidden = !r.error;
@@ -567,9 +576,11 @@ function setStep(index) {
   document.querySelectorAll('#wsteps .step').forEach((li, i) => { li.className = i <= index ? 'step step-primary' : 'step'; });
 }
 
-function attachWrite(id, recover, adapter) {
+function attachWrite(id, recover, adapter, cuw = false) {
   wjob = id;
   wrecover = recover;
+  wstepOf = cuw ? CUW_STEP_OF : STEP_OF;
+  document.querySelectorAll('#wsteps .step').forEach((li, i) => { li.textContent = (cuw ? CUW_STEPS : STEPS)[i]; });
   wadapter = adapter ? adapterLabel(adapter) : undefined;
   setBusy(true);
   setLink('busy', wadapter);
@@ -585,12 +596,18 @@ function attachWrite(id, recover, adapter) {
 function onWriteEvent(ev, recover) {
   if (ev.type !== 'confirm') closeConfirm(); // anything after a confirm event supersedes it
   if (ev.type === 'phase') {
-    if (ev.phase in STEP_OF) setStep(STEP_OF[ev.phase]);
+    if (ev.phase in wstepOf) setStep(wstepOf[ev.phase]);
+    if (ev.phase === 'verifying') { // the loader re-reads the whole stream; progress starts over
+      $('statlabel').textContent = 'Verified';
+      $('bar').value = 0;
+      $('pct').textContent = '0%';
+      ['statdone', 'statrate', 'stateta'].forEach((id) => { $(id).textContent = '—'; });
+    }
     $('phase').textContent = ev.msg || ev.phase;
     $('wdanger').hidden = !PROGRAMMING.has(ev.phase);
     log(ev.msg || ev.phase);
   } else if (ev.type === 'confirm') {
-    setStep(STEP_OF.confirm);
+    setStep(wstepOf.confirm);
     $('phase').textContent = 'Waiting for your confirmation';
     wconfirmEv = ev;
     // On a reattach the stream replays history; open only if nothing superseded it.
@@ -603,10 +620,14 @@ function onWriteEvent(ev, recover) {
 }
 
 function openConfirm(ev, recover) {
-  $('wctitle').textContent = recover ? 'Recover the ECM?' : 'Erase and program the ECM?';
+  $('wctitle').textContent = recover ? 'Recover the ECM?' : ev.from ? 'Update the ECM?' : 'Erase and program the ECM?';
   $('wcbody').textContent = recover
     ? 'This restarts the journaled write from erase on the same ECM. Keep power and the adapter connected until it finishes.'
-    : 'The installed ECM matched the target. Programming erases flash; if it is interrupted, the ECM must be recovered.';
+    : ev.from
+      ? 'The installed calibration is one this CUW updates. Updating erases flash; if it is interrupted, the ECM must be recovered.'
+      : 'The installed ECM matched the target. Programming erases flash; if it is interrupted, the ECM must be recovered.';
+  $('wcfromlabel').hidden = $('wcfrom').hidden = !ev.from;
+  $('wcfrom').textContent = ev.from ? `${ev.from} → ${ev.calibration}` : '';
   $('wcadapter').textContent = ev.adapter || '';
   $('wccal').textContent = ev.calibration;
   $('wcsha').textContent = ev.sha256;
@@ -628,7 +649,7 @@ function resetHold() {
   holdDone = false;
   $('wcfill').style.width = '0%';
   $('wchold').disabled = false;
-  $('wclabel').textContent = wrecover ? 'Hold to recover' : 'Hold to erase and program';
+  $('wclabel').textContent = wrecover ? 'Hold to recover' : wstepOf === CUW_STEP_OF ? 'Hold to erase and update' : 'Hold to erase and program';
 }
 
 function holdTick(now) {
@@ -688,7 +709,7 @@ function finishWrite(ev) {
   $('wdanger').hidden = true;
   const res = $('wresult');
   if (ev.type === 'done') {
-    setStep(STEP_OF.finalizing + 1);
+    setStep(wstepOf.finalizing + 1);
     $('phase').textContent = 'Complete';
     $('bar').className = WBAR.done;
     $('stateta').textContent = '0s';
@@ -726,7 +747,7 @@ async function refreshWriteStatus() {
       $('recoveryinfo').textContent = `${p.calibration} · SHA-256 ${p.sha256.slice(0, 16)}… · ${p.transport} · stopped at ${p.phase || 'unknown phase'} · ${new Date(p.started).toLocaleString()}`;
     }
     if (s.active && !wjob) { // reattach after a page reload
-      attachWrite(s.active.job, s.active.recover, s.active.transport);
+      attachWrite(s.active.job, s.active.recover, s.active.transport, s.active.cuw);
     }
   } catch (e) {
     log('could not read write status: ' + e);
@@ -747,7 +768,7 @@ async function startWrite() {
       refreshWriteStatus();
       return;
     }
-    attachWrite(r.job, false, transport);
+    attachWrite(r.job, false, transport, wcuw);
   } catch (e) {
     toast('Write failed to start: ' + e, 'error');
   }
