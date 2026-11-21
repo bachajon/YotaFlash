@@ -1,5 +1,7 @@
 # YotaFlash
 
+[![Go tests](https://github.com/bachajon/YotaFlash/actions/workflows/go.yml/badge.svg)](https://github.com/bachajon/YotaFlash/actions/workflows/go.yml)
+
 **Open-source ECU read, write, and checksum correction research for Denso "Gen-2" (RH850) Toyota & Lexus engine ECUs.**
 
 Initial testing was confirmed on a **2019 Toyota Tacoma 3.5L V6 (2GR-FKS)**. The same OBD read protocol is
@@ -39,15 +41,14 @@ See: [docs/compatibility.md](docs/compatibility.md).
 | Pillar | State |
 |--------|-------|
 | **Reading** | ✅ Working, multi-platform, validated byte-for-byte on the reference ECU |
-| **Writing** | ✅ Stock and modified 04B83 writes and 04B82 downgrade and restore verified on the Tacoma bench. 04B82 interrupted-write recovery verified over OBD. This repository ships offline firmware tools. |
+| **Writing** | ✅ Stock and modified 04B83 writes and 04B82 downgrade and restore verified on the Tacoma bench. 04B82 interrupted-write recovery verified over OBD. The Go CLI supports same-calibration 04B82/04B83 writes and recovery on the virtual ECM. |
 | **Checksumming** | ✅ Offline BIN/CUW preparation for the calibration profiles in the tested corpus |
 
 ### Reading ✅
-A working, open, read-only flash reader — drive it from a **browser** ([`webui/`](webui/): live
-progress, identify, a read-only CAN console, and a virtual ECU) or the **command line**
-([`reader/`](reader/)). Pure Python standard library; runs on macOS, Linux, and Windows. It pulls
-the full internal flash over OBD-II using stock UDS services — no vendor software, no bootloader
-kernel, no security unlock, no password. Protocol: [docs/read-protocol.md](docs/read-protocol.md).
+Read flash from the local browser UI or the command line. The Go backend supports USB
+and TCP SLCAN on macOS, Linux, and Windows. The Python reader also supports Windows J2534.
+Both use stock UDS services to read internal flash over OBD-II.
+See the [read protocol](docs/read-protocol.md).
 
 ### Writing ✅ — 04B83 bench verified
 The open Tacoma writer flashed stock and modified 04B83 images and completed an
@@ -57,7 +58,10 @@ installed loader metadata read from the ECU without a full stock reference.
 The 1.5 MiB engine and 1.25 MiB gearbox paths have virtual-ECU coverage.
 The open writer also recovered the same bench ECM over OBD after an interrupted
 04B82 write erased the application. The full 2 MiB readback matched the original.
-See [write findings](docs/write-findings.md).
+Those physical write and recovery tests used the Tacoma Python writer. The Go CLI's
+same-calibration write and journaled recovery are tested against the virtual ECM.
+See the [Go bench commands](webui/README.md#bench-write-and-recovery) and
+[write findings](docs/write-findings.md).
 
 ### Prepare a BIN or CUW offline
 
@@ -88,18 +92,19 @@ Battery maintainer (highly recommended for any ECU session), key ON / engine OFF
 
 ## Read your ECU (quick start)
 
-Two front-ends over the same read engine. Use the **web UI** for buttons, live progress, and a
-one-click try-it-with-no-hardware mode; use the **CLI** for scripting. Either way: battery
-maintainer on, key ON / engine OFF, and the read is non-destructive.
+The browser UI shows progress and can run entirely against a virtual ECU. For a vehicle
+read, use a battery maintainer with the key on and engine off.
 
-### Web UI — recommended
+### Web UI
 
-A local control panel: a standard-library server on `127.0.0.1` that opens in your browser. No
-`pip install`.
+With Go 1.23 or newer, launch the local server and open the loopback URL it prints.
 
 ```bash
-python3 webui/server.py        # opens http://127.0.0.1:8765
+go run ./cmd/yotaflash -web
 ```
+
+Select **Use the virtual ECU** to try a full read without hardware. The Python UI
+(`python3 webui/server.py`) also supports Windows J2534.
 
 Read (live progress → **Download .bin** + SHA-256), **Read identification** (VIN / part / cal),
 a read-only **CAN console**, and a built-in **🧪 virtual ECU** so the whole page works with no
@@ -117,6 +122,24 @@ python3 read_ecu.py -t serial:///dev/cu.usbserial10 -o my_ecu.bin  # USB
 
 Pick your flash size with `--size 1.28M|1.5M|2M` (default `2M`). More in
 [reader/README.md](reader/README.md).
+
+## Run the tests
+
+```bash
+go test -count=1 -skip '^TestIntegration' ./...
+go test -count=1 -run '^TestIntegration' ./...
+```
+
+The unit suite covers reader bounds and retries, ISO-TP framing, programming
+acknowledgements and erase order, recovery journal validation, and independent
+checksum and write-record vectors. The integration suite exercises the virtual
+ECU over CAN frames, TCP SLCAN, and the web API. It checks full image reads and
+writes, then simulates interruption and verifies a byte-for-byte recovery.
+
+[GitHub Actions](https://github.com/bachajon/YotaFlash/actions/workflows/go.yml)
+runs both suites on Linux, macOS, and Windows on pushes and pull requests. Linux
+also runs them with the Go race detector. The suites use synthetic images and
+require no adapter or ECM.
 
 ## Scope & legal
 
