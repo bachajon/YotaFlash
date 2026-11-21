@@ -161,7 +161,7 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			page, _ := assets.ReadFile("static/index.html")
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			fmt.Fprint(w, strings.ReplaceAll(string(page), "{{TOKEN}}", b.token))
-		case "/static/app.js", "/static/console.js", "/static/dtc.js", "/static/style.css":
+		case "/static/app.js", "/static/console.js", "/static/dtc.js", "/static/tune.js", "/static/tuneplot.js", "/static/style.css":
 			http.FileServer(http.FS(assets)).ServeHTTP(w, r)
 		case vehicleImage(r.URL.Path):
 			http.FileServer(http.FS(assets)).ServeHTTP(w, r)
@@ -238,6 +238,10 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.URL.Path == "/api/write" || r.URL.Path == "/api/recover" || strings.HasPrefix(r.URL.Path, "/api/write/") {
 		b.serveWritePost(w, r)
+		return
+	}
+	if strings.HasPrefix(r.URL.Path, "/api/tune/") {
+		b.serveTune(w, r)
 		return
 	}
 	switch r.URL.Path {

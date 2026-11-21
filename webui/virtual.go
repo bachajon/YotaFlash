@@ -5,6 +5,7 @@ import (
 
 	"github.com/bachajon/YotaFlash/internal/ecu"
 	"github.com/bachajon/YotaFlash/internal/firmware"
+	"github.com/bachajon/YotaFlash/internal/tune"
 )
 
 // simFrameRate paces the virtual ECM's CAN frames so a 2 MiB read takes about
@@ -74,6 +75,7 @@ func virtualFlash() []byte {
 	copy(image[0x1000:], meta)
 	copy(image[len(image)-36:], meta)
 	clear(image[0x3082:0x3084]) // the 0x3082 field is zero in factory images
+	tune.DemoMaps(image)        // synthetic maps, so the tune page has something to edit
 	profile, err := firmware.Lookup(image)
 	if err == nil {
 		image, err = firmware.Fix(image, profile)
