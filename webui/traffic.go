@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/hex"
 	"fmt"
+	"strings"
 	"sync"
 	"time"
 
@@ -11,9 +12,10 @@ import (
 )
 
 const (
-	maxTrafficLines = 1000 // kept for the console
-	maxTrafficReply = 400  // sent per poll; older unsent lines are reported as skipped
-	maxTrafficBytes = 32   // payload bytes shown per message
+	maxLogBytes     = 64 << 20 // full-payload log kept for download
+	maxTrafficLines = 1000     // kept for the console
+	maxTrafficReply = 400      // sent per poll; older unsent lines are reported as skipped
+	maxTrafficBytes = 32       // payload bytes shown per message
 )
 
 // trafficLine is one message on the console: a reassembled ISO-TP message, a
@@ -43,6 +45,31 @@ type traffic struct {
 	lines []trafficLine
 	open  map[uint16]*partial // multi-frame messages in progress by CAN ID
 	peers map[uint16]bool     // IDs that answer the IDs sent on
+	// log keeps every message with its full payload and time for download,
+	// dropping the oldest lines past maxLogBytes.
+	log      []string
+	logBytes int
+}
+
+func (t *traffic) record(text string) {
+	line := time.Now().Format("2006-01-02 15:04:05.000") + "  " + text + "\n"
+	t.log = append(t.log, line)
+	t.logBytes += len(line)
+	for t.logBytes > maxLogBytes && len(t.log) > 1 {
+		t.logBytes -= len(t.log[0])
+		t.log = t.log[1:]
+	}
+}
+
+// download is the log as text.
+func (t *traffic) download() []byte {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	out := make([]byte, 0, t.logBytes)
+	for _, line := range t.log {
+		out = append(out, line...)
+	}
+	return out
 }
 
 func (t *traffic) add(line trafficLine) {
@@ -58,6 +85,7 @@ func (t *traffic) note(text string) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.add(trafficLine{Kind: "meta", Text: text})
+	t.record("-- " + text)
 	t.open, t.peers = nil, nil
 }
 
@@ -68,6 +96,7 @@ func (t *traffic) message(tx bool, id uint16, data []byte) {
 	}
 	line.Hex = hex.EncodeToString(data[:min(len(data), maxTrafficBytes)])
 	t.add(line)
+	t.record(fmt.Sprintf("%s %s  % X", strings.ToUpper(line.Kind), line.ID, data))
 }
 
 func (t *traffic) frame(tx bool, f ecu.Frame) {

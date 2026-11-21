@@ -26,15 +26,41 @@ type address struct{ tx, flow, rx uint16 }
 
 var (
 	toyota = address{requestID, requestID, responseID}
+	// The transmission controller answers one diagnostic pair above the engine.
+	gearbox = address{0x701, 0x701, 0x709}
 	// OBD requests are functional; the engine ECM replies on 0x7E8 and takes
 	// flow control on its physical ID 0x7E0.
 	obd = address{0x7df, 0x7e0, 0x7e8}
 )
 
-// Request sends a short diagnostic request and reassembles its reply.
+// Targets are the modules RequestTo reaches.
+var targets = map[string]address{"engine": toyota, "transmission": gearbox, "obd": obd}
+
+// Request sends a short read-only diagnostic request to the engine ECM and
+// reassembles its reply.
 func Request(ctx context.Context, link Link, payload []byte) ([]byte, error) {
+	return RequestTo(ctx, link, "engine", payload)
+}
+
+// RequestTo sends a short read-only request to a target: "engine" (0x700),
+// "transmission" (0x701), or "obd" (functional 0x7DF). Engine and
+// transmission take sessions 01/03, 19, 22, 23 and 3E; OBD takes the
+// read-only modes 01, 02, 03, 06, 07, 09 and 0A.
+func RequestTo(ctx context.Context, link Link, target string, payload []byte) ([]byte, error) {
+	to, ok := targets[target]
+	if !ok {
+		return nil, fmt.Errorf("unknown target %q", target)
+	}
 	if len(payload) == 0 || len(payload) > 13 {
 		return nil, fmt.Errorf("expected 1–13 diagnostic bytes")
+	}
+	if target == "obd" {
+		switch payload[0] {
+		case 0x01, 0x02, 0x03, 0x06, 0x07, 0x09, 0x0a:
+		default:
+			return nil, fmt.Errorf("OBD mode %02X is not allowed", payload[0])
+		}
+		return transact(ctx, link, to, payload)
 	}
 	switch payload[0] {
 	case 0x10:
@@ -45,7 +71,7 @@ func Request(ctx context.Context, link Link, payload []byte) ([]byte, error) {
 	default:
 		return nil, fmt.Errorf("diagnostic service %02X is not allowed", payload[0])
 	}
-	return transact(ctx, link, toyota, payload)
+	return transact(ctx, link, to, payload)
 }
 
 // VehicleInfo reads OBD mode 09 vehicle information from the engine ECM
@@ -191,7 +217,7 @@ func matches(req, reply []byte) bool {
 	switch req[0] {
 	case 0x22:
 		return len(req) >= 3 && len(reply) >= 3 && reply[1] == req[1] && reply[2] == req[2]
-	case 0x09, 0x10, 0x19, 0x3e:
+	case 0x01, 0x02, 0x06, 0x09, 0x10, 0x19, 0x3e: // the PID, sub-function or session is echoed
 		return len(req) >= 2 && len(reply) >= 2 && reply[1] == req[1]&0x7f
 	default:
 		return true

@@ -81,12 +81,14 @@ type backend struct {
 	devices                func() []ecu.Device // local adapters for the device menu
 	probe                  func() []ecu.Device // devices with each USB port asked for SLCAN
 	traffic                traffic             // the open link's CAN messages, for the console
+	bus                    monitor             // the receive-only bus monitor
 
-	state    string              // durable directory for interrupted-write recovery
-	writer   *writeJob           // latest write or recovery run
-	sim      *ecu.VirtualProgram // rehearsal bench ECM behind sim://
-	simSHA   string              // target the rehearsal ECM was built for
-	simFlash []byte              // current flash of the virtual bench ECM
+	state     string              // durable directory for interrupted-write recovery
+	writer    *writeJob           // latest write or recovery run
+	sim       *ecu.VirtualProgram // rehearsal bench ECM behind sim://
+	simSHA    string              // target the rehearsal ECM was built for
+	simFlash  []byte              // current flash of the virtual bench ECM
+	simFaults *ecu.VirtualFaults  // trouble codes of the virtual ECM
 
 	confirmFloor time.Duration           // earliest a confirmation is accepted after asking
 	simPacing    bool                    // slow sim:// so progress is visible (tests turn it off)
@@ -97,6 +99,9 @@ type input struct {
 	Transport string
 	Size      string
 	Hex       string
+	Target    string   // console: engine (default), transmission or obd
+	Codes     []string // DTCs to clear, e.g. P0171-00
+	All       bool     // clear every code
 }
 
 var sizes = map[string]int{"Auto": 0, "1.28M": 0x140000, "1.5M": 0x180000, "2M": 0x200000}
@@ -155,7 +160,7 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			page, _ := assets.ReadFile("static/index.html")
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			fmt.Fprint(w, strings.ReplaceAll(string(page), "{{TOKEN}}", b.token))
-		case "/static/app.js", "/static/style.css":
+		case "/static/app.js", "/static/console.js", "/static/dtc.js", "/static/style.css":
 			http.FileServer(http.FS(assets)).ServeHTTP(w, r)
 		case "/api/info":
 			reply(w, 200, event{"name": "YotaFlash", "version": "Go", "sizes": []string{"Auto", "1.28M", "1.5M", "2M"},
@@ -176,6 +181,21 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			since, _ := strconv.Atoi(query.Get("since"))
 			lines, last, skipped := b.traffic.since(since)
 			reply(w, 200, event{"lines": lines, "seq": last, "skipped": skipped, "operation": b.operation()})
+		case "/api/traffic/log", "/api/monitor", "/api/monitor/log":
+			if !b.authorized(query.Get("token")) {
+				failure(w, 403, errors.New("invalid token"))
+				return
+			}
+			stamp := time.Now().Format("20060102-150405")
+			switch r.URL.Path {
+			case "/api/monitor":
+				since, _ := strconv.Atoi(query.Get("since"))
+				reply(w, 200, b.bus.poll(since))
+			case "/api/traffic/log":
+				attach(w, "yotaflash-can-"+stamp+".log", b.traffic.download())
+			default:
+				attach(w, "yotaflash-bus-"+stamp+".log", b.bus.candump())
+			}
 		case "/api/read/stream", "/api/read/download":
 			if !b.authorized(query.Get("token")) {
 				failure(w, 403, errors.New("invalid token"))
@@ -217,6 +237,24 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		b.serveWritePost(w, r)
 		return
 	}
+	switch r.URL.Path {
+	case "/api/monitor/start":
+		var in input
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&in); err != nil {
+			failure(w, 400, err)
+			return
+		}
+		if err := b.startMonitor(in.Transport); err != nil {
+			failure(w, 409, err)
+			return
+		}
+		reply(w, 200, event{"ok": true})
+		return
+	case "/api/monitor/stop":
+		b.stopMonitor()
+		reply(w, 200, event{"ok": true})
+		return
+	}
 	if r.URL.Path == "/api/devices/probe" {
 		// The probe opens ports, so it waits for no operation and blocks one from starting.
 		if !b.adapter.TryLock() {
@@ -249,7 +287,7 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			failure(w, 409, fmt.Errorf("the console is read-only while a %s runs", op))
 			return
 		}
-		failure(w, 409, errors.New("an ECU operation is in progress"))
+		failure(w, 409, b.busyError())
 		return
 	}
 	if r.URL.Path == "/api/read" {
@@ -278,6 +316,51 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		reply(w, 200, event{"ok": sha256.Sum256(image) == sha256.Sum256(got), "bytes": len(got)})
+	case "/api/dtc/read", "/api/dtc/clear":
+		var clear [][3]byte
+		if r.URL.Path == "/api/dtc/clear" && !in.All {
+			if len(in.Codes) == 0 {
+				failure(w, 400, errors.New("select codes or clear all"))
+				return
+			}
+			for _, code := range in.Codes {
+				d, err := ecu.ParseDTCID(code)
+				if err != nil {
+					failure(w, 400, err)
+					return
+				}
+				clear = append(clear, d)
+			}
+		}
+		link, err := b.connect(in.Transport, strings.ReplaceAll(strings.TrimPrefix(r.URL.Path, "/api/"), "/", " "))
+		if err != nil {
+			failure(w, 400, err)
+			return
+		}
+		defer link.Close()
+		if r.URL.Path == "/api/dtc/clear" {
+			how, err := ecu.ClearDTCs(r.Context(), link, clear)
+			if err != nil {
+				failure(w, 502, err)
+				return
+			}
+			reply(w, 200, event{"ok": true, "method": how})
+			return
+		}
+		dtcs, err := ecu.ReadDTCs(r.Context(), link)
+		if err != nil {
+			failure(w, 502, err)
+			return
+		}
+		list := make([]event, 0, len(dtcs))
+		for _, d := range dtcs {
+			obd := d.OBD
+			if obd == nil {
+				obd = []string{}
+			}
+			list = append(list, event{"id": d.ID(), "code": d.Code, "ftb": d.FTB, "status": d.Status, "uds": d.UDS, "obd": obd})
+		}
+		reply(w, 200, event{"dtcs": list})
 	case "/api/identify", "/api/send":
 		link, err := b.connect(in.Transport, strings.TrimPrefix(r.URL.Path, "/api/"))
 		if err != nil {
@@ -299,7 +382,11 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			failure(w, 400, err)
 			return
 		}
-		result, err := ecu.Request(r.Context(), link, data)
+		target := in.Target
+		if target == "" {
+			target = "engine"
+		}
+		result, err := ecu.RequestTo(r.Context(), link, target, data)
 		if err != nil {
 			failure(w, 400, err)
 			return
@@ -319,8 +406,29 @@ func (b *backend) connect(transport, purpose string) (ecu.Link, error) {
 	return b.traffic.tap(link, purpose+" · "+transport), nil
 }
 
-// operation names the read, write or recovery holding the adapter, or "".
+// busyError explains a refused request while the adapter is held.
+func (b *backend) busyError() error {
+	if op := b.operation(); op != "" {
+		return fmt.Errorf("the adapter is busy: a %s is running", op)
+	}
+	return errors.New("an ECU operation is in progress")
+}
+
+// attach sends data as a downloaded text file.
+func attach(w http.ResponseWriter, name string, data []byte) {
+	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": name}))
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.Write(data)
+}
+
+// operation names the read, write, recovery or bus monitor holding the adapter, or "".
 func (b *backend) operation() string {
+	b.bus.mu.Lock()
+	monitoring := b.bus.running
+	b.bus.mu.Unlock()
+	if monitoring {
+		return "bus monitor"
+	}
 	b.mu.Lock()
 	read, write := b.latest, b.writer
 	b.mu.Unlock()

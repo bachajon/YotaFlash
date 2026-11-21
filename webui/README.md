@@ -31,11 +31,41 @@ Dumps are named like PCMflash's reads, `<calibration ID>_<part number>-<date>-<t
 [reader guide](../reader/README.md) for CLI usage and interface setup.
 
 The server binds to loopback, prints the URL to open, and gates API calls with
-a per-launch token. Use `-port` to choose the listening port. The web UI exposes
-read, identification, a limited diagnostic console, and bench write with
-recovery. The console shows the live CAN messages (reassembled, without flow
-control or unrelated bus traffic) of every operation, and accepts requests
-only while no read, write or recovery runs.
+a per-launch token. Use `-port` to choose the listening port. The side menu
+holds four pages:
+
+- **Read & Write ECU**: identification, read, write and recovery, and a CAN
+  logger with the live messages (reassembled, without flow control or
+  unrelated bus traffic) of every operation. **Download log** saves every
+  message with its full payload and time.
+- **Trouble codes**: reads the engine ECM's codes and clears them (see below).
+- **CAN Console**: read-only requests to the engine (`0x700`), the
+  transmission core (`0x701`) or OBD (functional `0x7DF`, modes 01, 02, 03,
+  06, 07, 09 and 0A), with presets and decoded values. Requests are accepted
+  only while no read, write, recovery or bus monitor runs. The **bus
+  monitor** listens without transmitting, one row per CAN ID, and downloads
+  a can-utils log (`(time) can0 ID#DATA`) that SavvyCAN imports. It holds the
+  adapter while it runs and stops when no page has polled it for 15 s.
+- **Tune**: planned.
+
+### Trouble codes
+
+Codes come from UDS `19 02` with status mask `2D` (failed, pending, confirmed,
+or failed since the last clear) in the extended session, plus OBD modes `03`,
+`07` and `0A` on the functional address. On the bench 04B82 ECM (November 21,
+2026):
+
+- `19 02 FF` also lists every monitor whose test has not completed (status
+  `50`) and leaves some confirmed codes out, so it is not used.
+- OBD codes use the legacy numbering (UDS `P2120-14` is OBD `P2122`), so the
+  page lists them separately; identical codes are merged.
+- The ECM refuses UDS `14` (NRC `11`) in either session, so individual codes
+  cannot be cleared. **Clear all** falls back to OBD mode `04` on `0x7DF`;
+  the engine and transmission both acknowledge it. The ECM answers OBD only
+  on the functional address, not on `0x7E0`. Permanent codes stay.
+
+The virtual ECU replays this capture, so the page behaves the same without
+hardware.
 
 ### Write and recovery
 

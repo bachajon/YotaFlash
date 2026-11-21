@@ -108,6 +108,12 @@ func (b *backend) setVirtualImage(image []byte) {
 func (b *backend) openLink(transport string) (ecu.Link, error) {
 	if transport == "sim://" {
 		v := ecu.NewVirtual(b.virtualImage())
+		b.mu.Lock()
+		if b.simFaults == nil {
+			b.simFaults = ecu.NewVirtualFaults() // shared, so a clear lasts across requests
+		}
+		v.Faults = b.simFaults
+		b.mu.Unlock()
 		if b.simPacing {
 			return &paced{Link: v, rate: simFrameRate}, nil
 		}

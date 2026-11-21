@@ -7,8 +7,6 @@ let currentJob = null;
 let es = null;
 let busy = false;
 let defaultTransport = '';
-const history = [];
-let historyAt = 0;
 
 const spaceHex = (h) => (h.match(/../g) || []).join(' ').toUpperCase();
 const fmtBytes = (n) => (n >= 1048576 ? (n / 1048576).toFixed(2) + ' MiB' : n >= 1024 ? Math.round(n / 1024) + ' KiB' : n + ' B');
@@ -56,16 +54,34 @@ function log(msg) {
 
 const CONSOLE_LINES = 1000;
 
+// clog adds a line to every CAN log view: the Read & Write page's logger and the console.
 function clog(text, kind) {
-  const box = $('console');
-  $('consoleempty')?.remove();
-  const follow = box.scrollHeight - box.scrollTop - box.clientHeight < 40; // keep a scrolled-back view still
-  const line = document.createElement('div');
-  line.className = LINE[kind] || '';
-  line.textContent = text;
-  box.appendChild(line);
-  while (box.childElementCount > CONSOLE_LINES) box.firstElementChild.remove();
-  if (follow) box.scrollTop = box.scrollHeight;
+  for (const box of document.querySelectorAll('.canlog')) {
+    box.querySelector('[data-logempty]')?.remove();
+    const follow = box.scrollHeight - box.scrollTop - box.clientHeight < 40; // keep a scrolled-back view still
+    const line = document.createElement('div');
+    line.className = LINE[kind] || '';
+    line.textContent = text;
+    box.appendChild(line);
+    while (box.childElementCount > CONSOLE_LINES) box.firstElementChild.remove();
+    if (follow) box.scrollTop = box.scrollHeight;
+  }
+}
+
+// ---- pages -------------------------------------------------------------------
+const PAGES = { rw: 'Read & Write ECU', dtc: 'Trouble codes', console: 'CAN Console', tune: 'Tune' };
+
+function route() {
+  const page = location.hash.replace(/^#\/?/, '') in PAGES ? location.hash.replace(/^#\/?/, '') : 'rw';
+  document.querySelectorAll('[data-page]').forEach((el) => { el.hidden = el.dataset.page !== page; });
+  document.querySelectorAll('[data-nav]').forEach((a) => {
+    a.classList.toggle('menu-active', a.dataset.nav === page);
+    if (a.dataset.nav === page) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+  $('navtoggle').checked = false; // close the phone menu
+  document.title = `${PAGES[page]} · YotaFlash`;
+  for (const box of document.querySelectorAll(`[data-page="${page}"] .canlog`)) box.scrollTop = box.scrollHeight;
+  document.dispatchEvent(new CustomEvent('pagechange', { detail: page }));
 }
 
 // The server records every message on whichever link it has open (identify,
@@ -98,12 +114,12 @@ async function pollTraffic() {
   trafficBusy = false;
 }
 
-// The console is read-only while a read, write or recovery runs, here or in another tab.
+// The console is read-only while a read, write, recovery or bus monitor runs, here or in another tab.
 function updateConsoleLock() {
   const locked = busy || serverOp !== '';
   $('cmd').disabled = locked;
   $('send').disabled = locked;
-  $('cmd').placeholder = serverOp ? `Read-only while the ${serverOp} runs` : '22 F1 90';
+  $('cmd').placeholder = serverOp ? `Read-only while the ${serverOp} runs` : typeof targetPlaceholder === 'function' ? targetPlaceholder() : '22 F1 90';
 }
 
 function toast(msg, kind = 'info') {
@@ -236,8 +252,9 @@ function setLink(state, label) {
 // disable the controls that talk to the ECU while an operation runs (cancel stays live)
 function setBusy(on) {
   busy = on;
-  ['read', 'identify', 'selftest', 'transport', 'devrefresh', 'wfile', 'recover'].forEach((id) => { $(id).disabled = on; });
+  ['read', 'identify', 'selftest', 'transport', 'devrefresh', 'wfile', 'recover', 'dtcread', 'monstart'].forEach((id) => { $(id).disabled = on; });
   updateConsoleLock();
+  if (typeof updateDtcButtons === 'function') updateDtcButtons();
   deviceRadios().forEach((r) => { r.disabled = on || !!r.dataset.locked; });
   updateWriteButton();
 }
@@ -297,6 +314,16 @@ async function init() {
   pollTraffic();
   setInterval(pollTraffic, 250);
 }
+
+document.querySelectorAll('[data-logdownload]').forEach((a) => {
+  a.href = `/api/traffic/log?token=${TOKEN}`;
+  a.setAttribute('download', '');
+});
+document.querySelectorAll('[data-logclear]').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('.canlog').forEach((box) => box.replaceChildren());
+}));
+window.addEventListener('hashchange', route);
+route();
 
 function finishUI() {
   clearInterval(elapsedTimer);
@@ -442,41 +469,6 @@ async function identify() {
   setLink(err ? 'err' : 'ok');
   if (err) toast('Identify failed: ' + err, 'error');
   setBusy(false);
-}
-
-async function sendCmd() {
-  const hex = $('cmd').value.trim();
-  if (!hex) return;
-  history.push(hex);
-  historyAt = history.length;
-  const transport = transportValue();
-  $('send').disabled = true;
-  $('cmd').disabled = true;
-  $('cmd').value = '';
-  try {
-    // The request and reply appear through the traffic feed; only failures are added here.
-    const r = await (await api('/api/send', { method: 'POST', body: JSON.stringify({ transport, hex }) })).json();
-    await pollTraffic();
-    if (r.error) clog('  ✗ ' + r.error, 'err');
-  } catch (e) {
-    clog('  ✗ ' + e, 'err');
-  }
-  updateConsoleLock(); // a read or write may have started meanwhile
-  if (!$('cmd').disabled) $('cmd').focus();
-}
-
-function onCmdKey(e) {
-  if (e.key === 'Enter') {
-    sendCmd();
-  } else if (e.key === 'ArrowUp' && history.length) {
-    historyAt = Math.max(0, historyAt - 1);
-    $('cmd').value = history[historyAt];
-    e.preventDefault();
-  } else if (e.key === 'ArrowDown' && history.length) {
-    historyAt = Math.min(history.length, historyAt + 1);
-    $('cmd').value = history[historyAt] || '';
-    e.preventDefault();
-  }
 }
 
 async function selftest() {
@@ -881,8 +873,6 @@ $('read').addEventListener('click', startRead);
 $('cancel').addEventListener('click', cancel);
 $('identify').addEventListener('click', identify);
 $('selftest').addEventListener('click', selftest);
-$('send').addEventListener('click', sendCmd);
-$('cmd').addEventListener('keydown', onCmdKey);
 function onDeviceChange() {
   setLink('idle');
   updateWifiWarning();
