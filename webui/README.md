@@ -45,3 +45,42 @@ is in progress.
 Read · identify · CAN console · self-test · virtual ECU, all download- and progress-enabled. Next:
 surface `--expect-sha256` verification, remember the last interface, and (eventually, once the write
 path is hardware-verified) a guarded write flow.
+
+## Go backend
+
+Build with Go 1.23 or newer. The executable embeds the existing web UI.
+
+```sh
+go build -o /tmp/yotaflash ./cmd/yotaflash
+/tmp/yotaflash -web
+```
+
+Open the loopback URL printed by the server. Select **Use the virtual ECU** to
+exercise identification, the read-only diagnostic console, and a complete
+2 MiB dump without hardware. The virtual ECU models the read path at the CAN
+frame boundary and serves a deterministic synthetic image.
+
+For a USB WiCAN, use its SLCAN serial interface in the **Interface** field
+(`serial:///dev/cu.wchusbserial…` or `serial://COM5`). The default serial speed
+is 2 Mbaud. TCP SLCAN uses `tcp://host:3333`.
+
+To run the same reader from the terminal:
+
+```sh
+/tmp/yotaflash -transport serial:///dev/cu.wchusbserialDEVICE -out bench.bin
+go test -race ./...
+```
+
+This first Go port covers USB/TCP SLCAN and the virtual ECU. Windows J2534
+PassThru is available through the Python backend. The Go console targets
+the reference ECM and accepts a limited set of read-only UDS requests.
+
+### Bench verification
+
+On November 20, 2026, the Go CLI read all 2,097,152 bytes from the 04B82 bench
+ECM over WiCAN USB SLCAN at about 2.1 KiB/s. A direct comparison matched the
+Tacoma post-recovery dump byte for byte. The Go HTTP identification endpoint
+also returned the bench ECM's calibration ID, `8966304B8200`.
+
+SHA-256: `1c94b7b624a3690a03018d4a64dddcf34edbee1a5cfcff0cbe22955db9845e0a`.
+See the [Tacoma bench reference](https://github.com/bachajon/tacoma/blob/54b60ba/evidence/bench-recovery-20261120/RESULT.md).
