@@ -58,7 +58,7 @@
     <h2>CAN console <span class="tag">advanced</span></h2>
     <p class="warn">Sends a <strong>raw UDS request</strong> and shows the reply. Only
       <strong>read-only</strong> services are allowed — write, erase, routine, security and reset are
-      refused by the transport, so the console can't modify the ECU. Disabled while a read is running.</p>
+      blocked by the Go backend. The console is disabled while a read is running.</p>
     <div class="row consolerow">
       <input id="cmd" type="text" placeholder="e.g.  22 F1 90   (ReadDataByIdentifier · VIN)"
         autocomplete="off" spellcheck="false">
@@ -70,9 +70,8 @@
   </section>
 
   <footer>
-    Loopback only — this page talks to a local Python server that does the CAN I/O.
-    Writing is not wired up here (it isn't hardware-verified). Compatibility and protocol
-    notes live in the repo docs.
+    The local Go server handles CAN I/O. The web UI provides reading and diagnostics.
+    Bench write and recovery are CLI features.
   </footer>
 </main>
 

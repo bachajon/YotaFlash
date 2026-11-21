@@ -123,6 +123,10 @@ func NativeRecords(image []byte, transformed bool) ([]byte, [][]byte) {
 	header := make([]byte, PageSize)
 	copy(header[0xfe0:], image[0x1004:0x100c])
 	copy(header[0xff8:], image[0x101c:0x1024])
+	return nativeRecord(header, make([]int, 65536)), nativeImageRecords(image, transformed)
+}
+
+func nativeImageRecords(image []byte, transformed bool) [][]byte {
 	history := make([]int, 65536)
 	count := len(image) / PageSize
 	records := make([][]byte, count)
@@ -133,5 +137,5 @@ func NativeRecords(image []byte, transformed bool) ([]byte, [][]byte) {
 		}
 		records[i] = nativeRecord(page, history)
 	}
-	return nativeRecord(header, history), records
+	return records
 }

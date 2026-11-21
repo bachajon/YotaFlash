@@ -60,7 +60,7 @@ type input struct {
 	Hex       string
 }
 
-var sizes = map[string]int{"1.28M": 0x140000, "1.5M": 0x180000, "2M": 0x200000}
+var sizes = map[string]int{"Auto": 0, "1.28M": 0x140000, "1.5M": 0x180000, "2M": 0x200000}
 
 func randomID() string {
 	var data [24]byte
@@ -116,7 +116,7 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		case "/static/app.js", "/static/style.css":
 			http.FileServer(http.FS(assets)).ServeHTTP(w, r)
 		case "/api/info":
-			reply(w, 200, event{"name": "YotaFlash", "version": "Go", "sizes": []string{"1.28M", "1.5M", "2M"},
+			reply(w, 200, event{"name": "YotaFlash", "version": "Go", "sizes": []string{"Auto", "1.28M", "1.5M", "2M"},
 				"default_size": "2M", "default_transport": b.transport})
 		case "/api/read/stream", "/api/read/download":
 			if !b.authorized(query.Get("token")) {
@@ -245,10 +245,18 @@ func (b *backend) runRead(ctx context.Context, job *readJob, transport string, s
 	link, err := b.open(transport)
 	var result []byte
 	if err == nil {
-		result, err = ecu.Dump(ctx, link, 0, size, func(done, total int, rate float64) {
-			job.publish(event{"type": "progress", "done": done, "total": total,
-				"pct": math.Round(float64(done)*1000/float64(total)) / 10, "rate": math.Round(rate*10) / 10}, false, nil)
-		})
+		if size == 0 {
+			size, err = ecu.DetectFlashSize(ctx, link)
+			if err == nil {
+				job.publish(event{"type": "log", "msg": fmt.Sprintf("Detected flash size: %d bytes", size)}, false, nil)
+			}
+		}
+		if err == nil {
+			result, err = ecu.Dump(ctx, link, 0, size, func(done, total int, rate float64) {
+				job.publish(event{"type": "progress", "done": done, "total": total,
+					"pct": math.Round(float64(done)*1000/float64(total)) / 10, "rate": math.Round(rate*10) / 10}, false, nil)
+			})
+		}
 		link.Close()
 	}
 	switch {

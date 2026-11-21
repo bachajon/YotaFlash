@@ -1,0 +1,199 @@
+{
+  "T-0002-21 - 04A72.cuw": [
+    {
+      "calibration": "89663-04A72-",
+      "module": "engine",
+      "sha256": "6d60268b330201d101ab287e88113050564e05038a713591d7edcb3e050713b4",
+      "finalizer": "55edcad2ab",
+      "cpu": "86",
+      "sources": [
+        "8966304A7000",
+        "8966304A7100"
+      ]
+    }
+  ],
+  "T-0003-21 - 04B42.cuw": [
+    {
+      "calibration": "89663-04B42-",
+      "module": "engine",
+      "sha256": "c32ba18b11f3cbd5aeca0aa19cd1daeda1a583f35afe97cfb2f1c6950992017d",
+      "finalizer": "550e05b78f",
+      "cpu": "86",
+      "sources": [
+        "8966304B4000",
+        "8966304B4100"
+      ]
+    }
+  ],
+  "T-0004-21 - 04B91.cuw": [
+    {
+      "calibration": "89663-04B91-",
+      "module": "engine",
+      "sha256": "dc29ab2ce50d23fe60b4e00f1a6c6e2fae5c9f713cd12ada4d246878b1b95b65",
+      "finalizer": "556ea35c8b",
+      "cpu": "86",
+      "sources": [
+        "8966304B9000"
+      ]
+    }
+  ],
+  "T-0011-21 - 04C21.cuw": [
+    {
+      "calibration": "89663-04C21-",
+      "module": "engine",
+      "sha256": "d10de41092649aa26c46256259fb209e0d87bcc42e279d3cb3b94ad362dc318e",
+      "finalizer": "5521a2dc68",
+      "cpu": "86",
+      "sources": [
+        "8966304C2000"
+      ]
+    }
+  ],
+  "T-0012-21 - 04B82.cuw": [
+    {
+      "calibration": "89665-04101-",
+      "module": "gearbox",
+      "sha256": "c68f9ccd80165fa405b7eb8a63cde9668ea4b1762c051904c5a05c5ce6f0dbb9",
+      "finalizer": "55eb31a9b1",
+      "cpu": "89",
+      "sources": [
+        "896650410000"
+      ]
+    },
+    {
+      "calibration": "89663-04B82-",
+      "module": "engine",
+      "sha256": "1c94b7b624a3690a03018d4a64dddcf34edbee1a5cfcff0cbe22955db9845e0a",
+      "finalizer": "55b6504680",
+      "cpu": "86",
+      "sources": [
+        "8966304B8000",
+        "8966304B8100"
+      ]
+    }
+  ],
+  "T-0014-20 - 04B14.cuw": [
+    {
+      "calibration": "89663-04B14-",
+      "module": "engine",
+      "sha256": "d8b29193b1cb270d90b60c7fcfdb315c1d224d5cff4e7c543642022acf3c71b7",
+      "finalizer": "553151782a",
+      "cpu": "87",
+      "sources": [
+        "8966304B1000",
+        "8966304B1100",
+        "8966304B1200",
+        "8966304B1300"
+      ]
+    }
+  ],
+  "T-0022-20 - 04B33.cuw": [
+    {
+      "calibration": "89665-04072-",
+      "module": "gearbox",
+      "sha256": "76ed9d9abdb9729ce8fd93dd1df36344b184cde6dfbbadeb12b6a205fbcac380",
+      "finalizer": "5529708e43",
+      "cpu": "89",
+      "sources": [
+        "896650407000",
+        "896650407100"
+      ]
+    },
+    {
+      "calibration": "89663-04B33-",
+      "module": "engine",
+      "sha256": "ff829349f622d7ae45a627cee7aa9a4b1f294d82341369eb023e524d62aae659",
+      "finalizer": "551b4bd6cf",
+      "cpu": "86",
+      "sources": [
+        "8966304B3000",
+        "8966304B3100",
+        "8966304B3200"
+      ]
+    }
+  ],
+  "T-0023-20 - 04B81.cuw": [
+    {
+      "calibration": "89665-04101-",
+      "module": "gearbox",
+      "sha256": "c68f9ccd80165fa405b7eb8a63cde9668ea4b1762c051904c5a05c5ce6f0dbb9",
+      "finalizer": "55eb31a9b1",
+      "cpu": "89",
+      "sources": [
+        "896650410000"
+      ]
+    },
+    {
+      "calibration": "89663-04B81-",
+      "module": "engine",
+      "sha256": "6b0abe9f41f555b39ccd276039ea08e25616b8c4f9ed8cfc3482241131aed2bb",
+      "finalizer": "550caef01f",
+      "cpu": "86",
+      "sources": [
+        "8966304B8000"
+      ]
+    }
+  ],
+  "T-0034-18 - 04B04.cuw": [
+    {
+      "calibration": "89665-04014-",
+      "module": "gearbox",
+      "sha256": "0b0fa420af5f6791dc73efb7fe39f9526c5c6f65ae0a43cbe83d48f8d1f9d863",
+      "finalizer": "555b1b52c9",
+      "cpu": "89",
+      "sources": [
+        "896650401300",
+        "896650401200",
+        "896650401100",
+        "896650401000"
+      ]
+    },
+    {
+      "calibration": "89663-04B04-",
+      "module": "engine",
+      "sha256": "aee0f288b9ba36fc8d2048832748df6deb97f2cb226a75a963935daf73350adb",
+      "finalizer": "5563a06fb8",
+      "cpu": "87",
+      "sources": [
+        "8966304B0300",
+        "8966304B0200",
+        "8966304B0100",
+        "8966304B0000"
+      ]
+    }
+  ],
+  "T-0036-18 - 04A61.cuw": [
+    {
+      "calibration": "89665-04041-",
+      "module": "gearbox",
+      "sha256": "1c6174d286039791c99b397f0191828322e00faad11c390b5f5fca142244de32",
+      "finalizer": "55fe519a31",
+      "cpu": "89",
+      "sources": [
+        "896650404000"
+      ]
+    },
+    {
+      "calibration": "89663-04A61-",
+      "module": "engine",
+      "sha256": "03e13ff54b85f27f9f8290dbfa5d30a3bf708bdb9eabbceb6bc95b38be64602e",
+      "finalizer": "550a66e019",
+      "cpu": "86",
+      "sources": [
+        "8966304A6000"
+      ]
+    }
+  ],
+  "T-0037-18 - 04A71.cuw": [
+    {
+      "calibration": "89663-04A71-",
+      "module": "engine",
+      "sha256": "ecf21ca189080d129b9af643fdefcb210b91ab45bb6ed57690317e260c15d82e",
+      "finalizer": "55155cab17",
+      "cpu": "86",
+      "sources": [
+        "8966304A7000"
+      ]
+    }
+  ]
+}

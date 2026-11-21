@@ -1,21 +1,30 @@
 # Contributing
 
-Contributions to the **reader** and the **documentation** are welcome.
+YotaFlash uses Go 1.23 or newer. The Go executable embeds the browser UI.
+The Tacoma research repository maintains the Python reference implementation.
 
-## Code
-- Improvements to the reader: more CAN interfaces/adapters, platform fixes, reliability, tests.
-- Keep it to plain protocol and tooling. This project documents *what* the OBD protocol is; it
-  is not a teardown of any vendor's software, and PRs should not add one.
-- The reader is pure standard library — please keep it dependency-free and cross-platform
-  (macOS / Linux / Windows).
+## Code and tests
 
-## Documentation
-- Corrections and clarifications to the protocol and compatibility notes.
-- If you confirm the read on another same-generation vehicle, a note in
-  [docs/compatibility.md](docs/compatibility.md) (vehicle, year, ECU/calibration part number,
-  flash size, result) helps everyone.
+- Keep the reader and UI usable on macOS, Linux, and Windows. Windows J2534 DLL
+  access lives in Windows-specific Go files.
+- Use the existing CAN link and virtual ECU interfaces when adding transports
+  or protocol tests. Keep automated tests independent of bench hardware.
+- Add a regression test for changes to frame handling, checksum calculation,
+  or write and recovery state transitions. Name tests that exercise multiple
+  layers with the `TestIntegration` prefix.
 
-## Scope
-Reading and offline image preparation are implemented. For additional firmware profiles,
-include the calibration ID, image size, controller type and validation evidence. Live
-writer profiles require evidence on the matching hardware.
+```sh
+go test -count=1 -skip '^TestIntegration' ./...
+go test -count=1 -run '^TestIntegration' ./...
+go vet ./...
+```
+
+## Compatibility reports
+
+For a vehicle or adapter report, include the vehicle, year, ECU part number,
+installed calibration, adapter and transport, flash size in bytes, and result.
+For a proposed checksum profile, include the calibration ID, decoded size,
+and stock-image validation. For a proposed live write profile, include the
+bench evidence for erase, transfer, finalization, reboot, readback, and recovery.
+Identify whether a result came from package inspection, a simulator, or hardware.
+Follow the [compatibility guide](docs/compatibility.md).

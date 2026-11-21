@@ -1,22 +1,23 @@
 # ROM and CVN checksum findings
 
 The checksum tool reproduces both ROM checksum fields for the calibration IDs and sizes in
-the [local firmware profiles](../firmware/checksum.py). The 04B83 formula also reproduced
+the [local firmware profiles](../internal/firmware/checksum.go). The 04B83 formula also reproduced
 the modified image used in the bench write and readback.
 
-A modified calibration is rejected unless two ROM checksums, stored in a small fixed field, are
-regenerated. Both derive from a single **Adler-32** over the image with that field zeroed —
-neither is a CRC.
+Supported engine profiles store two ROM check values in one eight-byte field.
+Both derive from Adler-32 over the image with the field zeroed. CUW container
+integrity uses separate CRC32 values. See the [firmware guide](../firmware/README.md).
 
 ## The field (little-endian, at image offset `0x3080`)
 
 | offset | size | field |
 | --- | --- | --- |
 | `0x3080` | u16 | checksum #1 (solved below) |
-| `0x3082` | u16 | a separate, smaller-region checksum — not yet characterized (`0x0000` on the reference image) |
+| `0x3082` | u16 | auxiliary field with an uncharacterized purpose (`0x0000` on the 04B82 bench image) |
 | `0x3084` | u32 | Adler-32 |
 
-A flashable image needs `0x3080` and `0x3084` correct; leave `0x3082` as-is.
+Checksum preparation sets the known fields at `0x3080` and `0x3084` and preserves
+the stored bytes at `0x3082`.
 
 ## The algorithm
 
@@ -46,37 +47,39 @@ for each byte b in data:
 adler = (s2 << 16) | s1          # s2 is the high half (B), s1 the low half (A)
 ```
 
-## Worked example — reference 2 MB 2GR-FKS (stock)
+## Worked example for the stock 2 MiB 04B82 image
+
+The image decoded from the factory CUW matches the 04B82 bench readback.
 
 ```text
-adler(zeroed) = 0x26E3198C   ->  A = 0x198C,  B = 0x26E3,  A_odd = 0x42B2
-u32 @ 0x3084  = 0x26E3198C                                   stored bytes: 8C 19 E3 26
-u16 @ 0x3080  = (0x45BA - 2*0x198C - 0x26E3 - 255*0x42B2) & 0xFFFF
-              = 0x7C71                                        stored bytes: 71 7C
+adler(zeroed) = 0xB7B70BE7   ->  A = 0x0BE7,  B = 0xB7B7,  A_odd = 0x735A
+u32 @ 0x3084 = 0xB7B70BE7    ->  stored bytes E7 0B B7 B7
+u16 @ 0x3080 = (0x486C - 2*0x0BE7 - 0xB7B7 - 255*0x735A) & 0xFFFF
+             = 0x9241        ->  stored bytes 41 92
 ```
 
-Both match the factory-stored values byte-for-byte.
+## How an edit changes the checksum
 
-## Why this shape
-Both checksums are linear in the image bytes. For the u16, byte at offset `p` contributes a weight
-of `-(2 + ((N − p) mod 65521))`, plus an extra `-255` when `p` is odd (that is the `A_odd` term;
-`N = 0x200000`). The `-2·A` and `-B` terms express those weights through the two Adler halves. The
-u32 is plain Adler-32.
+For a byte edit at zero-based offset `p` outside the zeroed field, let `Δ`
+be the signed change in that byte. Adler adds `Δ` to `A` and `(N − p) × Δ`
+to `B` for image length `N`, both modulo 65521. Odd offsets also contribute
+`Δ` to `A_odd`. The u16 formula uses the reduced Adler halves and reduces its
+own result modulo 65536.
 
 ## How it was found (reproducible, black-box)
-A commercial tool's "verify & fix checksum" is a **linear oracle**: zero the stored field, change
-one byte, and read the recomputed field back to get that byte's response. The key step was
-*setting* a byte to varying values (0x00, 0x01, 0x02, 0x04, …) rather than only flipping all bits —
-the response is exactly linear in the byte value, which proves it is a weighted sum, not a CRC.
-Solving `c = C + α·A + β·B + γ·A_odd` across the probes gives a perfect fit at
-`(α, β, γ, C) = (−2, −1, −255, 0x45BA)` — every probe exact, even and odd offsets, including carries.
+During reverse engineering, single bytes were set to several values and the
+tool's recomputed fields were recorded. Those probes identified the separate
+odd-offset contribution. The fitted relation
+`c = C + α·A + β·B + γ·A_odd` used `(α, β, γ) = (−2, −1, −255)` and
+`C = 0x45BA` for the 04B33 profile, including probes that crossed Adler
+reduction boundaries.
 
 ## Caveats
 - On a new calibration, verify the field offsets and constant against a factory dump.
   Stock matches for a profile are evidence for its layout and constant. Modified-image
   verification was independent for 04B33 and 04B83. See
   [compatibility.md](compatibility.md).
-- `0x3082` (the third, smaller-region checksum) is still uncharacterized.
+- The function of the auxiliary bytes at `0x3082` remains uncharacterized.
 
 Use [the offline firmware tool](../firmware/README.md) to verify or prepare a BIN or CUW.
 Its preparation command preserves the uncharacterized field at `0x3082`.
