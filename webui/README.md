@@ -58,7 +58,7 @@ holds four pages:
   monitor** listens without transmitting, one row per CAN ID, and downloads
   a can-utils log (`(time) can0 ID#DATA`) that SavvyCAN imports. It holds the
   adapter while it runs and stops when no page has polled it for 15 s.
-- **Tune**: planned.
+- **Tune**: edits the calibration maps of a BIN (see below).
 
 ### Trouble codes
 
@@ -78,6 +78,53 @@ or failed since the last clear) in the extended session, plus OBD modes `03`,
 
 The virtual ECU replays this capture, so the page behaves the same without
 hardware.
+
+### Tune
+
+The Tune page edits a BIN in the browser and fills the space beside the menu.
+**Open BIN** (or drop a file, or **Open in Tune** on a finished read) lists the
+image's maps; pick one to edit it as a table with a 3D surface or curves plot
+beside it. Select cells by click, drag, Shift-click or the arrow keys, then
+type a value and press Enter, press `+` / `-` to step, or use the percent and
+Revert buttons. Undo and redo cover every edit. **Save BIN** downloads the
+image with its ROM checksums corrected; **Send to Read & Write** loads that
+corrected image as the write image. Nothing is written to an ECU from this
+page.
+
+Maps are found, not looked up by address. The images describe their own maps:
+a header is a zero-terminated list of dimension sizes, followed at once by
+signed 16-bit little-endian data.
+
+| Header | Layout |
+| --- | --- |
+| `[nx][ny][0]` | X axis, then `ny` rows of `[row key][nx values]` |
+| `[nx][ny][nz][0]` | X, Y and Z axes, then `nz` planes of `ny` rows of `nx` values |
+
+This was read from the bench 04B82 image, where each map ends exactly where
+the next header begins, and it finds about 300 maps in each of the nine 2 MiB
+Tacoma calibrations checked (04A61 to 04C21). What a map controls is a
+separate question: unnamed maps show their raw numbers.
+
+One definition is named so far, matched by its axes instead of an address:
+
+- **Cold idle-up** (three maps per image, at `0x022E26`, `0x022E8A` and
+  `0x022EEE` in 04B82). The X axis reads -30 to 80 °C at 0.625 °C per count
+  and the values read 1800, 1200, 880, 560, 400, 340 … 0 rpm at 0.78125 rpm
+  per count, so it looks like idle speed added while the engine is cold. It is
+  a **candidate**: the meaning is inferred from the axis and values and has
+  not been confirmed on a vehicle. The base warm-idle target has not been
+  located.
+
+The editor and plots run in the browser; the Go backend finds the maps
+(`POST /api/tune/open`) and corrects the checksums (`POST /api/tune/finalize`),
+using the same offline checks as the writer. The plots are drawn on a canvas
+with no library, since the page loads only its own files. The virtual ECU's
+image carries three synthetic demo maps (a cold idle-up map with made-up
+values, a 16×12 surface and a two-plane map), so the whole loop can be tried
+without a file: Read ECU, Open in Tune, edit, Send to Read & Write, write.
+
+`TestScanRealImages` checks the scanner and the definition against real
+calibrations when `YOTAFLASH_TUNE_IMAGES` points at a directory of BINs.
 
 ### Write and recovery
 
