@@ -60,7 +60,7 @@ func NewVirtual(image []byte) *Virtual {
 	return &Virtual{image: append([]byte(nil), image...), Faults: NewVirtualFaults()}
 }
 
-// VirtualImage uses the same deterministic fixture as the Python reader.
+// VirtualImage generates the deterministic reader fixture.
 func VirtualImage(size int) []byte {
 	image := make([]byte, size)
 	seed := []byte("YotaFlash-virtual-ECU/\x00\x00\x00\x00")

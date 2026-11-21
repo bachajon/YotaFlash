@@ -259,4 +259,4 @@ report a blank identity, so keep the same physical ECM connected. After
 finalization, cold-boot and compare a full readback with the target.
 
 The Go write and recovery paths are exercised against the CAN-frame simulator.
-The Tacoma Python tool is the hardware-verified reference.
+The Tacoma writer is the hardware-verified reference.

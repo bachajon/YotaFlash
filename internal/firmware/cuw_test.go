@@ -13,7 +13,7 @@ import (
 	"testing"
 )
 
-func TestIntegrationBundledCUWMatchesPython(t *testing.T) {
+func TestIntegrationBundledCUWMatchesTacomaReference(t *testing.T) {
 	fixture, err := os.ReadFile("testdata/cuw-reference.json")
 	if err != nil {
 		t.Fatal(err)
@@ -58,7 +58,7 @@ func TestIntegrationBundledCUWMatchesPython(t *testing.T) {
 				if image.Calibration != reference.Calibration || image.Module != reference.Module ||
 					plan.SHA256 != reference.SHA256 || fmt.Sprintf("%x", plan.Finalizer) != reference.Finalizer ||
 					image.Target.CPUType != reference.CPU || !slices.Equal(image.Target.Sources, reference.Sources) {
-					t.Fatalf("attachment %d differs from Python reference: %+v / %+v", index+1, plan, image.Target)
+					t.Fatalf("attachment %d differs from Tacoma reference: %+v / %+v", index+1, plan, image.Target)
 				}
 			}
 		})

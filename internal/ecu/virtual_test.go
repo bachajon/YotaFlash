@@ -13,7 +13,7 @@ func TestIntegrationVirtualFullImage(t *testing.T) {
 	image := VirtualImage(0x200000)
 	const expected = "a544b9bce16f18bd206b6e574a726e561d067bd68d1a44bc45dcedbfda80352b"
 	if digest := fmt.Sprintf("%x", sha256.Sum256(image)); digest != expected {
-		t.Fatalf("fixture differs from the Python simulator: %s", digest)
+		t.Fatalf("fixture differs from the recorded simulator digest: %s", digest)
 	}
 	link := NewVirtual(image)
 	actual, err := Dump(context.Background(), link, 0, len(image), nil)

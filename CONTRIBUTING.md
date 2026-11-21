@@ -1,7 +1,7 @@
 # Contributing
 
 YotaFlash uses Go 1.23 or newer. The Go executable embeds the browser UI.
-The Tacoma research repository maintains the Python reference implementation.
+The Tacoma research repository maintains the reference implementation.
 
 ## Code and tests
 

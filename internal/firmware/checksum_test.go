@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-func TestChecksumPythonVectors(t *testing.T) {
+func TestChecksumReferenceVectors(t *testing.T) {
 	image := make([]byte, 0x200000)
 	profile := Profile{len(image), 0x45ba, true}
 	for _, tc := range []struct {
@@ -75,7 +75,7 @@ func TestPlanAndRecoveryRejectDifferentValidImage(t *testing.T) {
 }
 
 func TestChecksumProfilesAndFinalizers(t *testing.T) {
-	// These vectors use Python zlib.adler32 and an independent sum of unpacked
+	// These vectors use an independent Adler-32 calculation and a sum of unpacked
 	// little-endian words. Each covers the entire synthetic image.
 	for _, tc := range []struct {
 		cal       string
