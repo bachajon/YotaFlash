@@ -96,17 +96,17 @@ func TestIntegrationProgramAndRecoverAfterErase(t *testing.T) {
 					t.Fatalf("journal = %+v, %v", record, err)
 				}
 				v.PowerCycle()
-				if err = ProgramEngine(ctx, v, adapter, path, original, true, approve, nil); err == nil {
+				if err = ProgramEngine(ctx, v, adapter, path, original, true, approve, nil, nil); err == nil {
 					t.Fatal("accepted a different checksum-valid target")
 				}
-				if err = ProgramEngine(ctx, v, "other", path, target, true, approve, nil); err == nil {
+				if err = ProgramEngine(ctx, v, "other", path, target, true, approve, nil, nil); err == nil {
 					t.Fatal("accepted a different adapter")
 				}
-				if err := ProgramEngine(ctx, v, adapter, path, target, true, approve, progress); err != nil {
+				if err := ProgramEngine(ctx, v, adapter, path, target, true, approve, progress, nil); err != nil {
 					t.Fatal(err)
 				}
 			} else {
-				if err := ProgramEngine(ctx, v, adapter, path, target, false, approve, progress); err != nil {
+				if err := ProgramEngine(ctx, v, adapter, path, target, false, approve, progress, nil); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -126,7 +126,7 @@ func TestIntegrationProgramRejectsInstalledIdentityMismatch(t *testing.T) {
 	err = ProgramEngine(context.Background(), v, "virtual", path, target, false, func(firmware.Plan) error {
 		t.Fatal("must validate installed metadata before asking for confirmation")
 		return nil
-	}, nil)
+	}, nil, nil)
 	if err == nil || v.loader || v.blank {
 		t.Fatalf("metadata mismatch must leave the app running: %v", err)
 	}
@@ -195,7 +195,7 @@ func TestIntegrationRecoverWhenApplicationStillBoots(t *testing.T) {
 				if phase == "header_started" {
 					cancel()
 				}
-			})
+			}, nil)
 		}, context.Canceled},
 		{"disconnected after finalizer accepted", "finalizing", func(v *VirtualProgram, path string) error {
 			b := programmingBus{ctx: context.Background(), link: &lostFinalizeACK{v}, fast: true}
@@ -220,7 +220,7 @@ func TestIntegrationRecoverWhenApplicationStillBoots(t *testing.T) {
 				t.Fatalf("recovery record %+v, %v", record, err)
 			}
 			v.PowerCycle()
-			if err := ProgramEngine(context.Background(), v, "virtual", path, target, true, approve, nil); err != nil {
+			if err := ProgramEngine(context.Background(), v, "virtual", path, target, true, approve, nil, nil); err != nil {
 				t.Fatal(err)
 			}
 			assertProgrammed(t, v, path, target)

@@ -3,6 +3,7 @@ package ecu
 import (
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -24,6 +25,38 @@ type j2534DLL struct {
 	open, close, connect, disconnect, filter, write, read, lastError *windows.Proc
 	device, channel                                                  uint32
 	deviceOpen, channelOpen                                          bool
+}
+
+// j2534Drivers lists the J2534 04.04 drivers registered in this executable's
+// registry view, which holds only DLLs of its own bitness.
+func j2534Drivers() []Device {
+	root, err := registry.OpenKey(registry.LOCAL_MACHINE, `SOFTWARE\PassThruSupport.04.04`, registry.ENUMERATE_SUB_KEYS)
+	if err != nil {
+		return nil
+	}
+	defer root.Close()
+	names, err := root.ReadSubKeyNames(-1)
+	if err != nil {
+		return nil
+	}
+	var devices []Device
+	for _, name := range names {
+		if name == "" || strings.ContainsAny(name, "/\\\x00") {
+			continue
+		}
+		device := Device{Transport: "j2534dll://" + url.PathEscape(name), Kind: "j2534", Name: name}
+		if key, err := registry.OpenKey(root, name, registry.QUERY_VALUE); err == nil {
+			if vendor, _, err := key.GetStringValue("Vendor"); err == nil {
+				device.Detail = vendor
+			}
+			if library, _, err := key.GetStringValue("FunctionLibrary"); err == nil {
+				device.Detail = strings.TrimSpace(device.Detail + " " + filepath.Base(library))
+			}
+			key.Close()
+		}
+		devices = append(devices, device)
+	}
+	return devices
 }
 
 func openJ2534DLL(name string) (Link, error) {

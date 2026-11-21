@@ -1,0 +1,463 @@
+package webui
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"math"
+	"net/http"
+	"os"
+	"path/filepath"
+	"time"
+
+	"github.com/bachajon/YotaFlash/internal/ecu"
+	"github.com/bachajon/YotaFlash/internal/firmware"
+)
+
+// The confirmation phrases match the CLI's. The page sends the phrase after a
+// press-and-hold; the server compares it and refuses an answer that arrives
+// sooner than holdToConfirm after asking, so no client bug can confirm instantly.
+const (
+	writePhrase   = "WRITE THE BENCH ECM"
+	recoverPhrase = "RECOVER THE SAME BENCH ECM"
+	holdToConfirm = 5 * time.Second
+	maxImageBytes = 4 << 20
+	confirmWindow = 5 * time.Minute
+)
+
+var errNotAwaiting = errors.New("this run is not waiting for confirmation")
+
+// phaseText labels the journal phases ProgramEngine reports.
+var phaseText = map[string]string{
+	"header_started":   "Writing the header record",
+	"header_committed": "Header committed",
+	"flash_started":    "Erasing and programming flash",
+	"flash_committed":  "Flash committed",
+	"finalizing":       "Finalizing",
+}
+
+type answer struct {
+	phrase string
+	abort  bool
+}
+
+// writeJob is one write or recovery run. It reuses the read job's event log, so
+// the same SSE stream serves it, and adds the typed-confirmation handshake.
+type writeJob struct {
+	readJob
+	recover   bool
+	transport string
+	phrase    string
+	answers   chan answer
+	awaiting  bool      // guarded by readJob.mu
+	askedAt   time.Time // guarded by readJob.mu: when confirmation was requested
+}
+
+// pendingWrite describes a write that stopped after erase may have begun.
+type pendingWrite struct {
+	Transport   string `json:"transport"`
+	Calibration string `json:"calibration"`
+	SHA256      string `json:"sha256"`
+	Started     string `json:"started"`
+	Phase       string `json:"phase,omitempty"`
+}
+
+func defaultStateDir() string {
+	if dir := os.Getenv("YOTAFLASH_STATE_DIR"); dir != "" {
+		return dir
+	}
+	if dir, err := os.UserConfigDir(); err == nil {
+		return filepath.Join(dir, "YotaFlash")
+	}
+	return "yotaflash-state"
+}
+
+// pendingFiles are the recovery journal (owned by ecu.ProgramEngine), the exact
+// target image, and the record naming the adapter the write went through.
+func (b *backend) pendingFiles() (journal, target, record string) {
+	dir := filepath.Join(b.state, "pending")
+	return filepath.Join(dir, "journal.json"), filepath.Join(dir, "target.bin"), filepath.Join(dir, "write.json")
+}
+
+// pending reports an interrupted write, or nil when nothing awaits recovery.
+func (b *backend) pending() (*pendingWrite, error) {
+	journal, _, record := b.pendingFiles()
+	data, err := os.ReadFile(journal)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil
+	} else if err != nil {
+		return nil, err
+	}
+	var phase struct{ Phase string }
+	_ = json.Unmarshal(data, &phase)
+	if data, err = os.ReadFile(record); err != nil {
+		return nil, fmt.Errorf("recovery journal exists but its write record is unreadable: %w", err)
+	}
+	var p pendingWrite
+	if err = json.Unmarshal(data, &p); err != nil {
+		return nil, err
+	}
+	p.Phase = phase.Phase
+	return &p, nil
+}
+
+func (b *backend) findWrite(id string) *writeJob {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.writer != nil && b.writer.id == id {
+		return b.writer
+	}
+	return nil
+}
+
+func (b *backend) serveWriteGet(w http.ResponseWriter, r *http.Request) {
+	query := r.URL.Query()
+	if !b.authorized(query.Get("token")) {
+		failure(w, 403, errors.New("invalid token"))
+		return
+	}
+	if r.URL.Path == "/api/write/stream" {
+		job := b.findWrite(query.Get("job"))
+		if job == nil {
+			failure(w, 404, errors.New("write job not found"))
+			return
+		}
+		stream(w, r, &job.readJob)
+		return
+	}
+	pending, err := b.pending()
+	if err != nil {
+		failure(w, 500, err)
+		return
+	}
+	status := event{"pending": pending}
+	b.mu.Lock()
+	job := b.writer
+	b.mu.Unlock()
+	if job != nil {
+		job.mu.Lock()
+		running := !job.done
+		job.mu.Unlock()
+		if running {
+			status["active"] = event{"job": job.id, "recover": job.recover, "transport": job.transport}
+		}
+	}
+	reply(w, 200, status)
+}
+
+func (b *backend) serveWritePost(w http.ResponseWriter, r *http.Request) {
+	query := r.URL.Query()
+	switch r.URL.Path {
+	case "/api/write/check":
+		image, err := readImage(w, r)
+		if err != nil {
+			failure(w, 400, err)
+			return
+		}
+		result := event{"bytes": len(image), "sha256": fmt.Sprintf("%x", sha256.Sum256(image)), "calibration": printable(firmware.Calibration(image))}
+		if _, err := ecu.CheckProgrammable(image); err != nil {
+			result["ok"], result["error"] = false, printable(err.Error())
+		} else {
+			result["ok"] = true
+		}
+		reply(w, 200, result)
+	case "/api/write":
+		image, err := readImage(w, r)
+		if err != nil {
+			failure(w, 400, err)
+			return
+		}
+		b.startProgram(w, query.Get("transport"), image, false)
+	case "/api/recover":
+		b.startProgram(w, "", nil, true)
+	case "/api/write/confirm", "/api/write/abort":
+		job := b.findWrite(query.Get("job"))
+		if job == nil {
+			failure(w, 404, errors.New("write job not found"))
+			return
+		}
+		a := answer{abort: true}
+		if r.URL.Path == "/api/write/confirm" {
+			var in struct{ Phrase string }
+			if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&in); err != nil {
+				failure(w, 400, err)
+				return
+			}
+			a = answer{phrase: in.Phrase}
+		}
+		if err := job.answer(a, b.confirmFloor); err != nil {
+			failure(w, 409, err)
+			return
+		}
+		reply(w, 200, event{"ok": true})
+	default:
+		http.NotFound(w, r)
+	}
+}
+
+// printable keeps text readable: a calibration field read from an arbitrary
+// file can hold any bytes.
+func printable(s string) string {
+	out := []byte(s)
+	for i, c := range out {
+		if c < 0x20 || c > 0x7e {
+			out[i] = '.'
+		}
+	}
+	return string(out)
+}
+
+func readImage(w http.ResponseWriter, r *http.Request) ([]byte, error) {
+	image, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxImageBytes))
+	if err == nil && len(image) == 0 {
+		err = errors.New("no image supplied")
+	}
+	return image, err
+}
+
+// startProgram validates and stages a write (or loads the staged recovery), then
+// runs it on its own goroutine, holding the adapter for the whole run.
+func (b *backend) startProgram(w http.ResponseWriter, transport string, image []byte, recover bool) {
+	if !b.adapter.TryLock() {
+		failure(w, 409, errors.New("an ECU operation is in progress"))
+		return
+	}
+	started := false
+	defer func() {
+		if !started {
+			b.adapter.Unlock()
+		}
+	}()
+	pending, err := b.pending()
+	if err != nil {
+		failure(w, 500, err)
+		return
+	}
+	_, targetPath, recordPath := b.pendingFiles()
+	phrase := writePhrase
+	if recover {
+		if pending == nil {
+			failure(w, 409, errors.New("no interrupted write is pending"))
+			return
+		}
+		if image, err = os.ReadFile(targetPath); err != nil {
+			failure(w, 500, fmt.Errorf("read staged target image: %w", err))
+			return
+		}
+		if fmt.Sprintf("%x", sha256.Sum256(image)) != pending.SHA256 {
+			failure(w, 500, errors.New("staged target image does not match its write record"))
+			return
+		}
+		transport, phrase = pending.Transport, recoverPhrase
+	} else {
+		if pending != nil {
+			failure(w, 409, errors.New("an interrupted write is pending; recover it before starting another"))
+			return
+		}
+		if transport == "" {
+			failure(w, 400, errors.New("transport required"))
+			return
+		}
+		plan, err := ecu.CheckProgrammable(image)
+		if err != nil {
+			failure(w, 400, err)
+			return
+		}
+		// Stage the exact target before any bus traffic, so recovery never has to
+		// ask for the file again.
+		record, _ := json.Marshal(pendingWrite{Transport: transport, Calibration: plan.Calibration, SHA256: plan.SHA256,
+			Started: time.Now().UTC().Format(time.RFC3339)})
+		if err = os.MkdirAll(filepath.Dir(targetPath), 0o700); err == nil {
+			err = writeDurable(targetPath, image)
+		}
+		if err == nil {
+			err = writeDurable(recordPath, record)
+		}
+		if err != nil {
+			failure(w, 500, fmt.Errorf("stage target for recovery: %w", err))
+			return
+		}
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	job := &writeJob{readJob: readJob{id: randomID(), cancel: cancel, changes: make(chan struct{})},
+		recover: recover, transport: transport, phrase: phrase, answers: make(chan answer, 1)}
+	b.mu.Lock()
+	b.writer = job
+	b.mu.Unlock()
+	started = true
+	go b.runProgram(ctx, job, transport, image)
+	reply(w, 202, event{"job": job.id})
+}
+
+// writeDurable replaces path atomically with data, flushed to disk.
+func writeDurable(path string, data []byte) error {
+	file, err := os.CreateTemp(filepath.Dir(path), ".yotaflash-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(file.Name())
+	_, err = file.Write(data)
+	if err == nil {
+		err = file.Sync()
+	}
+	if err = errors.Join(err, file.Close()); err != nil {
+		return err
+	}
+	return os.Rename(file.Name(), path)
+}
+
+func (b *backend) runProgram(ctx context.Context, job *writeJob, transport string, image []byte) {
+	defer b.adapter.Unlock()
+	defer job.cancel()
+	journal, targetPath, recordPath := b.pendingFiles()
+	job.phase("connect", "Connecting to "+transport)
+	b.pace(transport, "connect")
+	link, err := b.programLink(transport, image, job.recover)
+	if err == nil {
+		purpose := "write"
+		if job.recover {
+			purpose = "recovery"
+		}
+		link = b.traffic.tap(link, purpose+" · "+transport)
+		if job.recover {
+			job.phase("boot", "Listening for a recovery boot. Power on (cold-boot) the same ECM now.")
+			b.pace(transport, "boot")
+		} else {
+			job.phase("preflight", "Comparing the installed ECM metadata with the target")
+			b.pace(transport, "preflight")
+		}
+		err = ecu.ProgramEngine(ctx, link, transport, journal, image, job.recover, func(plan firmware.Plan) error {
+			err := job.confirm(ctx, plan)
+			if err == nil {
+				b.pace(transport, "arming")
+			}
+			return err
+		}, func(phase string) {
+			job.phase(phase, phaseText[phase])
+			if b.phaseHook != nil {
+				b.phaseHook(job, phase)
+			}
+			b.pace(transport, phase)
+		}, b.programmed(job, transport))
+		link.Close()
+	}
+	// ProgramEngine creates the journal just before erase and removes it after
+	// finalization, so a journal left behind means the ECM needs recovery.
+	_, statErr := os.Stat(journal)
+	interrupted := err != nil && statErr == nil
+	if !interrupted {
+		os.Remove(targetPath)
+		os.Remove(recordPath)
+	}
+	if err != nil {
+		job.publish(event{"type": "error", "msg": err.Error(), "recoverable": interrupted}, true, nil)
+		return
+	}
+	if transport == "sim://" {
+		b.setVirtualImage(image) // the virtual bench ECM now holds what was written
+	}
+	job.publish(event{"type": "done", "msg": "Loader acknowledged finalization. Cold-boot the ECM and compare a full readback to the target."}, true, nil)
+}
+
+// programLink opens the adapter. sim:// is a rehearsal bench ECM whose installed
+// metadata matches the target. It persists so an interrupted rehearsal can be
+// recovered, and recovery power-cycles it as the bench procedure does.
+func (b *backend) programLink(transport string, image []byte, recover bool) (ecu.Link, error) {
+	if transport != "sim://" {
+		return b.open(transport)
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	sum := fmt.Sprintf("%x", sha256.Sum256(image))
+	if !recover || b.sim == nil || b.simSHA != sum {
+		v, err := ecu.NewVirtualProgram(image, image)
+		if err != nil {
+			return nil, err
+		}
+		b.sim, b.simSHA = v, sum
+	}
+	if recover {
+		b.sim.PowerCycle()
+	}
+	return b.sim, nil
+}
+
+func (j *writeJob) phase(phase, msg string) {
+	j.publish(event{"type": "phase", "phase": phase, "msg": msg}, false, nil)
+}
+
+// programmed publishes flash programming progress in the read's event shape
+// (rate in KiB/s). On sim:// it also spreads the instant transfer over
+// simFlashPace so the bar fills visibly.
+func (b *backend) programmed(job *writeJob, transport string) func(done, total int) {
+	var start time.Time
+	first := 0
+	return func(done, total int) {
+		if start.IsZero() {
+			start, first = time.Now(), done
+		}
+		rate := 0.0
+		if elapsed := time.Since(start).Seconds(); elapsed > 0 {
+			rate = float64(done-first) / 1024 / elapsed
+		}
+		job.publish(event{"type": "progress", "done": done, "total": total,
+			"pct": math.Round(float64(done)*1000/float64(total)) / 10, "rate": math.Round(rate*10) / 10}, false, nil)
+		if b.simPacing && transport == "sim://" {
+			due := time.Duration(float64(simFlashPace) * float64(done) / float64(total))
+			if ahead := due - time.Since(start); ahead > 0 {
+				time.Sleep(ahead)
+			}
+		}
+	}
+}
+
+// confirm publishes the verified plan and waits for the typed phrase.
+// ProgramEngine calls it after the installed-ECM preflight and before arming.
+func (j *writeJob) confirm(ctx context.Context, plan firmware.Plan) error {
+	j.mu.Lock()
+	j.awaiting, j.askedAt = true, time.Now()
+	j.mu.Unlock()
+	j.publish(event{"type": "confirm", "calibration": plan.Calibration, "sha256": plan.SHA256, "bytes": plan.Bytes,
+		"adapter": j.transport, "phrase": j.phrase, "recover": j.recover}, false, nil)
+	timer := time.NewTimer(confirmWindow)
+	defer timer.Stop()
+	select {
+	case a := <-j.answers:
+		switch {
+		case a.abort:
+			return errors.New("aborted before programming began")
+		case a.phrase != j.phrase:
+			return errors.New("programming confirmation declined")
+		}
+		j.phase("arming", "Confirmed. Taking control of the loader")
+		return nil
+	case <-timer.C:
+	case <-ctx.Done():
+	}
+	j.mu.Lock()
+	j.awaiting = false
+	j.mu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	return errors.New("confirmation timed out")
+}
+
+// answer delivers a confirmation or abort. A confirmation is accepted only once
+// floor has passed since the request; an abort is accepted at once.
+func (j *writeJob) answer(a answer, floor time.Duration) error {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	if !j.awaiting {
+		return errNotAwaiting
+	}
+	if !a.abort && time.Since(j.askedAt) < floor {
+		return fmt.Errorf("confirmation must follow a %s hold", floor)
+	}
+	j.awaiting = false
+	j.answers <- a
+	return nil
+}

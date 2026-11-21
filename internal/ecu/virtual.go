@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"os"
+	"strings"
 	"time"
 )
 
@@ -16,11 +17,40 @@ type Virtual struct {
 	requestSize int
 	reply       []byte
 	queue       []Frame
+	rx          uint16 // reply ID of the request in progress
 }
 
+// virtualIDs are the identification DIDs the real ECM answers; it rejects others.
 var virtualIDs = map[uint16]string{
-	0xf190: "SIMULATEDECU00001", 0xf187: "89661-SIM00", 0xf18c: "SIM00-000000-01",
-	0xf194: "YF-SIM-1.00", 0xf195: "SIM-CAL", 0xf191: "RH850-SIM-A", 0xf181: "89663SIM0000",
+	0xf190: "SIMULATEDECU00001", 0xf181: "89663SIM0000",
+	0x0105: "\x00\x00\x00\x00SIM01\x00\x00", // hardware, framed like the truck's "04L01"
+}
+
+// PartNumber is the calibration part number in the ROM metadata block at
+// 0x1000 ("89663-04B31-     " at offset 12 becomes 89663-04B31), or "" if
+// it is not printable.
+func PartNumber(meta []byte) string {
+	if len(meta) < 29 {
+		return ""
+	}
+	part := strings.TrimRight(strings.TrimSpace(string(meta[12:29])), "-")
+	for _, c := range part {
+		if !(c >= '0' && c <= '9' || c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z' || c == '-') {
+			return ""
+		}
+	}
+	return part
+}
+
+// calibrationID is the Toyota calibration ID of the virtual image, the part
+// number without dashes plus "00" (89663-04B31 reports 8966304B3100).
+func (v *Virtual) calibrationID() string {
+	if len(v.image) >= 0x1024 {
+		if part := PartNumber(v.image[0x1000:0x1024]); part != "" {
+			return strings.ReplaceAll(part, "-", "") + "00"
+		}
+	}
+	return virtualIDs[0xf181]
 }
 
 func NewVirtual(image []byte) *Virtual {
@@ -41,10 +71,16 @@ func VirtualImage(size int) []byte {
 }
 
 func (v *Virtual) Send(f Frame) error {
-	if f.ID != requestID || len(f.Data) != 8 {
+	if f.ID != requestID && f.ID != obd.tx && f.ID != obd.flow || len(f.Data) != 8 {
 		return fmt.Errorf("virtual ECU: invalid CAN frame")
 	}
 	d := f.Data
+	if d[0]>>4 < 2 { // a new request picks the reply ID
+		v.rx = responseID
+		if f.ID != requestID {
+			v.rx = obd.rx
+		}
+	}
 	switch d[0] >> 4 {
 	case 0:
 		n := int(d[0] & 15)
@@ -58,7 +94,7 @@ func (v *Virtual) Send(f Frame) error {
 			return fmt.Errorf("virtual ECU: invalid first frame")
 		}
 		v.request = append(v.request[:0], d[2:]...)
-		v.queue = append(v.queue, Frame{responseID, []byte{0x30, 0, 0, 0, 0, 0, 0, 0}})
+		v.queue = append(v.queue, Frame{v.rx, []byte{0x30, 0, 0, 0, 0, 0, 0, 0}})
 	case 2:
 		if len(v.request) != 6 || d[0] != 0x21 {
 			return fmt.Errorf("virtual ECU: invalid consecutive frame")
@@ -74,7 +110,7 @@ func (v *Virtual) Send(f Frame) error {
 			data := make([]byte, 8)
 			data[0] = 0x20 | seq
 			copy(data[1:], v.reply[off:min(off+7, len(v.reply))])
-			v.queue = append(v.queue, Frame{responseID, data})
+			v.queue = append(v.queue, Frame{v.rx, data})
 		}
 		v.reply = nil
 	}
@@ -89,9 +125,31 @@ func (v *Virtual) answer(req []byte) {
 			v.extended = req[1] == 3
 			reply = []byte{0x50, req[1], 0, 0x32, 1, 0xf4}
 		}
+	case 0x09:
+		reply = []byte{0x7f, 0x09, 0x12}
+		if len(req) == 2 {
+			switch req[1] {
+			case 0x00: // PIDs 02, 04 and 06 supported
+				reply = []byte{0x49, 0, 0x54, 0, 0, 0}
+			case 0x02:
+				reply = append([]byte{0x49, 2, 1}, virtualIDs[0xf190]...)
+			case 0x04:
+				calid := make([]byte, 16)
+				copy(calid, PartNumber(v.image[min(0x1000, len(v.image)):min(0x1024, len(v.image))]))
+				reply = append([]byte{0x49, 4, 1}, calid...)
+			case 0x06: // the CVN is the little-endian u32 at 0x3084, sent big-endian
+				if len(v.image) >= 0x3088 {
+					c := v.image[0x3084:0x3088]
+					reply = []byte{0x49, 6, 1, c[3], c[2], c[1], c[0]}
+				}
+			}
+		}
 	case 0x22:
 		if len(req) == 3 {
-			if id, ok := virtualIDs[binary.BigEndian.Uint16(req[1:])]; ok {
+			did := binary.BigEndian.Uint16(req[1:])
+			if did == 0xf181 { // count, ID, terminator, as the truck's ECM sends it
+				reply = append(append([]byte{0x62, 0xf1, 0x81, 1}, v.calibrationID()...), 0)
+			} else if id, ok := virtualIDs[did]; ok {
 				reply = append([]byte{0x62, req[1], req[2]}, []byte(id)...)
 			} else {
 				reply[2] = 0x31
@@ -126,7 +184,7 @@ func (v *Virtual) answer(req []byte) {
 		copy(data[2:], reply)
 		v.reply = reply
 	}
-	v.queue = append(v.queue, Frame{responseID, data})
+	v.queue = append(v.queue, Frame{v.rx, data})
 }
 
 func (v *Virtual) Receive(time.Time) (Frame, error) {

@@ -88,11 +88,40 @@ func (b programmingBus) checkInstalled(image []byte) error {
 	return errors.Join(result, err)
 }
 
+// CheckProgrammable applies the writer's offline gates to a target image: a
+// 2 MiB engine BIN with mirrored metadata, matching ROM checksums, and a
+// calibration in the hardware-proven series. ProgramEngine runs exactly these
+// checks before any bus traffic, so callers can pre-validate with it.
+func CheckProgrammable(image []byte) (firmware.Plan, error) {
+	if len(image) != engineSize || !bytes.Equal(image[0x1000:0x1024], image[engineSize-36:]) {
+		return firmware.Plan{}, fmt.Errorf("programming requires a 2 MiB engine BIN with mirrored metadata")
+	}
+	target, err := firmware.PlanWrite(image)
+	if err != nil {
+		return firmware.Plan{}, err
+	}
+	// Use the proven engine calibration series until other units are validated.
+	if target.Calibration != "89663-04B82-" && target.Calibration != "89663-04B83-" {
+		return firmware.Plan{}, fmt.Errorf("unsupported programming calibration %s", target.Calibration)
+	}
+	return target, nil
+}
+
 // ProgramEngine writes a same-calibration 2 MiB target on the validated bench
 // loader profile. Recovery restarts the identical journaled target from erase.
-func ProgramEngine(ctx context.Context, link Link, adapter, journal string, image []byte, recover bool, confirm func(firmware.Plan) error, progress func(string)) error {
-	b := programmingBus{ctx: ctx, link: link}
-	_, b.fast = link.(*VirtualProgram)
+// progress receives each journal phase; programmed, if non-nil, receives the
+// image bytes programmed so far after each flash page commits.
+func ProgramEngine(ctx context.Context, link Link, adapter, journal string, image []byte, recover bool, confirm func(firmware.Plan) error, progress func(string), programmed func(done, total int)) error {
+	b := programmingBus{ctx: ctx, link: link, programmed: programmed}
+	inner := link // a wrapper (such as a traffic tap) can expose the link it wraps
+	for {
+		wrapper, ok := inner.(interface{ Unwrap() Link })
+		if !ok {
+			break
+		}
+		inner = wrapper.Unwrap()
+	}
+	_, b.fast = inner.(*VirtualProgram)
 	return b.program(adapter, journal, image, recover, confirm, progress)
 }
 
@@ -100,16 +129,9 @@ func (b programmingBus) program(adapter, journal string, image []byte, recover b
 	if adapter == "" || journal == "" || confirm == nil {
 		return fmt.Errorf("adapter, journal and confirmation are required")
 	}
-	if len(image) != engineSize || !bytes.Equal(image[0x1000:0x1024], image[engineSize-36:]) {
-		return fmt.Errorf("programming requires a 2 MiB engine BIN with mirrored metadata")
-	}
-	target, err := firmware.PlanWrite(image)
+	target, err := CheckProgrammable(image)
 	if err != nil {
 		return err
-	}
-	// Use the proven engine calibration series until other units are validated.
-	if target.Calibration != "89663-04B82-" && target.Calibration != "89663-04B83-" {
-		return fmt.Errorf("unsupported programming calibration %s", target.Calibration)
 	}
 	record := recoveryRecord{Version: 1, Adapter: adapter, Target: target}
 	if recover {

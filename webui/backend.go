@@ -14,7 +14,8 @@ import (
 	"math"
 	"mime"
 	"net/http"
-	"path/filepath"
+	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -35,6 +36,7 @@ type readJob struct {
 	events  []event
 	done    bool
 	result  []byte
+	name    string // download filename of result
 }
 
 func (j *readJob) publish(e event, done bool, result []byte) {
@@ -42,8 +44,17 @@ func (j *readJob) publish(e event, done bool, result []byte) {
 	defer j.mu.Unlock()
 	j.events = append(j.events, e)
 	j.done, j.result = done, result
+	if name, ok := e["name"].(string); ok {
+		j.name = name
+	}
 	close(j.changes)
 	j.changes = make(chan struct{})
+}
+
+func (j *readJob) finished() bool {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	return j.done
 }
 
 type backend struct {
@@ -52,6 +63,19 @@ type backend struct {
 	mu                     sync.Mutex
 	latest                 *readJob
 	open                   func(string) (ecu.Link, error)
+	devices                func() []ecu.Device // local adapters for the device menu
+	probe                  func() []ecu.Device // devices with each USB port asked for SLCAN
+	traffic                traffic             // the open link's CAN messages, for the console
+
+	state    string              // durable directory for interrupted-write recovery
+	writer   *writeJob           // latest write or recovery run
+	sim      *ecu.VirtualProgram // rehearsal bench ECM behind sim://
+	simSHA   string              // target the rehearsal ECM was built for
+	simFlash []byte              // current flash of the virtual bench ECM
+
+	confirmFloor time.Duration           // earliest a confirmation is accepted after asking
+	simPacing    bool                    // slow sim:// so progress is visible (tests turn it off)
+	phaseHook    func(*writeJob, string) // tests only: observe programming phases
 }
 
 type input struct {
@@ -71,7 +95,10 @@ func randomID() string {
 }
 
 func NewHandler(host, transport string) http.Handler {
-	return &backend{host: host, token: randomID(), transport: transport, open: ecu.Open}
+	b := &backend{host: host, token: randomID(), transport: transport, state: defaultStateDir(),
+		confirmFloor: holdToConfirm, simPacing: true, devices: ecu.Devices, probe: ecu.ProbeDevices}
+	b.open = b.openLink
+	return b
 }
 
 func reply(w http.ResponseWriter, status int, body any) {
@@ -118,6 +145,22 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		case "/api/info":
 			reply(w, 200, event{"name": "YotaFlash", "version": "Go", "sizes": []string{"Auto", "1.28M", "1.5M", "2M"},
 				"default_size": "2M", "default_transport": b.transport})
+		case "/api/write/status", "/api/write/stream":
+			b.serveWriteGet(w, r)
+		case "/api/devices":
+			if !b.authorized(query.Get("token")) {
+				failure(w, 403, errors.New("invalid token"))
+				return
+			}
+			replyDevices(w, b.devices())
+		case "/api/traffic":
+			if !b.authorized(query.Get("token")) {
+				failure(w, 403, errors.New("invalid token"))
+				return
+			}
+			since, _ := strconv.Atoi(query.Get("since"))
+			lines, last, skipped := b.traffic.since(since)
+			reply(w, 200, event{"lines": lines, "seq": last, "skipped": skipped, "operation": b.operation()})
 		case "/api/read/stream", "/api/read/download":
 			if !b.authorized(query.Get("token")) {
 				failure(w, 403, errors.New("invalid token"))
@@ -133,15 +176,11 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			job.mu.Lock()
-			result := job.result
+			result, name := job.result, job.name
 			job.mu.Unlock()
 			if result == nil {
 				failure(w, 409, errors.New("read is incomplete"))
 				return
-			}
-			name := filepath.Base(strings.ReplaceAll(query.Get("name"), "\\", "/"))
-			if name == "." || name == ".." || name == "/" {
-				name = "ecu_dump.bin"
 			}
 			w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": name}))
 			w.Header().Set("Content-Type", "application/octet-stream")
@@ -157,6 +196,20 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if !b.authorized(r.Header.Get("X-YF-Token")) || (r.Header.Get("Origin") != "" && r.Header.Get("Origin") != "http://"+b.host) {
 		failure(w, 403, errors.New("invalid token or origin"))
+		return
+	}
+	if r.URL.Path == "/api/write" || r.URL.Path == "/api/recover" || strings.HasPrefix(r.URL.Path, "/api/write/") {
+		b.serveWritePost(w, r)
+		return
+	}
+	if r.URL.Path == "/api/devices/probe" {
+		// The probe opens ports, so it waits for no operation and blocks one from starting.
+		if !b.adapter.TryLock() {
+			failure(w, 409, errors.New("an ECU operation is in progress"))
+			return
+		}
+		defer b.adapter.Unlock()
+		replyDevices(w, b.probe())
 		return
 	}
 	if r.URL.Path == "/api/read/cancel" {
@@ -177,6 +230,10 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if !b.adapter.TryLock() {
+		if op := b.operation(); op != "" && r.URL.Path == "/api/send" {
+			failure(w, 409, fmt.Errorf("the console is read-only while a %s runs", op))
+			return
+		}
 		failure(w, 409, errors.New("an ECU operation is in progress"))
 		return
 	}
@@ -207,7 +264,7 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		reply(w, 200, event{"ok": sha256.Sum256(image) == sha256.Sum256(got), "bytes": len(got)})
 	case "/api/identify", "/api/send":
-		link, err := b.open(in.Transport)
+		link, err := b.connect(in.Transport, strings.TrimPrefix(r.URL.Path, "/api/"))
 		if err != nil {
 			failure(w, 400, err)
 			return
@@ -219,7 +276,7 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				failure(w, 502, err)
 				return
 			}
-			reply(w, 200, event{"dids": ids})
+			reply(w, 200, event{"fields": ids})
 			return
 		}
 		data, err := hex.DecodeString(strings.Join(strings.Fields(in.Hex), ""))
@@ -238,12 +295,46 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// connect opens the adapter for one operation and shows its traffic on the console.
+func (b *backend) connect(transport, purpose string) (ecu.Link, error) {
+	link, err := b.open(transport)
+	if err != nil {
+		return nil, err
+	}
+	return b.traffic.tap(link, purpose+" · "+transport), nil
+}
+
+// operation names the read, write or recovery holding the adapter, or "".
+func (b *backend) operation() string {
+	b.mu.Lock()
+	read, write := b.latest, b.writer
+	b.mu.Unlock()
+	if read != nil && !read.finished() {
+		return "read"
+	}
+	if write != nil && !write.finished() {
+		if write.recover {
+			return "recovery"
+		}
+		return "write"
+	}
+	return ""
+}
+
+func replyDevices(w http.ResponseWriter, devices []ecu.Device) {
+	if devices == nil {
+		devices = []ecu.Device{}
+	}
+	reply(w, 200, event{"devices": devices, "j2534": runtime.GOOS == "windows"})
+}
+
 func (b *backend) runRead(ctx context.Context, job *readJob, transport string, size int) {
 	defer b.adapter.Unlock()
 	defer job.cancel()
 	job.publish(event{"type": "log", "msg": "Connecting to " + transport}, false, nil)
-	link, err := b.open(transport)
+	link, err := b.connect(transport, "read")
 	var result []byte
+	var name string
 	if err == nil {
 		if size == 0 {
 			size, err = ecu.DetectFlashSize(ctx, link)
@@ -257,16 +348,76 @@ func (b *backend) runRead(ctx context.Context, job *readJob, transport string, s
 					"pct": math.Round(float64(done)*1000/float64(total)) / 10, "rate": math.Round(rate*10) / 10}, false, nil)
 			})
 		}
+		if err == nil {
+			name = dumpName(calibrationIDs(ctx, link), partNumber(result), time.Now())
+		}
 		link.Close()
 	}
 	switch {
 	case errors.Is(err, context.Canceled):
 		job.publish(event{"type": "cancelled"}, true, nil)
 	case err != nil:
-		job.publish(event{"type": "error", "msg": err.Error()}, true, nil)
+		// The UI always auto-detects the size, so point at the CLI for a fixed size.
+		msg := strings.ReplaceAll(err.Error(), "select an explicit flash size", "read with the CLI's -size flag")
+		job.publish(event{"type": "error", "msg": msg}, true, nil)
 	default:
-		job.publish(event{"type": "done", "bytes": len(result), "sha256": fmt.Sprintf("%x", sha256.Sum256(result))}, true, result)
+		job.publish(event{"type": "done", "bytes": len(result), "sha256": fmt.Sprintf("%x", sha256.Sum256(result)), "name": name}, true, result)
 	}
+}
+
+// dumpName follows PCMflash's read filename, <calibration IDs>_<part number>-<date>-<time>.bin,
+// for example 8966304B3100_89663-04B31-20261107-154003.bin. Missing parts are left out.
+func dumpName(cal, part string, at time.Time) string {
+	var ids []string
+	for _, s := range []string{cal, part} {
+		if s != "" {
+			ids = append(ids, s)
+		}
+	}
+	if len(ids) == 0 {
+		ids = []string{"ecu_dump"}
+	}
+	return strings.Join(ids, "_") + "-" + at.Format("20060102-150405") + ".bin"
+}
+
+func isAlnum(r rune) bool {
+	return r >= '0' && r <= '9' || r >= 'A' && r <= 'Z' || r >= 'a' && r <= 'z'
+}
+
+// calibrationIDs reads DID F181, the calibration IDs PCMflash shows as the
+// first half of "Software" (62 F1 81 01 "8966304B3100" on the 04B31 truck).
+// Several IDs are joined with "_". It returns "" if the ECU does not answer.
+func calibrationIDs(ctx context.Context, link ecu.Link) string {
+	if r, err := ecu.Request(ctx, link, []byte{0x10, 3}); err != nil || len(r) == 0 || r[0] != 0x50 {
+		return ""
+	}
+	defer ecu.Request(context.Background(), link, []byte{0x10, 1})
+	r, err := ecu.Request(ctx, link, []byte{0x22, 0xf1, 0x81})
+	if err != nil {
+		return ""
+	}
+	return parseCalibrationIDs(r)
+}
+
+func parseCalibrationIDs(r []byte) string {
+	if len(r) < 4 || r[0] != 0x62 || r[1] != 0xf1 || r[2] != 0x81 {
+		return ""
+	}
+	var ids []string
+	for _, id := range strings.FieldsFunc(string(r[3:]), func(c rune) bool { return !isAlnum(c) }) {
+		if len(id) >= 8 { // skips the count byte and padding
+			ids = append(ids, id)
+		}
+	}
+	return strings.Join(ids, "_")
+}
+
+// partNumber is the calibration part number in a dump's ROM metadata at 0x1000.
+func partNumber(image []byte) string {
+	if len(image) < 0x1024 {
+		return ""
+	}
+	return ecu.PartNumber(image[0x1000:0x1024])
 }
 
 func stream(w http.ResponseWriter, r *http.Request, job *readJob) {
@@ -300,7 +451,10 @@ func stream(w http.ResponseWriter, r *http.Request, job *readJob) {
 	}
 }
 
-func identify(ctx context.Context, link ecu.Link) (map[string]event, error) {
+// identify reads what PCMflash's Identification shows (VIN, CVN, flash size,
+// "Software" = calibration ID + part number) plus the hardware ID. The ECM
+// answers no other identification DIDs. Every request is read-only.
+func identify(ctx context.Context, link ecu.Link) ([]event, error) {
 	entered, err := ecu.Request(ctx, link, []byte{0x10, 3})
 	if err != nil {
 		return nil, err
@@ -308,29 +462,78 @@ func identify(ctx context.Context, link ecu.Link) (map[string]event, error) {
 	if entered[0] != 0x50 {
 		return nil, fmt.Errorf("extended session refused: % X", entered)
 	}
-	defer ecu.Request(context.Background(), link, []byte{0x10, 1})
-	fields := []struct {
-		did  uint16
-		name string
-	}{
-		{0xf190, "VIN"}, {0xf187, "Part number"}, {0xf18c, "ECU serial"},
-		{0xf194, "Software version"}, {0xf195, "Software calibration"},
-		{0xf191, "Hardware version"}, {0xf181, "Active calibration"},
-	}
-	ids := make(map[string]event)
-	for _, field := range fields {
-		data, err := ecu.Request(ctx, link, []byte{0x22, byte(field.did >> 8), byte(field.did)})
+	read := func(did uint16) []byte {
+		data, err := ecu.Request(ctx, link, []byte{0x22, byte(did >> 8), byte(did)})
 		if err != nil || len(data) < 3 || data[0] != 0x62 {
-			continue
+			return nil
 		}
-		raw := data[3:]
-		ascii := strings.Map(func(r rune) rune {
-			if r >= 32 && r < 127 {
-				return r
-			}
-			return -1
-		}, string(raw))
-		ids[fmt.Sprintf("%04X", field.did)] = event{"name": field.name, "hex": hex.EncodeToString(raw), "ascii": ascii}
+		return data
 	}
-	return ids, nil
+	cal := parseCalibrationIDs(read(0xf181))
+	var part string
+	if meta, err := ecu.Request(ctx, link, []byte{0x23, 0x15, 1, 0, 0, 0x10, 0, 0x24}); err == nil && len(meta) == 0x25 && meta[0] == 0x63 {
+		part = ecu.PartNumber(meta[1:])
+	}
+	var hardware string
+	if data := read(0x0105); data != nil {
+		hardware = asciiValue(data[3:])
+	}
+	vin, vinSeen := "", false
+	if data := read(0xf190); data != nil {
+		vin, vinSeen = asciiValue(data[3:]), true
+	}
+	ecu.Request(context.Background(), link, []byte{0x10, 1})
+
+	// OBD mode 09 needs no session. An ECM that does not answer it costs one timeout.
+	cvn := ""
+	if data, err := ecu.VehicleInfo(ctx, link, 0x06); err == nil && len(data) >= 5 {
+		cvn = fmt.Sprintf("%X", data[1:5])
+		if blank(vin) {
+			if data, err := ecu.VehicleInfo(ctx, link, 0x02); err == nil && len(data) > 1 {
+				vin, vinSeen = asciiValue(data[1:]), true
+			}
+		}
+	}
+	switch {
+	case !vinSeen:
+		vin = "Not reported"
+	case blank(vin):
+		vin = "Not programmed" // a blank spare ECM
+	}
+
+	var fields []event
+	add := func(name, value, source string) {
+		if value != "" {
+			fields = append(fields, event{"name": name, "value": value, "source": source})
+		}
+	}
+	add("VIN", vin, "22 F190 · OBD 09 02")
+	switch {
+	case cal != "" && part != "":
+		add("Software", cal+"_"+part, "22 F181 · ROM 0x100C")
+	default:
+		add("Calibration ID", cal, "22 F181")
+		add("Part number", part, "ROM 0x100C")
+	}
+	add("Hardware", hardware, "22 0105")
+	add("CVN", cvn, "OBD 09 06")
+	if size, err := ecu.DetectFlashSize(ctx, link); err == nil {
+		add("Flash", fmt.Sprintf("%d KB", size/1024), "ROM signature")
+	}
+	return fields, nil
+}
+
+// asciiValue keeps the printable ASCII of an identification value.
+func asciiValue(raw []byte) string {
+	return strings.TrimSpace(strings.Map(func(r rune) rune {
+		if r >= 32 && r < 127 {
+			return r
+		}
+		return -1
+	}, string(raw)))
+}
+
+// blank reports an unset VIN (empty, or a fill of zeros, spaces or 0xFF bytes).
+func blank(vin string) bool {
+	return strings.Trim(vin, "0 ") == ""
 }

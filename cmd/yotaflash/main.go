@@ -122,7 +122,7 @@ func program(address, input, journal string, recover bool) error {
 			return fmt.Errorf("programming confirmation declined")
 		}
 		return nil
-	}, func(phase string) { fmt.Fprintln(os.Stderr, phase) })
+	}, func(phase string) { fmt.Fprintln(os.Stderr, phase) }, nil)
 	if err != nil {
 		return err
 	}
@@ -195,10 +195,7 @@ func main() {
 	if *input != "" {
 		err = prepare(*input, *output, *record, *correct, options)
 	} else if *web {
-		if *address == "" {
-			*address = "tcp://192.168.0.10:3333"
-		}
-		err = serve(*port, *address)
+		err = serve(*port, *address) // with no -transport the page starts on the virtual ECU
 	} else {
 		if *address == "" {
 			*address = "tcp://192.168.0.10:3333"

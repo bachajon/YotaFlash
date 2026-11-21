@@ -115,7 +115,7 @@ func TestProgramPreflightStopsBeforeTransmitting(t *testing.T) {
 			err := ProgramEngine(context.Background(), link, "virtual", path, image, false, func(firmware.Plan) error {
 				t.Fatal("invalid preflight reached operator confirmation")
 				return nil
-			}, nil)
+			}, nil, nil)
 			if err == nil || link.sent != 0 {
 				t.Fatalf("invalid preflight returned %v after %d frames", err, link.sent)
 			}

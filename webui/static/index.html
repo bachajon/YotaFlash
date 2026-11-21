@@ -18,53 +18,62 @@
         <div class="hidden text-xs text-base-content/50 sm:block">Denso Gen-2 Toyota / Lexus ECU tool</div>
       </div>
     </div>
-    <div class="flex min-w-0 items-center gap-2">
-      <span class="badge badge-soft h-7 max-w-[52vw] gap-2 font-mono text-xs sm:max-w-xs" title="Selected interface">
+    <details id="device" class="dropdown dropdown-end">
+      <summary class="btn btn-soft btn-sm h-8 max-w-[60vw] gap-2 px-3 font-mono text-xs font-normal normal-case sm:max-w-xs" title="Choose the device">
         <span id="linkdot" class="status bg-base-content/50"></span>
         <span id="linktext" class="truncate">—</span>
-      </span>
-      <span id="version" class="badge badge-ghost hidden h-7 text-xs sm:inline-flex"></span>
-    </div>
+        <svg class="size-3.5 shrink-0 opacity-60" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+      </summary>
+      <div class="dropdown-content z-40 mt-2 max-h-[80vh] w-80 max-w-[calc(100vw-2rem)] space-y-2 overflow-y-auto rounded-box border border-base-content/10 bg-base-100 p-3 shadow-xl">
+        <label class="flex cursor-pointer items-start gap-3 rounded-box border border-base-content/10 bg-base-200 p-3 transition-colors has-checked:border-primary/60">
+          <input id="sim" type="radio" name="device" value="sim://" class="radio radio-sm radio-primary mt-0.5" checked>
+          <span>
+            <span class="block text-sm font-medium">🧪 Virtual ECU</span>
+            <span class="mt-0.5 block text-xs leading-relaxed text-base-content/55">Built-in simulator. Everything works with no adapter or car.</span>
+          </span>
+        </label>
+
+        <div class="flex items-center justify-between px-1 pt-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-base-content/50">USB</span>
+          <button id="devrefresh" type="button" class="btn btn-ghost btn-xs gap-1 font-normal text-base-content/60" title="Ask each USB serial port for an SLCAN adapter and hide the ones that don't answer">
+            <svg class="size-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
+            <span id="devscanlabel">Scan</span>
+          </button>
+        </div>
+        <div id="usblist" class="space-y-2"></div>
+        <p id="usbnone" class="px-1 text-xs leading-relaxed text-base-content/50">No USB serial ports found. Plug in the adapter, then scan.</p>
+
+        <div class="px-1 pt-2 text-xs font-semibold uppercase tracking-wider text-base-content/50">J2534 PassThru</div>
+        <div id="j2534list" class="space-y-2"></div>
+        <p id="j2534none" class="px-1 text-xs leading-relaxed text-base-content/50">Installed J2534 drivers are Windows only.</p>
+
+        <div class="px-1 pt-2 text-xs font-semibold uppercase tracking-wider text-base-content/50">Network</div>
+        <div class="rounded-box border border-base-content/10 bg-base-200 p-3 transition-colors has-checked:border-primary/60">
+          <label class="flex cursor-pointer items-center gap-3">
+            <input id="devnet" type="radio" name="device" class="radio radio-sm radio-primary">
+            <span class="text-sm font-medium">Network address</span>
+          </label>
+          <input id="transport" type="text" class="input input-sm mt-2 w-full bg-base-100 font-mono text-xs" placeholder="tcp://192.168.0.10:3333" autocomplete="off" spellcheck="false" aria-label="Network address">
+          <p class="mt-1.5 text-xs leading-relaxed text-base-content/50">WiFi SLCAN <code class="font-mono">tcp://host:3333</code> · WiCAN raw CAN <code class="font-mono">j2534://host:6809</code>. Last resort: WiFi can drop mid-read or mid-write.</p>
+        </div>
+      </div>
+    </details>
   </div>
 </header>
 
 <main class="mx-auto grid max-w-6xl items-start gap-5 px-4 py-6 sm:px-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
 
+  <div id="recoverybar" role="alert" class="alert alert-error alert-soft alert-vertical sm:alert-horizontal lg:col-span-2" hidden>
+    <svg class="size-6 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/></svg>
+    <div class="min-w-0 text-left">
+      <div class="font-medium">An interrupted write needs recovery</div>
+      <div id="recoveryinfo" class="mt-0.5 break-all font-mono text-xs opacity-80"></div>
+      <div class="mt-1 text-xs opacity-80">Keep the same ECM and adapter connected. Click Recover, then cold-boot the ECM when prompted.</div>
+    </div>
+    <button id="recover" class="btn btn-error btn-sm">Recover</button>
+  </div>
+
   <div class="flex flex-col gap-5">
-    <section class="card card-border border-base-content/10 bg-base-100">
-      <div class="card-body gap-4">
-        <h2 class="card-title text-base">
-          <svg class="size-5 text-primary" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9.348 14.652a3.75 3.75 0 0 1 0-5.304m5.304 0a3.75 3.75 0 0 1 0 5.304m-7.425 2.121a6.75 6.75 0 0 1 0-9.546m9.546 0a6.75 6.75 0 0 1 0 9.546M5.106 18.894c-3.808-3.807-3.808-9.98 0-13.788m13.788 0c3.808 3.807 3.808 9.98 0 13.788M12 12h.008v.008H12V12Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"/></svg>
-          Connection
-        </h2>
-
-        <fieldset class="fieldset min-w-0 py-0">
-          <legend class="fieldset-legend">Interface</legend>
-          <input id="transport" type="text" class="input w-full bg-base-200 font-mono text-sm" placeholder="tcp://192.168.0.10:3333" autocomplete="off" spellcheck="false">
-          <p class="text-xs leading-relaxed text-base-content/50">WiFi SLCAN <code class="font-mono">tcp://host:3333</code> · USB <code class="font-mono">serial:///dev/…</code> · J2534 <code class="font-mono">j2534://host:6809</code></p>
-        </fieldset>
-
-        <label for="sim" class="flex cursor-pointer items-center justify-between gap-4 rounded-box border border-base-content/10 bg-base-200 p-3 transition-colors hover:border-primary/40">
-          <span>
-            <span class="block text-sm font-medium">🧪 Virtual ECU</span>
-            <span class="mt-0.5 block text-xs leading-relaxed text-base-content/55">Built-in simulator. Read, identify and the console work with no adapter or car.</span>
-          </span>
-          <input id="sim" type="checkbox" class="toggle toggle-primary">
-        </label>
-
-        <div class="grid grid-cols-2 gap-3">
-          <fieldset class="fieldset min-w-0 py-0">
-            <legend class="fieldset-legend">Flash size</legend>
-            <select id="size" class="select w-full bg-base-200"></select>
-          </fieldset>
-          <fieldset class="fieldset min-w-0 py-0">
-            <legend class="fieldset-legend">Save as</legend>
-            <input id="outname" type="text" class="input w-full bg-base-200 font-mono text-sm" value="ecu_dump.bin" spellcheck="false">
-          </fieldset>
-        </div>
-      </div>
-    </section>
-
     <section class="card card-border border-base-content/10 bg-base-100">
       <div class="card-body gap-3">
         <div class="flex items-center justify-between gap-2">
@@ -74,8 +83,19 @@
           </h2>
           <button id="identify" class="btn btn-soft btn-sm">Read IDs</button>
         </div>
-        <p id="idempty" class="text-sm leading-relaxed text-base-content/55">VIN, part number and calibration IDs over UDS <code class="font-mono">0x22</code>. Non-destructive.</p>
+        <p id="idempty" class="text-sm leading-relaxed text-base-content/55">VIN, software and hardware IDs, CVN and flash size, as PCMflash's identification shows them. Read-only.</p>
         <table id="idtable" class="table table-sm" hidden></table>
+      </div>
+    </section>
+
+    <section class="collapse collapse-arrow rounded-box border border-base-content/10 bg-base-100">
+      <input type="checkbox" checked aria-label="Toggle activity log">
+      <div class="collapse-title flex items-center gap-2 text-sm font-medium">
+        <svg class="size-4 text-base-content/60" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"/></svg>
+        Activity log
+      </div>
+      <div class="collapse-content">
+        <pre id="log" class="max-h-96 overflow-y-auto whitespace-pre-wrap font-mono text-xs leading-relaxed text-base-content/70 empty:before:text-base-content/40 empty:before:content-['No_activity_yet.']"></pre>
       </div>
     </section>
   </div>
@@ -87,29 +107,71 @@
           <div class="flex flex-wrap items-center justify-between gap-3">
             <h2 class="card-title">
               <svg class="size-5 text-primary" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 3v1.5M4.5 8.25H3m18 0h-1.5M4.5 12H3m18 0h-1.5m-15 3.75H3m18 0h-1.5M8.25 19.5V21M12 3v1.5m0 15V21m3.75-18v1.5m0 15V21m-9-1.5h10.5a2.25 2.25 0 0 0 2.25-2.25V6.75a2.25 2.25 0 0 0-2.25-2.25H6.75A2.25 2.25 0 0 0 4.5 6.75v10.5a2.25 2.25 0 0 0 2.25 2.25Zm.75-12h9v9h-9v-9Z"/></svg>
-              Read flash
+              Flash
             </h2>
             <div class="flex flex-wrap gap-2">
               <button id="selftest" class="btn btn-ghost btn-sm">Self-test</button>
               <button id="cancel" class="btn btn-outline btn-error btn-sm" hidden>Cancel</button>
-              <button id="read" class="btn btn-primary btn-sm">Read ECU</button>
             </div>
           </div>
-          <p class="mt-1 text-sm text-base-content/60">Key ON, engine OFF, battery maintainer connected. Reads are non-destructive.</p>
+          <p class="mt-1 text-sm text-base-content/60">Key ON, engine OFF, battery maintainer connected. Reads are non-destructive and detect the flash size automatically. Writes program a checksum-correct BIN onto an ECM whose installed calibration matches, after a checklist, a power cycle and a 5-second hold; an interrupted write can be recovered.</p>
         </div>
 
+        <div class="space-y-2">
+          <fieldset class="fieldset min-w-0 py-0">
+            <legend class="fieldset-legend">Write image</legend>
+            <label class="flex min-w-0 cursor-pointer items-center gap-3 rounded-field border border-base-content/20 bg-base-200 p-1.5 pr-3 transition-colors hover:border-base-content/40 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary has-disabled:cursor-not-allowed has-disabled:opacity-60">
+              <input id="wfile" type="file" accept=".bin,application/octet-stream" class="sr-only">
+              <span class="btn btn-soft btn-sm pointer-events-none shrink-0">Choose file</span>
+              <span id="wfilename" class="min-w-0 truncate text-sm text-base-content/50">No file selected</span>
+            </label>
+          </fieldset>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="read" class="btn btn-primary btn-sm">
+              <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+              Read ECU
+            </button>
+            <button id="wstart" class="btn btn-error btn-sm" disabled>
+              <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5"/></svg>
+              Start write
+            </button>
+          </div>
+        </div>
+
+        <div id="wreport" class="rounded-box border border-base-content/10 bg-base-200 p-3 text-sm" hidden>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span id="wstatus" class="font-medium"></span>
+            <span id="wcal" class="font-mono text-xs text-base-content/60"></span>
+          </div>
+          <div id="wsha" class="mt-1 break-all font-mono text-xs text-base-content/50"></div>
+          <div id="wproblem" class="mt-1 text-xs text-error" hidden></div>
+        </div>
+
+        <div id="wwifi" role="alert" class="alert alert-warning alert-soft text-sm" hidden>WiFi can drop mid-write. Use the WiCAN's USB serial port for writing.</div>
+
         <div class="rounded-box border border-base-content/10 bg-base-200 p-4">
+          <ul id="wsteps" hidden class="mb-4 steps steps-vertical w-full text-xs sm:steps-horizontal">
+            <li class="step">Preflight</li>
+            <li class="step">Confirm</li>
+            <li class="step">Loader</li>
+            <li class="step">Header</li>
+            <li class="step">Flash</li>
+            <li class="step">Finalize</li>
+          </ul>
           <div class="mb-3 flex items-center justify-between gap-3 text-sm">
-            <span class="flex items-center gap-2 text-base-content/70">
-              <span id="spin" class="inline-block size-3.5 animate-spin rounded-full border-2 border-primary border-t-transparent" hidden></span>
-              <span id="phase">Idle</span>
+            <span class="flex min-w-0 items-center gap-2 text-base-content/70">
+              <span id="spin" class="inline-block size-3.5 shrink-0 animate-spin rounded-full border-2 border-primary border-t-transparent" hidden></span>
+              <span id="phase" class="truncate">Idle</span>
             </span>
-            <span id="pct" class="font-mono tabular-nums text-base-content/70">0%</span>
+            <span class="flex shrink-0 gap-3 font-mono tabular-nums text-base-content/70">
+              <span id="elapsed" class="text-base-content/50" hidden>0s</span>
+              <span id="pct">0%</span>
+            </span>
           </div>
           <progress id="bar" class="progress progress-primary h-2.5 w-full" value="0" max="100"></progress>
           <dl class="mt-4 grid grid-cols-3 divide-x divide-base-content/10 text-center">
             <div class="px-2">
-              <dt class="text-[0.7rem] uppercase tracking-wider text-base-content/45">Read</dt>
+              <dt id="statlabel" class="text-[0.7rem] uppercase tracking-wider text-base-content/45">Read</dt>
               <dd id="statdone" class="mt-1 font-mono text-sm tabular-nums">—</dd>
             </div>
             <div class="px-2">
@@ -121,6 +183,7 @@
               <dd id="stateta" class="mt-1 font-mono text-sm tabular-nums">—</dd>
             </div>
           </dl>
+          <div id="wdanger" role="alert" class="alert alert-warning alert-soft mt-3 text-sm" hidden>Programming in progress. Do not disconnect power or the adapter, and keep this computer awake.</div>
         </div>
 
         <div id="result" class="alert alert-success alert-soft alert-vertical sm:alert-horizontal" hidden>
@@ -134,6 +197,8 @@
             Download .bin
           </a>
         </div>
+
+        <div id="wresult" role="alert" class="alert alert-soft text-sm" hidden></div>
       </div>
     </section>
 
@@ -146,7 +211,7 @@
           </h2>
           <span class="badge badge-soft badge-warning text-xs">read-only</span>
         </div>
-        <p class="text-sm text-base-content/60">Send a raw UDS request and see the reply. Write, erase, routine, security and reset services are blocked by the Go backend. Disabled while a read is running.</p>
+        <p class="text-sm text-base-content/60">Shows the live CAN messages of every identify, read and write. Send a raw UDS request while nothing else runs; write, erase, routine, security and reset services are blocked by the Go backend.</p>
         <div id="console" class="h-52 overflow-y-auto rounded-box border border-base-content/10 bg-base-300 p-3 font-mono text-xs leading-relaxed" aria-live="polite">
           <div id="consoleempty" class="text-base-content/40">Try <kbd class="kbd kbd-xs">22 F1 90</kbd> for the VIN or <kbd class="kbd kbd-xs">3E 00</kbd> for tester-present. <kbd class="kbd kbd-xs">↑</kbd> recalls history.</div>
         </div>
@@ -154,26 +219,61 @@
           <input id="cmd" type="text" class="input join-item w-full bg-base-200 font-mono text-sm" placeholder="22 F1 90" autocomplete="off" spellcheck="false" aria-label="UDS request in hex">
           <button id="send" class="btn btn-primary join-item">Send</button>
         </div>
-        <p class="text-xs text-base-content/50">Hex bytes, spaces optional · request <code class="font-mono">0x700</code> → reply <code class="font-mono">0x708</code> · ISO-TP framing is added by the server.</p>
-      </div>
-    </section>
-
-    <section class="collapse collapse-arrow rounded-box border border-base-content/10 bg-base-100">
-      <input type="checkbox" checked aria-label="Toggle activity log">
-      <div class="collapse-title flex items-center gap-2 text-sm font-medium">
-        <svg class="size-4 text-base-content/60" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"/></svg>
-        Activity log
-      </div>
-      <div class="collapse-content">
-        <pre id="log" class="max-h-56 overflow-y-auto whitespace-pre-wrap font-mono text-xs leading-relaxed text-base-content/70 empty:before:text-base-content/40 empty:before:content-['No_activity_yet.']"></pre>
+        <p class="text-xs text-base-content/50">Hex bytes, spaces optional · request <code class="font-mono">0x700</code> → reply <code class="font-mono">0x708</code> · messages are shown reassembled, without ISO-TP flow control or unrelated bus traffic.</p>
       </div>
     </section>
   </div>
 </main>
 
 <footer class="mx-auto max-w-6xl px-4 pb-10 text-center text-xs text-base-content/40 sm:px-6">
-  Loopback only · the local Go server handles all CAN I/O · bench write and recovery are CLI features
+  Loopback only · the local Go server handles all CAN I/O · writes are journaled for recovery
 </footer>
+
+<dialog id="wpower" class="modal">
+  <div class="modal-box">
+    <div id="wpeyebrow" class="text-xs font-semibold uppercase tracking-wider text-base-content/50">Before writing</div>
+    <h3 id="wptitle" class="mt-1 text-lg font-semibold">Check the setup</h3>
+    <p id="wpbody" class="mt-2 text-sm text-base-content/70"></p>
+    <div id="wpchecks" class="mt-4 space-y-2">
+      <label class="flex cursor-pointer items-start gap-3 text-sm"><input type="checkbox" data-wcheck class="checkbox checkbox-sm checkbox-primary mt-0.5"> The engine is off and nothing else is using the adapter</label>
+      <label class="flex cursor-pointer items-start gap-3 text-sm"><input type="checkbox" data-wcheck class="checkbox checkbox-sm checkbox-primary mt-0.5"> Power is stable (battery maintainer or bench supply)</label>
+      <label class="flex cursor-pointer items-start gap-3 text-sm"><input type="checkbox" data-wcheck class="checkbox checkbox-sm checkbox-primary mt-0.5"> The adapter is wired (USB serial), not WiFi</label>
+    </div>
+    <div class="mt-5 flex justify-center">
+      <div id="wpcount" class="radial-progress text-primary font-mono text-2xl tabular-nums" style="--value:100; --size:6.5rem; --thickness:6px" role="progressbar" hidden>10</div>
+    </div>
+    <ul class="steps mt-5 w-full text-xs">
+      <li id="wps0" class="step">Checks</li>
+      <li id="wps1" class="step">Key off</li>
+      <li id="wps2" class="step">Wait 10 s</li>
+      <li id="wps3" class="step">Key on</li>
+    </ul>
+    <div class="modal-action">
+      <button id="wpcancel" class="btn btn-ghost btn-sm">Cancel</button>
+      <button id="wpnext" class="btn btn-primary btn-sm">Continue</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="wconfirm" class="modal">
+  <div class="modal-box border border-error/40">
+    <h3 id="wctitle" class="text-lg font-semibold">Erase and program the ECM?</h3>
+    <p id="wcbody" class="mt-2 text-sm text-base-content/70">The installed ECM matched the target. Programming erases flash; if it is interrupted, the ECM must be recovered.</p>
+    <dl class="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
+      <dt class="text-base-content/50">Adapter</dt><dd id="wcadapter" class="break-all font-mono"></dd>
+      <dt class="text-base-content/50">Calibration</dt><dd id="wccal" class="font-mono"></dd>
+      <dt class="text-base-content/50">SHA-256</dt><dd id="wcsha" class="break-all font-mono text-xs leading-relaxed"></dd>
+    </dl>
+    <p class="mt-5 text-sm text-base-content/70">Press and hold for 5 seconds to confirm. Letting go early cancels.</p>
+    <button id="wchold" type="button" class="btn btn-error relative mt-3 w-full touch-none select-none overflow-hidden">
+      <span id="wcfill" class="absolute inset-y-0 left-0 w-0 bg-white/25"></span>
+      <span id="wclabel" class="relative">Hold to erase and program</span>
+    </button>
+    <div class="modal-action">
+      <button id="wcabort" class="btn btn-ghost btn-sm">Abort</button>
+    </div>
+  </div>
+</dialog>
 
 <div id="toasts" class="toast toast-end z-50"></div>
 
