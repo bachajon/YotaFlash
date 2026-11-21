@@ -6,7 +6,7 @@ Build with Go 1.23 or newer. The Go executable embeds the web UI.
 go run ./cmd/yotaflash -web
 ```
 
-Open the loopback URL printed by the server. Select **Use the virtual ECU** to
+Open the loopback URL printed by the server. Turn on **Virtual ECU** to
 exercise identification, the read-only diagnostic console, and a complete
 2 MiB dump without hardware. The virtual ECU models the read path at the CAN
 frame boundary and serves a deterministic synthetic image.
@@ -24,6 +24,20 @@ The server binds to loopback, prints the URL to open, and gates API calls with
 a per-launch token. Use `-port` to choose the listening port. The web UI exposes
 read, identification, and a limited diagnostic console. Bench programming is
 available through the CLI.
+
+### Styling
+
+The page uses Tailwind CSS and daisyUI, compiled into `static/style.css`. The
+compiled file is committed, so running the UI never needs Node. After changing
+classes in `static/index.html` or `static/app.js`, rebuild it:
+
+```sh
+cd webui && npm install && npm run build:css
+```
+
+It is compiled locally instead of loaded from a CDN because the server's CSP is
+`default-src 'self'` and the laptop is often on the WiCAN hotspot without
+internet.
 
 ### Bench verification
 

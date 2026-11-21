@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="yotaflash" class="bg-base-300">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,73 +7,175 @@
 <title>YotaFlash</title>
 <link rel="stylesheet" href="/static/style.css">
 </head>
-<body>
-<header>
-  <div class="brand">🚗 <span>Yota</span><strong>Flash</strong></div>
-  <div class="sub">Open-source Denso Gen-2 (RH850) Toyota / Lexus ECU reader</div>
+<body class="min-h-screen bg-base-300 bg-[radial-gradient(ellipse_70%_40%_at_50%_-6%,oklch(62%_0.205_25/0.16),transparent)] bg-no-repeat text-base-content antialiased">
+
+<header class="sticky top-0 z-30 border-b border-base-content/10 bg-base-300/75 backdrop-blur">
+  <div class="navbar mx-auto max-w-6xl gap-3 px-4 sm:px-6">
+    <div class="flex flex-1 items-center gap-3">
+      <div class="grid size-9 place-items-center rounded-lg bg-primary/15 text-lg ring-1 ring-primary/30" aria-hidden="true">🚗</div>
+      <div class="leading-tight">
+        <div class="text-lg font-semibold tracking-tight">Yota<span class="text-primary">Flash</span></div>
+        <div class="hidden text-xs text-base-content/50 sm:block">Denso Gen-2 Toyota / Lexus ECU tool</div>
+      </div>
+    </div>
+    <div class="flex min-w-0 items-center gap-2">
+      <span class="badge badge-soft h-7 max-w-[52vw] gap-2 font-mono text-xs sm:max-w-xs" title="Selected interface">
+        <span id="linkdot" class="status bg-base-content/50"></span>
+        <span id="linktext" class="truncate">—</span>
+      </span>
+      <span id="version" class="badge badge-ghost hidden h-7 text-xs sm:inline-flex"></span>
+    </div>
+  </div>
 </header>
 
-<main>
-  <section class="card">
-    <h2>Read your ECU</h2>
-    <p class="hint">Key&nbsp;ON, engine&nbsp;OFF, battery maintainer connected. The read is
-      <strong>non-destructive</strong> — it can't brick the ECU.</p>
+<main class="mx-auto grid max-w-6xl items-start gap-5 px-4 py-6 sm:px-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
 
-    <label>Interface
-      <input id="transport" type="text" placeholder="tcp://192.168.0.10:3333">
-      <span class="help">SLCAN over WiFi <code>tcp://host:3333</code> · USB <code>serial:///dev/…</code> · WiCAN TCP <code>j2534://host:6809</code> · Windows PassThru <code>j2534dll://Driver key</code></span>
-    </label>
-    <label class="check"><input id="sim" type="checkbox">
-      🧪 Use the <strong>virtual&nbsp;ECU</strong> — a built-in simulator, so Read, Identify and the
-      console all work with no adapter and no car.</label>
+  <div class="flex flex-col gap-5">
+    <section class="card card-border border-base-content/10 bg-base-100">
+      <div class="card-body gap-4">
+        <h2 class="card-title text-base">
+          <svg class="size-5 text-primary" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9.348 14.652a3.75 3.75 0 0 1 0-5.304m5.304 0a3.75 3.75 0 0 1 0 5.304m-7.425 2.121a6.75 6.75 0 0 1 0-9.546m9.546 0a6.75 6.75 0 0 1 0 9.546M5.106 18.894c-3.808-3.807-3.808-9.98 0-13.788m13.788 0c3.808 3.807 3.808 9.98 0 13.788M12 12h.008v.008H12V12Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"/></svg>
+          Connection
+        </h2>
 
-    <div class="row">
-      <label>Flash size
-        <select id="size"></select>
-      </label>
-      <label>Save as
-        <input id="outname" type="text" value="ecu_dump.bin">
-      </label>
-    </div>
+        <fieldset class="fieldset min-w-0 py-0">
+          <legend class="fieldset-legend">Interface</legend>
+          <input id="transport" type="text" class="input w-full bg-base-200 font-mono text-sm" placeholder="tcp://192.168.0.10:3333" autocomplete="off" spellcheck="false">
+          <p class="text-xs leading-relaxed text-base-content/50">WiFi SLCAN <code class="font-mono">tcp://host:3333</code> · USB <code class="font-mono">serial:///dev/…</code> · J2534 <code class="font-mono">j2534://host:6809</code></p>
+        </fieldset>
 
-    <div class="actions">
-      <button id="read" class="primary">Read ECU</button>
-      <button id="cancel" class="ghost" hidden>Cancel</button>
-      <button id="identify" class="ghost">Read identification</button>
-      <button id="selftest" class="ghost">Self-test (no hardware)</button>
-    </div>
+        <label for="sim" class="flex cursor-pointer items-center justify-between gap-4 rounded-box border border-base-content/10 bg-base-200 p-3 transition-colors hover:border-primary/40">
+          <span>
+            <span class="block text-sm font-medium">🧪 Virtual ECU</span>
+            <span class="mt-0.5 block text-xs leading-relaxed text-base-content/55">Built-in simulator. Read, identify and the console work with no adapter or car.</span>
+          </span>
+          <input id="sim" type="checkbox" class="toggle toggle-primary">
+        </label>
 
-    <div id="progwrap" hidden>
-      <div class="bar"><div id="bar" class="fill"></div></div>
-      <div id="stat" class="stat"></div>
-    </div>
+        <div class="grid grid-cols-2 gap-3">
+          <fieldset class="fieldset min-w-0 py-0">
+            <legend class="fieldset-legend">Flash size</legend>
+            <select id="size" class="select w-full bg-base-200"></select>
+          </fieldset>
+          <fieldset class="fieldset min-w-0 py-0">
+            <legend class="fieldset-legend">Save as</legend>
+            <input id="outname" type="text" class="input w-full bg-base-200 font-mono text-sm" value="ecu_dump.bin" spellcheck="false">
+          </fieldset>
+        </div>
+      </div>
+    </section>
 
-    <table id="idtable" class="idtable" hidden></table>
-    <a id="download" class="download" hidden>⬇ Download .bin</a>
-    <div id="sha" class="sha" hidden></div>
-    <pre id="log" class="log" hidden></pre>
-  </section>
+    <section class="card card-border border-base-content/10 bg-base-100">
+      <div class="card-body gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="card-title text-base">
+            <svg class="size-5 text-primary" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 9h3.75M15 12h3.75M15 15h3.75M4.5 19.5h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Zm6-10.125a1.875 1.875 0 1 1-3.75 0 1.875 1.875 0 0 1 3.75 0Zm1.294 6.336a6.721 6.721 0 0 1-3.17.789 6.721 6.721 0 0 1-3.168-.789 3.376 3.376 0 0 1 6.338 0Z"/></svg>
+            ECU identity
+          </h2>
+          <button id="identify" class="btn btn-soft btn-sm">Read IDs</button>
+        </div>
+        <p id="idempty" class="text-sm leading-relaxed text-base-content/55">VIN, part number and calibration IDs over UDS <code class="font-mono">0x22</code>. Non-destructive.</p>
+        <table id="idtable" class="table table-sm" hidden></table>
+      </div>
+    </section>
+  </div>
 
-  <section class="card">
-    <h2>CAN console <span class="tag">advanced</span></h2>
-    <p class="warn">Sends a <strong>raw UDS request</strong> and shows the reply. Only
-      <strong>read-only</strong> services are allowed — write, erase, routine, security and reset are
-      blocked by the Go backend. The console is disabled while a read is running.</p>
-    <div class="row consolerow">
-      <input id="cmd" type="text" placeholder="e.g.  22 F1 90   (ReadDataByIdentifier · VIN)"
-        autocomplete="off" spellcheck="false">
-      <button id="send" class="ghost">Send</button>
-    </div>
-    <span class="help">Request bytes in hex; spaces optional. Default arb-ID
-      <code>0x700</code> (reply <code>0x708</code>). The server adds ISO-TP framing.</span>
-    <pre id="console" class="log" hidden></pre>
-  </section>
+  <div class="flex min-w-0 flex-col gap-5">
+    <section class="card card-border border-base-content/10 bg-base-100">
+      <div class="card-body gap-5">
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="card-title">
+              <svg class="size-5 text-primary" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 3v1.5M4.5 8.25H3m18 0h-1.5M4.5 12H3m18 0h-1.5m-15 3.75H3m18 0h-1.5M8.25 19.5V21M12 3v1.5m0 15V21m3.75-18v1.5m0 15V21m-9-1.5h10.5a2.25 2.25 0 0 0 2.25-2.25V6.75a2.25 2.25 0 0 0-2.25-2.25H6.75A2.25 2.25 0 0 0 4.5 6.75v10.5a2.25 2.25 0 0 0 2.25 2.25Zm.75-12h9v9h-9v-9Z"/></svg>
+              Read flash
+            </h2>
+            <div class="flex flex-wrap gap-2">
+              <button id="selftest" class="btn btn-ghost btn-sm">Self-test</button>
+              <button id="cancel" class="btn btn-outline btn-error btn-sm" hidden>Cancel</button>
+              <button id="read" class="btn btn-primary btn-sm">Read ECU</button>
+            </div>
+          </div>
+          <p class="mt-1 text-sm text-base-content/60">Key ON, engine OFF, battery maintainer connected. Reads are non-destructive.</p>
+        </div>
 
-  <footer>
-    The local Go server handles CAN I/O. The web UI provides reading and diagnostics.
-    Bench write and recovery are CLI features.
-  </footer>
+        <div class="rounded-box border border-base-content/10 bg-base-200 p-4">
+          <div class="mb-3 flex items-center justify-between gap-3 text-sm">
+            <span class="flex items-center gap-2 text-base-content/70">
+              <span id="spin" class="inline-block size-3.5 animate-spin rounded-full border-2 border-primary border-t-transparent" hidden></span>
+              <span id="phase">Idle</span>
+            </span>
+            <span id="pct" class="font-mono tabular-nums text-base-content/70">0%</span>
+          </div>
+          <progress id="bar" class="progress progress-primary h-2.5 w-full" value="0" max="100"></progress>
+          <dl class="mt-4 grid grid-cols-3 divide-x divide-base-content/10 text-center">
+            <div class="px-2">
+              <dt class="text-[0.7rem] uppercase tracking-wider text-base-content/45">Read</dt>
+              <dd id="statdone" class="mt-1 font-mono text-sm tabular-nums">—</dd>
+            </div>
+            <div class="px-2">
+              <dt class="text-[0.7rem] uppercase tracking-wider text-base-content/45">Speed</dt>
+              <dd id="statrate" class="mt-1 font-mono text-sm tabular-nums">—</dd>
+            </div>
+            <div class="px-2">
+              <dt class="text-[0.7rem] uppercase tracking-wider text-base-content/45">Remaining</dt>
+              <dd id="stateta" class="mt-1 font-mono text-sm tabular-nums">—</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div id="result" class="alert alert-success alert-soft alert-vertical sm:alert-horizontal" hidden>
+          <svg class="size-6 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
+          <div class="min-w-0 text-left">
+            <div class="font-medium">Dump complete · <span id="resultbytes"></span></div>
+            <div id="sha" class="mt-0.5 break-all font-mono text-xs opacity-75"></div>
+          </div>
+          <a id="download" class="btn btn-success btn-sm">
+            <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+            Download .bin
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="card card-border border-base-content/10 bg-base-100">
+      <div class="card-body gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="card-title text-base">
+            <svg class="size-5 text-primary" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6.75 7.5 3 2.25-3 2.25m4.5 0h3m-9 8.25h13.5A2.25 2.25 0 0 0 21 18V6a2.25 2.25 0 0 0-2.25-2.25H5.25A2.25 2.25 0 0 0 3 6v12a2.25 2.25 0 0 0 2.25 2.25Z"/></svg>
+            CAN console
+          </h2>
+          <span class="badge badge-soft badge-warning text-xs">read-only</span>
+        </div>
+        <p class="text-sm text-base-content/60">Send a raw UDS request and see the reply. Write, erase, routine, security and reset services are blocked by the Go backend. Disabled while a read is running.</p>
+        <div id="console" class="h-52 overflow-y-auto rounded-box border border-base-content/10 bg-base-300 p-3 font-mono text-xs leading-relaxed" aria-live="polite">
+          <div id="consoleempty" class="text-base-content/40">Try <kbd class="kbd kbd-xs">22 F1 90</kbd> for the VIN or <kbd class="kbd kbd-xs">3E 00</kbd> for tester-present. <kbd class="kbd kbd-xs">↑</kbd> recalls history.</div>
+        </div>
+        <div class="join w-full">
+          <input id="cmd" type="text" class="input join-item w-full bg-base-200 font-mono text-sm" placeholder="22 F1 90" autocomplete="off" spellcheck="false" aria-label="UDS request in hex">
+          <button id="send" class="btn btn-primary join-item">Send</button>
+        </div>
+        <p class="text-xs text-base-content/50">Hex bytes, spaces optional · request <code class="font-mono">0x700</code> → reply <code class="font-mono">0x708</code> · ISO-TP framing is added by the server.</p>
+      </div>
+    </section>
+
+    <section class="collapse collapse-arrow rounded-box border border-base-content/10 bg-base-100">
+      <input type="checkbox" checked aria-label="Toggle activity log">
+      <div class="collapse-title flex items-center gap-2 text-sm font-medium">
+        <svg class="size-4 text-base-content/60" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"/></svg>
+        Activity log
+      </div>
+      <div class="collapse-content">
+        <pre id="log" class="max-h-56 overflow-y-auto whitespace-pre-wrap font-mono text-xs leading-relaxed text-base-content/70 empty:before:text-base-content/40 empty:before:content-['No_activity_yet.']"></pre>
+      </div>
+    </section>
+  </div>
 </main>
+
+<footer class="mx-auto max-w-6xl px-4 pb-10 text-center text-xs text-base-content/40 sm:px-6">
+  Loopback only · the local Go server handles all CAN I/O · bench write and recovery are CLI features
+</footer>
+
+<div id="toasts" class="toast toast-end z-50"></div>
 
 <script src="/static/app.js"></script>
 </body>

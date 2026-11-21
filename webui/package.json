@@ -1,0 +1,13 @@
+{
+  "private": true,
+  "description": "Builds webui/static/style.css (Tailwind + daisyUI). The compiled CSS is committed, so running the UI never needs Node.",
+  "scripts": {
+    "build:css": "tailwindcss -i src/style.css -o static/style.css --minify",
+    "watch:css": "tailwindcss -i src/style.css -o static/style.css --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.1.0",
+    "daisyui": "^5.0.0",
+    "tailwindcss": "^4.1.0"
+  }
+}
