@@ -356,7 +356,7 @@ func TestIntegrationVirtualCUWUpdate(t *testing.T) {
 	waitEvent(t, job, "done")
 	sse := call(t, h, "GET", "/api/write/stream?job="+job.id+"&token="+h.token, "", "", 200).Body.String()
 	at := 0
-	for _, want := range []string{"flash_started", `"done":2097152`, "flash_committed", "verifying", `"done":4096,`, `"done":2097152`, "finalizing", `"type":"done"`} {
+	for _, want := range []string{"flash_started", `"done":2097152`, "flash_committed", "verifying", `"type":"progress"`, `"done":2097152`, "finalizing", `"type":"done"`} {
 		i := strings.Index(sse[at:], want)
 		if i < 0 {
 			t.Fatalf("missing %q after offset %d", want, at)

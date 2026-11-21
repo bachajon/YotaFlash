@@ -346,6 +346,14 @@ func (b programmingBus) memory() error {
 	return b.memoryInfo()
 }
 
+// report gives programmed the image bytes done after each committed piece:
+// whole pages before record i, plus its share of the piece just sent.
+func (b programmingBus) report(record, sent, size, records int) {
+	if b.programmed != nil {
+		b.programmed(record*firmware.PageSize+firmware.PageSize*sent/size, records*firmware.PageSize)
+	}
+}
+
 // memoryInfo asks the loader for its memory map (76) and requires the bench profile.
 func (b programmingBus) memoryInfo() error {
 	if err := b.command([]byte{0x76}, time.Second); err != nil {
@@ -411,15 +419,16 @@ func (b programmingBus) write(plan firmware.Plan, header []byte, records [][]byt
 		}
 		for i, record := range region.records {
 			for start := 0; start < len(record); start += 1024 {
-				if err := b.command(record[start:min(start+1024, len(record))], 5*time.Second); err != nil {
+				end := min(start+1024, len(record))
+				if err := b.command(record[start:end], 5*time.Second); err != nil {
 					return fmt.Errorf("%s page %d transfer: %w", region.name, i, err)
 				}
 				if err := b.commit(); err != nil {
 					return fmt.Errorf("%s page %d commit: %w", region.name, i, err)
 				}
-			}
-			if region.name == "flash" && b.programmed != nil {
-				b.programmed((i+1)*firmware.PageSize, len(records)*firmware.PageSize)
+				if region.name == "flash" {
+					b.report(i, end, len(record), len(records))
+				}
 			}
 		}
 		if err := phase(region.name + "_committed"); err != nil {

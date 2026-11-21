@@ -431,18 +431,21 @@ func (j *writeJob) phase(phase, msg string) {
 // simFlashPace so the bar fills visibly.
 func (b *backend) programmed(job *writeJob, transport string) func(done, total int) {
 	var start time.Time
+	var shown throttle
 	first, last := 0, 0
 	return func(done, total int) {
 		if start.IsZero() || done < last { // a CUW update's verify pass starts over
-			start, first = time.Now(), done
+			start, first, shown = time.Now(), done, throttle{}
 		}
 		last = done
 		rate := 0.0
 		if elapsed := time.Since(start).Seconds(); elapsed > 0 {
 			rate = float64(done-first) / 1024 / elapsed
 		}
-		job.publish(event{"type": "progress", "done": done, "total": total,
-			"pct": math.Round(float64(done)*1000/float64(total)) / 10, "rate": math.Round(rate*10) / 10}, false, nil)
+		if shown.due(done, total) {
+			job.publish(event{"type": "progress", "done": done, "total": total,
+				"pct": math.Round(float64(done)*1000/float64(total)) / 10, "rate": math.Round(rate*10) / 10}, false, nil)
+		}
 		if b.simPacing && transport == "sim://" {
 			due := time.Duration(float64(simFlashPace) * float64(done) / float64(total))
 			if ahead := due - time.Since(start); ahead > 0 {
