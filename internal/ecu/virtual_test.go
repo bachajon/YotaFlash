@@ -24,7 +24,7 @@ func TestIntegrationVirtualFullImage(t *testing.T) {
 		t.Fatal("extended session leaked")
 	}
 	id, err := Request(context.Background(), link, []byte{0x22, 0xf1, 0x90})
-	if err != nil || string(id[3:]) != "SIMULATEDECU00001" {
+	if err != nil || string(id[3:]) != "3TMCZ5AN6LM000001" {
 		t.Fatalf("VIN % X: %v", id, err)
 	}
 	denied, err := Request(context.Background(), link, []byte{0x23, 0x15, 1, 0, 0, 0, 0, 1})
@@ -51,7 +51,7 @@ func TestVirtualVehicleInfoAndCalibrationID(t *testing.T) {
 	copy(image[0x3084:], []byte{0xca, 0xe6, 0x3c, 0x10}) // CVN 103CE6CA, stored little-endian
 	v := NewVirtual(image)
 	ctx := context.Background()
-	if vin, err := VehicleInfo(ctx, v, 0x02); err != nil || string(vin[1:]) != "SIMULATEDECU00001" {
+	if vin, err := VehicleInfo(ctx, v, 0x02); err != nil || string(vin[1:]) != "3TMCZ5AN6LM000001" {
 		t.Fatalf("VIN = %q, %v", vin, err)
 	}
 	if cvn, err := VehicleInfo(ctx, v, 0x06); err != nil || fmt.Sprintf("%X", cvn[1:]) != "103CE6CA" {

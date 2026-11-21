@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/bachajon/YotaFlash/internal/ecu"
+	"github.com/bachajon/YotaFlash/internal/vehicle"
 )
 
 //go:embed static
@@ -161,6 +162,8 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			fmt.Fprint(w, strings.ReplaceAll(string(page), "{{TOKEN}}", b.token))
 		case "/static/app.js", "/static/console.js", "/static/dtc.js", "/static/style.css":
+			http.FileServer(http.FS(assets)).ServeHTTP(w, r)
+		case vehicleImage(r.URL.Path):
 			http.FileServer(http.FS(assets)).ServeHTTP(w, r)
 		case "/api/info":
 			reply(w, 200, event{"name": "YotaFlash", "version": "Go", "sizes": []string{"Auto", "1.28M", "1.5M", "2M"},
@@ -369,12 +372,16 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		defer link.Close()
 		if r.URL.Path == "/api/identify" {
-			ids, err := identify(r.Context(), link)
+			ids, car, err := identify(r.Context(), link)
 			if err != nil {
 				failure(w, 502, err)
 				return
 			}
-			reply(w, 200, event{"fields": ids})
+			out := event{"fields": ids}
+			if car.Known() {
+				out["vehicle"] = vehicleEvent(car)
+			}
+			reply(w, 200, out)
 			return
 		}
 		data, err := hex.DecodeString(strings.Join(strings.Fields(in.Hex), ""))
@@ -580,13 +587,13 @@ func stream(w http.ResponseWriter, r *http.Request, job *readJob) {
 // identify reads what PCMflash's Identification shows (VIN, CVN, flash size,
 // "Software" = calibration ID + part number) plus the hardware ID. The ECM
 // answers no other identification DIDs. Every request is read-only.
-func identify(ctx context.Context, link ecu.Link) ([]event, error) {
+func identify(ctx context.Context, link ecu.Link) ([]event, vehicle.Info, error) {
 	entered, err := ecu.Request(ctx, link, []byte{0x10, 3})
 	if err != nil {
-		return nil, err
+		return nil, vehicle.Info{}, err
 	}
 	if entered[0] != 0x50 {
-		return nil, fmt.Errorf("extended session refused: % X", entered)
+		return nil, vehicle.Info{}, fmt.Errorf("extended session refused: % X", entered)
 	}
 	read := func(did uint16) []byte {
 		data, err := ecu.Request(ctx, link, []byte{0x22, byte(did >> 8), byte(did)})
@@ -626,6 +633,11 @@ func identify(ctx context.Context, link ecu.Link) ([]event, error) {
 	case blank(vin):
 		vin = "Not programmed" // a blank spare ECM
 	}
+	calibration := part
+	if calibration == "" {
+		calibration = cal
+	}
+	car := vehicle.Decode(vin, calibration) // "Not reported" and "Not programmed" decode as no VIN
 
 	var fields []event
 	add := func(name, value, source string) {
@@ -646,7 +658,29 @@ func identify(ctx context.Context, link ecu.Link) ([]event, error) {
 	if size, err := ecu.DetectFlashSize(ctx, link); err == nil {
 		add("Flash", fmt.Sprintf("%d KB", size/1024), "ROM signature")
 	}
-	return fields, nil
+	return fields, car, nil
+}
+
+// vehicleImage matches the bundled vehicle pictures, static/vehicles/*.webp.
+func vehicleImage(path string) string {
+	name, ok := strings.CutPrefix(path, "/static/vehicles/")
+	if ok && strings.HasSuffix(name, ".webp") && !strings.Contains(name, "/") {
+		return path
+	}
+	return ""
+}
+
+// vehicleEvent is the decoded vehicle for the page, with the bundled picture's
+// URL when YotaFlash ships one for it.
+func vehicleEvent(car vehicle.Info) event {
+	out := event{"year": car.Year, "make": car.Make, "model": car.Model, "generation": car.Generation,
+		"country": car.Country, "vin": car.VIN, "valid": car.Valid, "checkDigit": car.CheckDigit}
+	if car.Image != "" {
+		if _, err := assets.Open("static/vehicles/" + car.Image + ".webp"); err == nil {
+			out["image"] = "/static/vehicles/" + car.Image + ".webp"
+		}
+	}
+	return out
 }
 
 // asciiValue keeps the printable ASCII of an identification value.

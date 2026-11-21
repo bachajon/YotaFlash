@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/bachajon/YotaFlash/internal/ecu"
+	"github.com/bachajon/YotaFlash/internal/vehicle"
 )
 
 func call(t *testing.T, h *backend, method, path, body, token string, status int) *httptest.ResponseRecorder {
@@ -71,7 +72,7 @@ func TestIntegrationVirtualBrowserWorkflow(t *testing.T) {
 	}
 	flash := virtualFlash()
 	cvn := fmt.Sprintf("%02X%02X%02X%02X", flash[0x3087], flash[0x3086], flash[0x3085], flash[0x3084])
-	if got["VIN"] != "SIMULATEDECU00001" || got["Software"] != "8966304B8200_89663-04B82" || got["Hardware"] != "SIM01" ||
+	if got["VIN"] != "3TMCZ5AN6LM000001" || got["Software"] != "8966304B8200_89663-04B82" || got["Hardware"] != "SIM01" ||
 		got["CVN"] != cvn || got["Flash"] != "2048 KB" || strings.Join(order, ",") != "VIN,Software,Hardware,CVN,Flash" {
 		t.Fatalf("identification = %+v", ids.Fields)
 	}
@@ -206,5 +207,47 @@ func TestThrottleShowsFirstLastAndSpaced(t *testing.T) {
 	shown.last = time.Now().Add(-progressEvery)
 	if !shown.due(750, 2000) {
 		t.Fatal("throttle must show a report once the interval has passed")
+	}
+}
+
+// Read IDs also decodes the vehicle from the VIN and calibration, offline.
+func TestIdentifyDecodesTheVehicle(t *testing.T) {
+	h := testBackend()
+	var out struct {
+		Vehicle struct {
+			Year                                  int
+			Make, Model, Generation, Country, VIN string
+			Valid                                 bool
+			Image                                 string
+		}
+	}
+	json.Unmarshal(call(t, h, "POST", "/api/identify", `{"transport":"sim://"}`, h.token, 200).Body.Bytes(), &out)
+	v := out.Vehicle
+	if v.Year != 2020 || v.Make != "Toyota" || v.Model != "Tacoma" || v.Country != "Mexico" || !v.Valid ||
+		v.Generation != "third generation (2016–2023)" || v.VIN != "3TMCZ5AN6LM000001" {
+		t.Fatalf("vehicle = %+v", v)
+	}
+	if _, err := assets.Open("static/vehicles/tacoma-2020-2023.webp"); (err == nil) != (v.Image != "") {
+		t.Fatalf("image %q must be offered exactly when it is bundled", v.Image)
+	}
+	call(t, h, "GET", "/static/vehicles/missing.webp", "", "", 404)
+	if rec := call(t, h, "GET", "/static/vehicles/tacoma-2016-2019.webp", "", "", 200); rec.Header().Get("Content-Type") != "image/webp" {
+		t.Fatalf("picture content type %q", rec.Header().Get("Content-Type"))
+	}
+	call(t, h, "GET", "/static/vehicles/../index.html", "", "", 404)
+}
+
+// Every picture the decoder can name is bundled, and nothing else is.
+func TestVehiclePicturesAreBundled(t *testing.T) {
+	entries, err := assets.ReadDir("static/vehicles")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var bundled []string
+	for _, e := range entries {
+		bundled = append(bundled, strings.TrimSuffix(e.Name(), ".webp"))
+	}
+	if strings.Join(bundled, ",") != strings.Join(vehicle.Images(), ",") {
+		t.Fatalf("bundled %v\nnamed   %v", bundled, vehicle.Images())
 	}
 }

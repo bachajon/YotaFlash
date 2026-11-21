@@ -94,6 +94,11 @@
           <button id="identify" class="btn btn-soft btn-sm">Read IDs</button>
         </div>
         <p id="idempty" class="text-sm leading-relaxed text-base-content/55">VIN, software and hardware IDs, CVN and flash size, as PCMflash's identification shows them. Read-only.</p>
+        <div id="vehicle" class="rounded-box border border-base-content/10 bg-base-200 p-3" hidden>
+          <img id="vehicleimg" class="mx-auto mb-2 aspect-[3/2] w-full max-w-72 object-contain" alt="" hidden>
+          <div id="vehicletitle" class="font-semibold"></div>
+          <div id="vehiclesub" class="mt-0.5 text-xs leading-relaxed text-base-content/55"></div>
+        </div>
         <table id="idtable" class="table table-sm" hidden></table>
       </div>
     </section>
@@ -178,7 +183,9 @@
               <span id="pct">0%</span>
             </span>
           </div>
-          <progress id="bar" class="progress progress-primary h-2.5 w-full" value="0" max="100"></progress>
+          <div id="bar" class="h-2.5 w-full overflow-hidden rounded-full bg-primary/20" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="barfill" class="h-full w-0 rounded-full bg-primary"></div>
+          </div>
           <dl class="mt-4 grid grid-cols-3 divide-x divide-base-content/10 text-center">
             <div class="px-2">
               <dt id="statlabel" class="text-[0.7rem] uppercase tracking-wider text-base-content/45">Read</dt>

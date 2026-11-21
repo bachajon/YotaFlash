@@ -24,7 +24,19 @@ the fallback for WiFi: `tcp://host:3333` for SLCAN or `j2534://host:6809` for
 the WiCAN raw-CAN server. Starting with `-transport` preselects that device.
 
 **Read ECU** and **Start write** first read the ECU identity into the identity
-card. Reads detect the flash size from the ECU's mirrored ROM metadata. If
+card. The card also decodes the vehicle offline, with nothing looked up
+online: the model year from VIN position 10 (position 7 picks the 30-year
+cycle), the make and country from the manufacturer code, the North American
+check digit, and the model from the calibration's model code (`89663-04…` is
+the Tacoma). Tacoma is verified; the codes for the other vehicles in the
+compatibility table (Highlander `0E`, Sienna `08`, Avalon `07`, Camry `06`,
+RX `48`, ES `33`, IS `53`, GS `30`, NX `78`, RC `24`, Corolla and Auris `02`)
+are Toyota's part-number model codes and unverified, so a model is shown only
+when its make matches the VIN's. Each model generation and facelift has a
+picture in `static/vehicles/` (768 px WebP, transparent background); a
+vehicle without one shows text only.
+
+Reads detect the flash size from the ECU's mirrored ROM metadata. If
 detection reports no unique match, read with the CLI's `-size` flag instead.
 Dumps are named like PCMflash's reads, `<calibration ID>_<part number>-<date>-<time>.bin`
 (for example `8966304B3100_89663-04B31-20261107-154003.bin`). See the
