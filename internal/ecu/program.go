@@ -22,6 +22,8 @@ type programmingBus struct {
 	link Link
 	// Fast timing is only used with the in-process simulator.
 	fast bool
+	// programmed, if set, reports image bytes programmed as each flash page commits.
+	programmed func(done, total int)
 }
 
 func (b programmingBus) pause(d time.Duration) error {
@@ -389,6 +391,9 @@ func (b programmingBus) write(plan firmware.Plan, header []byte, records [][]byt
 				if err := b.commit(); err != nil {
 					return fmt.Errorf("%s page %d commit: %w", region.name, i, err)
 				}
+			}
+			if region.name == "flash" && b.programmed != nil {
+				b.programmed((i+1)*firmware.PageSize, len(records)*firmware.PageSize)
 			}
 		}
 		if err := phase(region.name + "_committed"); err != nil {

@@ -6,24 +6,64 @@ Build with Go 1.23 or newer. The Go executable embeds the web UI.
 go run ./cmd/yotaflash -web
 ```
 
-Open the loopback URL printed by the server. Turn on **Virtual ECU** to
-exercise identification, the read-only diagnostic console, and a complete
-2 MiB dump without hardware. The virtual ECU models the read path at the CAN
-frame boundary and serves a deterministic synthetic image.
+Open the loopback URL printed by the server. The device menu (top right) starts
+on **Virtual ECU**, which exercises identification, the read-only diagnostic
+console, and a complete 2 MiB dump without hardware. The virtual ECU models the
+read path at the CAN frame boundary and serves a deterministic synthetic image.
 
-For a USB WiCAN, use its SLCAN serial interface in the **Interface** field
-(`serial:///dev/cu.wchusbserial…` or `serial://COM5`). The default serial speed
-is 2 Mbaud. TCP SLCAN uses `tcp://host:3333`.
+Opening the menu lists every USB serial port without opening any, greyed out
+until a scan. **Scan** then asks each port for an SLCAN version (`V`), enables
+the ports that answer or send SLCAN frames, and hides the rest. Adapters that
+ignore commands and only stream the bus, such as the WiCAN, need the car or
+bench ECM connected to be found. Scanning opens the ports, which resets
+boards that use DTR for auto-reset (such as Arduinos) and sends bytes to any
+program that has a port open; it skips ports a YotaFlash read or write holds.
+On Windows the menu also lists the J2534 04.04 PassThru drivers registered for the
+executable's bitness. USB serial runs SLCAN at 2 Mbaud. **Network address** is
+the fallback for WiFi: `tcp://host:3333` for SLCAN or `j2534://host:6809` for
+the WiCAN raw-CAN server. Starting with `-transport` preselects that device.
 
-Select **Auto** to detect a supported flash window using mirrored ROM metadata.
-Select a fixed size if detection reports no unique match. Auto detection has
-virtual ECU coverage. See the [reader guide](../reader/README.md) for CLI usage
-and interface setup.
+**Read ECU** and **Start write** first read the ECU identity into the identity
+card. Reads detect the flash size from the ECU's mirrored ROM metadata. If
+detection reports no unique match, read with the CLI's `-size` flag instead.
+Dumps are named like PCMflash's reads, `<calibration ID>_<part number>-<date>-<time>.bin`
+(for example `8966304B3100_89663-04B31-20261107-154003.bin`). See the
+[reader guide](../reader/README.md) for CLI usage and interface setup.
 
 The server binds to loopback, prints the URL to open, and gates API calls with
 a per-launch token. Use `-port` to choose the listening port. The web UI exposes
-read, identification, and a limited diagnostic console. Bench programming is
-available through the CLI.
+read, identification, a limited diagnostic console, and bench write with
+recovery. The console shows the live CAN messages (reassembled, without flow
+control or unrelated bus traffic) of every operation, and accepts requests
+only while no read, write or recovery runs.
+
+### Write and recovery
+
+Writes from the **Flash** card program the same targets as the CLI writer (a
+checksum-correct 2 MiB 04B82 or 04B83 BIN) through the same Go code and gates:
+
+1. Choosing a file runs the writer's offline checks (size, mirrored metadata,
+   ROM checksums, calibration) and shows the result.
+2. **Start write** reads the identity, opens a setup checklist and walks you
+   through a power cycle (key off, a 10 s wait, key on), then compares the
+   installed ECM's metadata with the target. Only if they match does the page
+   ask you to press and hold a button for 5 seconds. The server still checks the CLI's confirmation
+   phrase and refuses a confirmation that arrives before the hold could finish.
+3. The run holds the adapter until it finishes. Closing or reloading the page
+   does not stop it; reopening the page reattaches.
+
+The exact target BIN, the adapter it was sent through, and the writer's journal
+are kept in `pending/` under the user configuration directory
+(`~/Library/Application Support/YotaFlash` on macOS, `~/.config/YotaFlash` on
+Linux, `%AppData%\YotaFlash` on Windows; override with `YOTAFLASH_STATE_DIR`).
+If a write stops after erase begins, the page shows a recovery banner on every
+launch until **Recover** finishes. Recovery reuses the recorded adapter and
+image and asks for the same 5-second hold. Keep the same ECM connected and
+cold-boot it when prompted.
+
+With **Virtual ECU** selected, reads, writes and recovery run against a
+simulated bench ECM that keeps what you write, so a readback shows it. Its
+read and write are deliberately slowed (about 10 s each) so progress is visible.
 
 ### Styling
 

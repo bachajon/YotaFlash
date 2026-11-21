@@ -21,11 +21,18 @@ type Link interface {
 const requestID = 0x700
 const responseID = 0x708
 
+// address is where a request goes, where flow control goes, and where the reply comes from.
+type address struct{ tx, flow, rx uint16 }
+
+var (
+	toyota = address{requestID, requestID, responseID}
+	// OBD requests are functional; the engine ECM replies on 0x7E8 and takes
+	// flow control on its physical ID 0x7E0.
+	obd = address{0x7df, 0x7e0, 0x7e8}
+)
+
 // Request sends a short diagnostic request and reassembles its reply.
 func Request(ctx context.Context, link Link, payload []byte) ([]byte, error) {
-	if err := ctx.Err(); err != nil {
-		return nil, err
-	}
 	if len(payload) == 0 || len(payload) > 13 {
 		return nil, fmt.Errorf("expected 1–13 diagnostic bytes")
 	}
@@ -38,7 +45,27 @@ func Request(ctx context.Context, link Link, payload []byte) ([]byte, error) {
 	default:
 		return nil, fmt.Errorf("diagnostic service %02X is not allowed", payload[0])
 	}
-	if err := sendRequest(ctx, link, payload); err != nil {
+	return transact(ctx, link, toyota, payload)
+}
+
+// VehicleInfo reads OBD mode 09 vehicle information from the engine ECM
+// (02 VIN, 04 calibration ID, 06 CVN) and returns the data after "49 <pid>".
+func VehicleInfo(ctx context.Context, link Link, pid byte) ([]byte, error) {
+	reply, err := transact(ctx, link, obd, []byte{0x09, pid})
+	if err != nil {
+		return nil, err
+	}
+	if len(reply) < 2 || reply[0] != 0x49 || reply[1] != pid {
+		return nil, fmt.Errorf("mode 09 %02X refused: % X", pid, reply)
+	}
+	return reply[2:], nil
+}
+
+func transact(ctx context.Context, link Link, to address, payload []byte) ([]byte, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if err := sendRequest(ctx, link, to, payload); err != nil {
 		return nil, err
 	}
 	deadline := time.Now().Add(2 * time.Second)
@@ -57,7 +84,7 @@ func Request(ctx context.Context, link Link, payload []byte) ([]byte, error) {
 			return nil, err
 		}
 		d := frame.Data
-		if frame.ID != responseID || len(d) < 2 {
+		if frame.ID != to.rx || len(d) < 2 {
 			continue
 		}
 		switch d[0] >> 4 {
@@ -89,7 +116,7 @@ func Request(ctx context.Context, link Link, payload []byte) ([]byte, error) {
 			}
 			assembled = append([]byte(nil), d[2:]...)
 			seq = 1
-			if err := link.Send(Frame{requestID, []byte{0x30, 0, 0, 0, 0, 0, 0, 0}}); err != nil {
+			if err := link.Send(Frame{to.flow, []byte{0x30, 0, 0, 0, 0, 0, 0, 0}}); err != nil {
 				return nil, err
 			}
 		case 2:
@@ -111,16 +138,16 @@ func Request(ctx context.Context, link Link, payload []byte) ([]byte, error) {
 	}
 }
 
-func sendRequest(ctx context.Context, link Link, payload []byte) error {
+func sendRequest(ctx context.Context, link Link, to address, payload []byte) error {
 	data := make([]byte, 8)
 	if len(payload) <= 7 {
 		data[0] = byte(len(payload))
 		copy(data[1:], payload)
-		return link.Send(Frame{requestID, data})
+		return link.Send(Frame{to.tx, data})
 	}
 	data[0], data[1] = 0x10, byte(len(payload))
 	copy(data[2:], payload[:6])
-	if err := link.Send(Frame{requestID, data}); err != nil {
+	if err := link.Send(Frame{to.tx, data}); err != nil {
 		return err
 	}
 	deadline := time.Now().Add(2 * time.Second)
@@ -133,7 +160,7 @@ func sendRequest(ctx context.Context, link Link, payload []byte) error {
 			return err
 		}
 		d := frame.Data
-		if frame.ID != responseID || len(d) < 3 || d[0]>>4 != 3 {
+		if frame.ID != to.rx || len(d) < 3 || d[0]>>4 != 3 {
 			continue
 		}
 		switch d[0] & 15 {
@@ -147,7 +174,7 @@ func sendRequest(ctx context.Context, link Link, payload []byte) error {
 			next := make([]byte, 8)
 			next[0] = 0x21
 			copy(next[1:], payload[6:])
-			return link.Send(Frame{requestID, next})
+			return link.Send(Frame{to.tx, next})
 		case 1:
 			continue
 		default:
@@ -164,7 +191,7 @@ func matches(req, reply []byte) bool {
 	switch req[0] {
 	case 0x22:
 		return len(req) >= 3 && len(reply) >= 3 && reply[1] == req[1] && reply[2] == req[2]
-	case 0x10, 0x19, 0x3e:
+	case 0x09, 0x10, 0x19, 0x3e:
 		return len(req) >= 2 && len(reply) >= 2 && reply[1] == req[1]&0x7f
 	default:
 		return true
