@@ -1,0 +1,129 @@
+package ecu
+
+import (
+	"bytes"
+	"context"
+	"encoding/hex"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+
+	"github.com/bachajon/YotaFlash/internal/firmware"
+)
+
+// recordingLink keeps the loader messages the writer sends: ISO-TP payloads
+// on ID 1 and single frames on 0x720.
+type recordingLink struct {
+	*VirtualProgram
+	sent    [][]byte
+	pending []byte
+	size    int
+}
+
+func (r *recordingLink) Unwrap() Link { return r.VirtualProgram }
+
+func (r *recordingLink) Send(f Frame) error {
+	d := f.Data
+	switch {
+	case f.ID == 0x720 && d[0] >= 1 && d[0] <= 7:
+		r.sent = append(r.sent, append([]byte{0x07, 0x20}, d[1:1+d[0]]...))
+	case f.ID == 1 && d[0]>>4 == 0:
+		r.sent = append(r.sent, bytes.Clone(d[1:1+d[0]]))
+	case f.ID == 1 && d[0]>>4 == 1:
+		r.size, r.pending = int(d[0]&15)<<8|int(d[1]), bytes.Clone(d[2:])
+	case f.ID == 1 && d[0]>>4 == 2:
+		r.pending = append(r.pending, d[1:]...)
+		if len(r.pending) >= r.size {
+			r.sent = append(r.sent, r.pending[:r.size])
+		}
+	}
+	return r.VirtualProgram.Send(f)
+}
+
+// TestCUWReplayMatchesToyotaCapture compares what ProgramCUW sends with the
+// J2534 log of Toyota's tool updating the bench ECM from 04B81 to 04B82. The
+// capture and CUWs stay outside the repository; set YOTAFLASH_CUW_REPLAY to a
+// directory holding windows-j2534.log, 04B81.cuw and 04B82.cuw.
+func TestCUWReplayMatchesToyotaCapture(t *testing.T) {
+	dir := os.Getenv("YOTAFLASH_CUW_REPLAY")
+	if dir == "" {
+		t.Skip("set YOTAFLASH_CUW_REPLAY to replay the November 19 capture")
+	}
+	read := func(name string) []byte {
+		data, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return data
+	}
+	update, err := CheckCUW(read("04B82.cuw"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sourceImages, err := firmware.LoadImages(filepath.Join(dir, "04B81.cuw"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	source, err := firmware.SelectImage(sourceImages, "engine", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Toyota's messages from the login to the end of reprogramming, without status polls.
+	line := regexp.MustCompile(`PassThruWriteMsgs:.*size (\d+) \[([0-9A-F ]+)\]`)
+	var toyota [][]byte
+	for _, l := range strings.Split(string(read("windows-j2534.log")), "\n") {
+		if !strings.HasPrefix(l, "20:1") {
+			continue // the successful run started at 20:12
+		}
+		m := line.FindStringSubmatch(l)
+		if m == nil {
+			continue
+		}
+		b, _ := hex.DecodeString(strings.ReplaceAll(m[2], " ", ""))
+		id, payload := uint32(b[0])<<24|uint32(b[1])<<16|uint32(b[2])<<8|uint32(b[3]), b[4:]
+		switch {
+		case id == 1 && len(toyota) == 0 && !bytes.Equal(payload, []byte{0}):
+		case id == 1:
+			toyota = append(toyota, payload)
+		case id == 0x720 && len(toyota) > 0:
+			toyota = append(toyota, append([]byte{0x07, 0x20}, payload...))
+		}
+	}
+
+	v, err := NewVirtualProgram(source.Data, update.Image.Data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	link := &recordingLink{VirtualProgram: v}
+	if err := ProgramCUW(context.Background(), link, "virtual", filepath.Join(t.TempDir(), "j.json"), update,
+		func(firmware.Plan, string) error { return nil }, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	var ours [][]byte
+	for _, p := range link.sent {
+		if len(ours) > 0 || bytes.Equal(p, []byte{0}) {
+			ours = append(ours, p)
+		}
+	}
+	strip := func(in [][]byte) (out [][]byte) {
+		for _, p := range in {
+			if !bytes.Equal(p, []byte{0x50}) {
+				out = append(out, p)
+			}
+		}
+		return out
+	}
+	a, b := strip(ours), strip(toyota)
+	for i := range min(len(a), len(b)) {
+		if !bytes.Equal(a[i], b[i]) {
+			t.Fatalf("message %d differs: ours % X…, Toyota % X…", i, a[i][:min(16, len(a[i]))], b[i][:min(16, len(b[i]))])
+		}
+	}
+	if len(a) != len(b) {
+		t.Fatalf("ours sent %d messages, Toyota %d", len(a), len(b))
+	}
+	t.Logf("%d messages match Toyota's from login to 80 (status polls excluded)", len(a))
+}

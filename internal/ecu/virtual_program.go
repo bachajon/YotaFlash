@@ -8,7 +8,9 @@ import (
 )
 
 // VirtualProgram models the bench loader and checks the incoming write against
-// a supplied target. It is a deterministic protocol fixture.
+// a supplied target. It is a deterministic protocol fixture. It accepts both
+// the PCMflash-derived write (05, header record, flash, 55 finalizer) and
+// Toyota's CUW update (flash, 17 verify pass, 80 on 0x720).
 type VirtualProgram struct {
 	*Virtual
 	target                            []byte
@@ -22,6 +24,10 @@ type VirtualProgram struct {
 	request, reply                    []byte
 	total                             int
 	sequence                          byte
+	busy                              byte     // reported once by the next status poll
+	length                            int      // size of the CUW record being received
+	current                           []byte   // CUW record being received
+	written                           [][]byte // CUW records received in the write pass
 }
 
 func NewVirtualProgram(installed, target []byte) (*VirtualProgram, error) {
@@ -79,6 +85,11 @@ func (v *VirtualProgram) Send(f Frame) error {
 	case 0x720:
 		if bytes.Equal(d[:3], []byte{2, 0xa0, 0x27}) && v.unlocked {
 			v.armPulses++
+		}
+		if v.loader && v.stage == 13 && !v.waitingCommit && bytes.Equal(d[:2], []byte{1, 0x80}) {
+			copy(v.image, v.target) // Toyota's end of reprogramming
+			v.blank = false
+			v.stage = 14
 		}
 		return nil
 	case 0x700:
@@ -160,7 +171,12 @@ func (v *VirtualProgram) nativeFrame(d []byte) error {
 func (v *VirtualProgram) nativeRequest(p []byte) error {
 	ack := []byte{0x3c}
 	if !v.loggedIn {
-		setup := [][]byte{{0}, {0}, {0x20, 7, 1, 0, 2, 0}, {7, 0}, v.target[0x1004:0x1008]}
+		// The installed calibration's password logs in; a blank loader takes the target's.
+		password := v.image[0x1004:0x1008]
+		if v.blank {
+			password = v.target[0x1004:0x1008]
+		}
+		setup := [][]byte{{0}, {0}, {0x20, 7, 1, 0, 2, 0}, {7, 0}, password}
 		if !bytes.Equal(p, setup[v.loginStep]) {
 			return fmt.Errorf("unexpected loader login step %d", v.loginStep)
 		}
@@ -180,9 +196,14 @@ func (v *VirtualProgram) nativeRequest(p []byte) error {
 		if !bytes.Equal(p, []byte{0x50}) {
 			return fmt.Errorf("loader expected commit")
 		}
-		v.waitingCommit = false
 		v.emit(2, ack)
-		v.emit(2, []byte{0})
+		if v.busy != 0 {
+			v.emit(2, []byte{v.busy})
+			v.busy = 0
+		} else {
+			v.waitingCommit = false
+			v.emit(2, []byte{0})
+		}
 		v.emit(2, ack)
 		return nil
 	}
@@ -226,6 +247,18 @@ func (v *VirtualProgram) nativeRequest(p []byte) error {
 				}
 			}
 		}
+	case v.stage == 1 && bytes.Equal(p, v.rangeCommand(0x42)): // Toyota: no 05 or header record
+		v.stage, v.record, v.offset, v.written = 10, 0, 0, nil
+		v.blank = true
+		for i := range v.image {
+			v.image[i] = 0xff
+		}
+	case v.stage == 10 || v.stage == 12:
+		if err := v.updatePiece(p); err != nil {
+			return err
+		}
+	case v.stage == 11 && bytes.Equal(p, v.rangeCommand(0x17)):
+		v.stage, v.record, v.offset = 12, 0, 0
 	case v.stage == 6 && bytes.Equal(p, v.plan.Finalizer[:]):
 		copy(v.image, v.target)
 		v.blank = false
@@ -234,5 +267,75 @@ func (v *VirtualProgram) nativeRequest(p []byte) error {
 		return fmt.Errorf("unexpected loader command % X in stage %d", p[:min(8, len(p))], v.stage)
 	}
 	v.emit(2, ack)
+	return nil
+}
+
+// rangeCommand is Toyota's erase (42) or verify (17) over every flash record.
+func (v *VirtualProgram) rangeCommand(cmd byte) []byte {
+	last := len(v.pages) - 1
+	return []byte{cmd, 0, 0, byte(last >> 8), byte(last), 0xff}
+}
+
+// recordLength is the size of the ZV record starting at p, or 0.
+func recordLength(p []byte) int {
+	if len(p) < 7 || p[0] != 0x5a || p[1] != 0x56 {
+		return 0
+	}
+	size := int(p[3])<<8 | int(p[4])
+	switch p[2] {
+	case 0:
+		return 5 + size
+	case 1:
+		return 7 + size
+	}
+	return 0
+}
+
+// updatePiece takes one piece of a CUW record. The write pass may use any
+// valid encoding of the target (Toyota's compression differs from ours), so
+// it is checked by decoding; the verify pass must repeat it exactly.
+func (v *VirtualProgram) updatePiece(p []byte) error {
+	if v.stage == 10 {
+		if v.offset == 0 {
+			if v.length = recordLength(p); v.length == 0 {
+				return fmt.Errorf("loader rejected record %d header", v.record)
+			}
+			v.current = nil
+			if v.record == 0 {
+				v.busy = 0x40
+			}
+		}
+		if len(p) != min(1024, v.length-v.offset) {
+			return fmt.Errorf("loader rejected record %d piece at %d", v.record, v.offset)
+		}
+		v.current = append(v.current, p...)
+		v.offset += len(p)
+		if v.offset == v.length {
+			v.written = append(v.written, v.current)
+			v.record, v.offset = v.record+1, 0
+			if v.record == len(v.pages) {
+				image, err := firmware.DecodeNativeImage(bytes.Join(v.written, nil))
+				if err != nil || !bytes.Equal(image, v.target) {
+					return fmt.Errorf("loader: written records do not decode to the target")
+				}
+				v.stage = 11
+			}
+		}
+	} else {
+		record := v.written[v.record]
+		end := min(v.offset+1024, len(record))
+		if !bytes.Equal(p, record[v.offset:end]) {
+			return fmt.Errorf("loader verify mismatch in record %d at %d", v.record, v.offset)
+		}
+		v.offset = end
+		if end == len(record) {
+			v.record, v.offset = v.record+1, 0
+			if v.record == len(v.written) {
+				v.stage = 13
+				v.busy = 0x20
+			}
+		}
+	}
+	v.waitingCommit = true
 	return nil
 }

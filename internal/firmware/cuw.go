@@ -32,6 +32,9 @@ func ascii(data []byte) bool {
 	return true
 }
 
+// IsCUW reports a Toyota calibration update container.
+func IsCUW(data []byte) bool { return bytes.HasPrefix(data, []byte(cuwMagic)) }
+
 // ParseCUW checks the file size and all three levels of CRC32.
 func ParseCUW(data []byte) (CUW, error) {
 	if len(data) < cuwHeaderSize || !bytes.HasPrefix(data, []byte(cuwMagic)) || data[13] != cuwVersion {
@@ -121,6 +124,15 @@ func BuildCUW(c CUW) ([]byte, error) {
 }
 
 func DecodeCUWPayload(payload []byte) ([]byte, error) {
+	stream, err := decodeCUWHex(payload)
+	if err != nil {
+		return nil, err
+	}
+	return DecodeNativeImage(stream)
+}
+
+// decodeCUWHex turns an attachment's ASCII hex into its native record stream.
+func decodeCUWHex(payload []byte) ([]byte, error) {
 	compact := make([]byte, 0, len(payload))
 	for _, b := range payload {
 		switch b {
@@ -136,7 +148,7 @@ func DecodeCUWPayload(payload []byte) ([]byte, error) {
 	if err != nil {
 		return nil, fmt.Errorf("invalid CUW ASCII-hex payload: %w", err)
 	}
-	return DecodeNativeImage(compact[:n])
+	return compact[:n], nil
 }
 
 func EncodeCUWPayload(image []byte) ([]byte, error) {

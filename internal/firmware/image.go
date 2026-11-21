@@ -19,6 +19,9 @@ type Image struct {
 	Name, Format, Calibration, Module string
 	Data                              []byte
 	Target                            *CUWTarget
+	// Records are a CUW attachment's own native ZV records, in the order and
+	// encoding Toyota's tool streams them to the loader.
+	Records [][]byte
 }
 
 var calibrationPattern = regexp.MustCompile(`^8966[35]-[0-9A-Z]{5}-[0-9A-Z]?$`)
@@ -146,7 +149,15 @@ func (c CUW) Images() ([]Image, error) {
 	}
 	images := make([]Image, 0, len(c.Attachments))
 	for i, a := range c.Attachments {
-		data, err := DecodeCUWPayload(a.Payload)
+		stream, err := decodeCUWHex(a.Payload)
+		var data []byte
+		var records [][]byte
+		if err == nil {
+			data, err = DecodeNativeImage(stream)
+		}
+		if err == nil {
+			records, err = NativeRecordList(stream)
+		}
 		if err != nil {
 			return nil, fmt.Errorf("attachment %d (%s): %w", i+1, a.Name, err)
 		}
@@ -154,6 +165,7 @@ func (c CUW) Images() ([]Image, error) {
 		if err != nil {
 			return nil, err
 		}
+		image.Records = records
 		cid := image.CID()
 		image.Target = targets[cid]
 		if image.Target == nil {

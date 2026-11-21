@@ -5,6 +5,33 @@ import (
 	"fmt"
 )
 
+// NativeRecordList splits a native ZV stream into its records, unchanged.
+func NativeRecordList(data []byte) ([][]byte, error) {
+	var records [][]byte
+	for len(data) > 0 {
+		if len(data) < 5 || data[0] != 0x5a || data[1] != 0x56 {
+			return nil, fmt.Errorf("record %d: invalid ZV header", len(records))
+		}
+		size, header := int(binary.BigEndian.Uint16(data[3:5])), 5
+		switch data[2] {
+		case 0:
+		case 1:
+			header = 7
+		default:
+			return nil, fmt.Errorf("record %d: unsupported ZV record kind %d", len(records), data[2])
+		}
+		if len(data) < header || size > len(data)-header {
+			return nil, fmt.Errorf("record %d: truncated ZV record", len(records))
+		}
+		records = append(records, data[:header+size:header+size])
+		data = data[header+size:]
+	}
+	if len(records) == 0 {
+		return nil, fmt.Errorf("empty ZV stream")
+	}
+	return records, nil
+}
+
 func DecodeNativeImage(data []byte) ([]byte, error) {
 	var pages [][]byte
 	for len(data) > 0 {

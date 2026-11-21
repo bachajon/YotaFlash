@@ -33,7 +33,7 @@ func loadRecovery(path string, expected recoveryRecord) (recoveryRecord, error) 
 		return recoveryRecord{}, fmt.Errorf("journal, adapter and target image do not match")
 	}
 	switch record.Phase {
-	case "header_started", "header_committed", "flash_started", "flash_committed", "finalizing":
+	case "header_started", "header_committed", "flash_started", "flash_committed", "verifying", "finalizing":
 	default:
 		return recoveryRecord{}, fmt.Errorf("unknown recovery phase %q", record.Phase)
 	}
@@ -112,17 +112,22 @@ func CheckProgrammable(image []byte) (firmware.Plan, error) {
 // progress receives each journal phase; programmed, if non-nil, receives the
 // image bytes programmed so far after each flash page commits.
 func ProgramEngine(ctx context.Context, link Link, adapter, journal string, image []byte, recover bool, confirm func(firmware.Plan) error, progress func(string), programmed func(done, total int)) error {
-	b := programmingBus{ctx: ctx, link: link, programmed: programmed}
-	inner := link // a wrapper (such as a traffic tap) can expose the link it wraps
+	b := programmingBus{ctx: ctx, link: link, programmed: programmed, fast: simulated(link)}
+	return b.program(adapter, journal, image, recover, confirm, progress)
+}
+
+// simulated reports the in-process programming simulator, looking through
+// wrappers (such as a traffic tap) that expose the link they wrap.
+func simulated(link Link) bool {
 	for {
-		wrapper, ok := inner.(interface{ Unwrap() Link })
+		wrapper, ok := link.(interface{ Unwrap() Link })
 		if !ok {
 			break
 		}
-		inner = wrapper.Unwrap()
+		link = wrapper.Unwrap()
 	}
-	_, b.fast = inner.(*VirtualProgram)
-	return b.program(adapter, journal, image, recover, confirm, progress)
+	_, ok := link.(*VirtualProgram)
+	return ok
 }
 
 func (b programmingBus) program(adapter, journal string, image []byte, recover bool, confirm func(firmware.Plan) error, progress func(string)) error {

@@ -114,14 +114,14 @@
               <button id="cancel" class="btn btn-outline btn-error btn-sm" hidden>Cancel</button>
             </div>
           </div>
-          <p class="mt-1 text-sm text-base-content/60">Key ON, engine OFF, battery maintainer connected. Reads are non-destructive and detect the flash size automatically. Writes program a checksum-correct BIN onto an ECM whose installed calibration matches, after a checklist, a power cycle and a 5-second hold; an interrupted write can be recovered.</p>
+          <p class="mt-1 text-sm text-base-content/60">Key ON, engine OFF, battery maintainer connected. Reads are non-destructive and detect the flash size automatically. Writes program a checksum-correct BIN onto an ECM whose installed calibration matches, or apply a Toyota CUW update to a calibration it lists, after a checklist, a power cycle and a 5-second hold; an interrupted write can be recovered.</p>
         </div>
 
         <div class="space-y-2">
           <fieldset class="fieldset min-w-0 py-0">
-            <legend class="fieldset-legend">Write image</legend>
+            <legend class="fieldset-legend">Write image (BIN or CUW)</legend>
             <label class="flex min-w-0 cursor-pointer items-center gap-3 rounded-field border border-base-content/20 bg-base-200 p-1.5 pr-3 transition-colors hover:border-base-content/40 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary has-disabled:cursor-not-allowed has-disabled:opacity-60">
-              <input id="wfile" type="file" accept=".bin,application/octet-stream" class="sr-only">
+              <input id="wfile" type="file" accept=".bin,.cuw,application/octet-stream" class="sr-only">
               <span class="btn btn-soft btn-sm pointer-events-none shrink-0">Choose file</span>
               <span id="wfilename" class="min-w-0 truncate text-sm text-base-content/50">No file selected</span>
             </label>
@@ -261,6 +261,7 @@
     <p id="wcbody" class="mt-2 text-sm text-base-content/70">The installed ECM matched the target. Programming erases flash; if it is interrupted, the ECM must be recovered.</p>
     <dl class="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
       <dt class="text-base-content/50">Adapter</dt><dd id="wcadapter" class="break-all font-mono"></dd>
+      <dt id="wcfromlabel" class="text-base-content/50" hidden>Update</dt><dd id="wcfrom" class="font-mono" hidden></dd>
       <dt class="text-base-content/50">Calibration</dt><dd id="wccal" class="font-mono"></dd>
       <dt class="text-base-content/50">SHA-256</dt><dd id="wcsha" class="break-all font-mono text-xs leading-relaxed"></dd>
     </dl>
