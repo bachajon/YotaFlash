@@ -134,7 +134,7 @@ acknowledgements and erase order, recovery journal validation, and independent
 checksum and write-record vectors. The integration suite covers the virtual
 ECU, TCP SLCAN, WiCAN TCP, and the web API. It checks full image reads and
 writes, then simulates interruption and verifies a byte-for-byte recovery. It also compares
-all 11 bundled CUWs against the Tacoma Python reference outputs.
+all 11 bundled CUWs against the Tacoma reference outputs.
 
 [GitHub Actions](https://github.com/bachajon/YotaFlash/actions/workflows/go.yml)
 runs both suites on Linux, macOS, and Windows on pushes and pull requests. Linux
