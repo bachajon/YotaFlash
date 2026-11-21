@@ -172,6 +172,13 @@ func matches(req, reply []byte) bool {
 }
 
 func Dump(ctx context.Context, link Link, start, end int, progress func(int, int, float64)) ([]byte, error) {
+	return DumpBlocks(ctx, link, start, end, 250, progress)
+}
+
+func DumpBlocks(ctx context.Context, link Link, start, end, block int, progress func(int, int, float64)) ([]byte, error) {
+	if block < 1 || block > 250 {
+		return nil, fmt.Errorf("read block size must be 1–250 bytes")
+	}
 	if start < 0 || end <= start || end > 0x200000 {
 		return nil, fmt.Errorf("invalid flash range")
 	}
@@ -186,7 +193,7 @@ func Dump(ctx context.Context, link Link, start, end int, progress func(int, int
 	image := make([]byte, end-start)
 	began := time.Now()
 	for off := start; off < end; {
-		size := min(250, end-off)
+		size := min(block, end-off)
 		req := []byte{0x23, 0x15, 1, byte(off >> 24), byte(off >> 16), byte(off >> 8), byte(off), byte(size)}
 		var last error
 		for attempt := 0; attempt < 6; attempt++ {

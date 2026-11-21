@@ -38,7 +38,7 @@ func testBackend() *backend {
 
 func startVirtualRead(t *testing.T, h *backend) string {
 	t.Helper()
-	rec := call(t, h, "POST", "/api/read", `{"transport":"sim://","size":"2M"}`, h.token, 202)
+	rec := call(t, h, "POST", "/api/read", `{"transport":"sim://","size":"Auto"}`, h.token, 202)
 	var job struct{ Job string }
 	if err := json.Unmarshal(rec.Body.Bytes(), &job); err != nil || job.Job == "" {
 		t.Fatalf("read job: %v, %s", err, rec.Body.Bytes())
@@ -62,8 +62,8 @@ func TestIntegrationVirtualBrowserWorkflow(t *testing.T) {
 	call(t, h, "POST", "/api/send", `{"transport":"sim://","hex":"10 02"}`, h.token, 400)
 	query := startVirtualRead(t, h)
 	sse := call(t, h, "GET", "/api/read/stream"+query, "", "", 200).Body.String()
-	image := ecu.VirtualImage(0x200000)
-	if !strings.Contains(sse, `"type":"progress"`) || !strings.Contains(sse, `"type":"done"`) ||
+	image := ecu.VirtualFlashImage(0x200000)
+	if !strings.Contains(sse, "Detected flash size: 2097152 bytes") || !strings.Contains(sse, `"type":"progress"`) || !strings.Contains(sse, `"type":"done"`) ||
 		!strings.Contains(sse, fmt.Sprintf("%x", sha256.Sum256(image))) {
 		t.Fatal("missing progress or verified completion")
 	}
@@ -82,7 +82,7 @@ func TestIntegrationBusyAndCancelledRead(t *testing.T) {
 	h.open = func(string) (ecu.Link, error) {
 		close(ready)
 		<-release
-		return ecu.NewVirtual(ecu.VirtualImage(0x200000)), nil
+		return ecu.NewVirtual(ecu.VirtualFlashImage(0x200000)), nil
 	}
 	query := startVirtualRead(t, h)
 	select {
@@ -91,7 +91,7 @@ func TestIntegrationBusyAndCancelledRead(t *testing.T) {
 		t.Fatal("read did not start")
 	}
 	call(t, h, "POST", "/api/identify", `{"transport":"sim://"}`, h.token, 409)
-	call(t, h, "POST", "/api/read", `{"transport":"sim://","size":"2M"}`, h.token, 409)
+	call(t, h, "POST", "/api/read", `{"transport":"sim://","size":"Auto"}`, h.token, 409)
 	call(t, h, "GET", "/api/read/download"+query, "", "", 409)
 	call(t, h, "POST", "/api/read/cancel"+query, "", h.token, 200)
 	releaseOpen()

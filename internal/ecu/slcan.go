@@ -26,13 +26,23 @@ type slcan struct {
 }
 
 func Open(address string) (Link, error) {
+	if name, ok := strings.CutPrefix(address, "j2534dll://"); ok {
+		decoded, err := url.PathUnescape(name)
+		if err != nil {
+			return nil, err
+		}
+		return openJ2534DLL(decoded)
+	}
+	if strings.HasPrefix(address, "/dev/") || strings.HasPrefix(strings.ToUpper(address), "COM") {
+		address = "serial://" + address
+	}
 	u, err := url.Parse(address)
 	if err != nil {
 		return nil, err
 	}
 	switch u.Scheme {
 	case "sim":
-		return NewVirtual(VirtualImage(0x200000)), nil
+		return NewVirtual(VirtualFlashImage(0x200000)), nil
 	case "serial":
 		port := u.Path
 		if port == "" {
@@ -49,7 +59,7 @@ func Open(address string) (Link, error) {
 		if err != nil {
 			return nil, err
 		}
-		device, err := serial.Open(port, &serial.Mode{BaudRate: baud})
+		device, err := serial.Open(port, &serial.Mode{BaudRate: baud, InitialStatusBits: &serial.ModemOutputBits{}})
 		if err != nil {
 			lease.Close()
 			return nil, err
@@ -60,6 +70,12 @@ func Open(address string) (Link, error) {
 			return nil, err
 		}
 		return &slcan{ReadWriteCloser: device, timeout: device.SetReadTimeout, lease: lease}, nil
+	case "j2534":
+		port := u.Port()
+		if port == "" {
+			port = "6809"
+		}
+		return openJ2534TCP(net.JoinHostPort(strings.ToLower(u.Hostname()), port))
 	case "tcp", "slcan":
 		port := u.Port()
 		if port == "" {
@@ -77,7 +93,7 @@ func Open(address string) (Link, error) {
 		}
 		return &slcan{lease: lease, ReadWriteCloser: socket, timeout: func(d time.Duration) error { return socket.SetReadDeadline(time.Now().Add(d)) }}, nil
 	default:
-		return nil, fmt.Errorf("Go backend supports USB and TCP SLCAN, got %q", u.Scheme)
+		return nil, fmt.Errorf("unsupported CAN transport scheme %q", u.Scheme)
 	}
 }
 

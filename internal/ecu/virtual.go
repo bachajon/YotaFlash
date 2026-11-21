@@ -139,3 +139,11 @@ func (v *Virtual) Receive(time.Time) (Frame, error) {
 }
 
 func (*Virtual) Close() error { return nil }
+
+// VirtualFlashImage includes mirrored metadata for exercising Auto size over a real Link.
+func VirtualFlashImage(size int) []byte {
+	image := VirtualImage(size)
+	copy(image[0x100c:], "89663-SIM00-")
+	copy(image[len(image)-signatureSize:], image[0x1000:0x1000+signatureSize])
+	return image
+}

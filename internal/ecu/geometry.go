@@ -1,0 +1,62 @@
+package ecu
+
+import (
+	"bytes"
+	"context"
+	"fmt"
+)
+
+const signatureSize = 36
+
+// DetectFlashSize compares the ROM header with mirrored metadata at the
+// supported Denso Gen-2 flash endpoints in an extended read session.
+func DetectFlashSize(ctx context.Context, link Link) (int, error) {
+	reply, err := Request(ctx, link, []byte{0x10, 3})
+	if err != nil {
+		return 0, fmt.Errorf("enter extended session: %w", err)
+	}
+	if !matches([]byte{0x10, 3}, reply) {
+		return 0, fmt.Errorf("extended session refused: % X", reply)
+	}
+	defer Request(context.Background(), link, []byte{0x10, 1})
+
+	read := func(offset int) ([]byte, error) {
+		request := []byte{0x23, 0x15, 1, 0, byte(offset >> 16), byte(offset >> 8), byte(offset), signatureSize}
+		reply, err := Request(ctx, link, request)
+		if err != nil {
+			return nil, err
+		}
+		if bytes.Equal(reply, []byte{0x7f, 0x23, 0x31}) {
+			return nil, nil
+		}
+		if len(reply) != 1+signatureSize || reply[0] != 0x63 {
+			return nil, fmt.Errorf("unexpected signature response at %#x: % X", offset, reply)
+		}
+		return reply[1:], nil
+	}
+	reference, err := read(0x1000)
+	if err != nil {
+		return 0, err
+	}
+	if len(reference) != signatureSize || !bytes.HasPrefix(reference[12:], []byte("89663-")) && !bytes.HasPrefix(reference[12:], []byte("89665-")) {
+		return 0, fmt.Errorf("no recognizable flash signature; select an explicit flash size")
+	}
+	found := 0
+	for _, size := range []int{0x140000, 0x180000, 0x200000} {
+		signature, err := read(size - signatureSize)
+		if err != nil {
+			return 0, fmt.Errorf("probe flash end %#x: %w", size, err)
+		}
+		if !bytes.Equal(signature, reference) {
+			continue
+		}
+		if found != 0 {
+			return 0, fmt.Errorf("multiple matching flash signatures; select an explicit flash size")
+		}
+		found = size
+	}
+	if found == 0 {
+		return 0, fmt.Errorf("no matching flash signature; select an explicit flash size")
+	}
+	return found, nil
+}

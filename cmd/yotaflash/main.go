@@ -2,9 +2,10 @@ package main
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"crypto/sha256"
-	"encoding/json"
+	"encoding/hex"
 	"flag"
 	"fmt"
 	"net"
@@ -20,7 +21,15 @@ import (
 	"github.com/bachajon/YotaFlash/webui"
 )
 
-func read(address, output string, end int) error {
+func read(address, output string, start, end, block int, expected string) error {
+	var digest []byte
+	if expected != "" {
+		var err error
+		digest, err = hex.DecodeString(expected)
+		if err != nil || len(digest) != sha256.Size {
+			return fmt.Errorf("expected SHA-256 must be 64 hex characters")
+		}
+	}
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer cancel()
 	link, err := ecu.Open(address)
@@ -28,12 +37,25 @@ func read(address, output string, end int) error {
 		return err
 	}
 	defer link.Close()
-	data, err := ecu.Dump(ctx, link, 0, end, func(done, total int, rate float64) {
+	if end == 0 {
+		end, err = ecu.DetectFlashSize(ctx, link)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(os.Stderr, "Detected flash size: %#x bytes\n", end)
+	}
+	data, err := ecu.DumpBlocks(ctx, link, start, end, block, func(done, total int, rate float64) {
 		fmt.Fprintf(os.Stderr, "\r%d / %d bytes · %.1f KiB/s", done, total, rate)
 	})
 	fmt.Fprintln(os.Stderr)
 	if err != nil {
 		return err
+	}
+	if digest != nil {
+		actual := sha256.Sum256(data)
+		if !bytes.Equal(actual[:], digest) {
+			return fmt.Errorf("readback SHA-256 mismatch: got %x, want %x", actual, digest)
+		}
 	}
 	return saveImage(output, data)
 }
@@ -68,44 +90,6 @@ func serve(port int, transport string) error {
 	fmt.Printf("YotaFlash at http://%s/\n", host)
 	server := &http.Server{Handler: webui.NewHandler(host, transport), ReadHeaderTimeout: 5 * time.Second}
 	return server.Serve(listener)
-}
-
-func prepare(input, output, record string, correct bool) error {
-	image, err := os.ReadFile(input)
-	if err != nil {
-		return err
-	}
-	if correct {
-		profile, err := firmware.Lookup(image)
-		if err != nil {
-			return err
-		}
-		image, err = firmware.Fix(image, profile)
-		if err != nil {
-			return err
-		}
-		return saveImage(output, image)
-	}
-	if record != "" {
-		data, err := os.ReadFile(record)
-		if err != nil {
-			return err
-		}
-		var plan firmware.Plan
-		if err := json.Unmarshal(data, &plan); err != nil {
-			return err
-		}
-		if err := plan.ValidateRecoveryImage(image); err != nil {
-			return err
-		}
-		fmt.Println("Recovery image matches verification plan")
-		return nil
-	}
-	plan, err := firmware.PlanWrite(image)
-	if err != nil {
-		return err
-	}
-	return json.NewEncoder(os.Stdout).Encode(plan)
 }
 
 func program(address, input, journal string, recover bool) error {
@@ -147,20 +131,53 @@ func program(address, input, journal string, recover bool) error {
 }
 
 func main() {
-	address := flag.String("transport", "", "SLCAN serial:// or tcp:// URL")
+	if len(os.Args) > 1 && os.Args[1] == "cuw" {
+		if err := runCUW(os.Args[2:]); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
+	address := flag.String("transport", "", "CAN transport (serial://, tcp://, j2534:// or j2534dll://)")
 	output := flag.String("out", "ecu_dump.bin", "new output file")
-	end := flag.Int("end", 0x200000, "exclusive flash end offset")
+	start := flag.Int("start", 0, "first flash offset")
+	end := flag.Int("end", 0, "exclusive flash end offset, overrides -size")
+	size := flag.String("size", "2M", "flash size: auto, 1.28M, 1.5M or 2M")
+	block := flag.Int("block", 250, "maximum bytes per read request (1–250)")
+	expected := flag.String("expect-sha256", "", "verify the dump before saving it")
+	selftest := flag.Bool("self-test", false, "verify a virtual flash read without hardware")
 	web := flag.Bool("web", false, "serve the browser UI on loopback")
 	port := flag.Int("port", 8765, "web UI port")
-	input := flag.String("image", "", "plaintext BIN for offline inspection")
+	input := flag.String("image", "", "BIN, native ZV or CUW for offline preparation")
 	correct := flag.Bool("fix-checksum", false, "write a checksum-corrected copy of -image to -out")
 	record := flag.String("check-plan", "", "validate -image against a previously recorded offline plan")
 	write := flag.Bool("write", false, "program -image on an isolated bench ECM")
 	recover := flag.Bool("recover", false, "restart a journaled write on the same isolated bench ECM")
 	journal := flag.String("journal", "", "path to the interrupted-write journal")
+	options := imageOptions{}
+	flag.StringVar(&options.module, "module", "", "select engine or gearbox attachment")
+	flag.StringVar(&options.calibration, "calibration", "", "select exact calibration ID")
+	flag.StringVar(&options.stock, "stock-reference", "", "trusted plaintext BIN to compare against")
+	flag.StringVar(&options.reference, "checksum-reference", "", "trusted original BIN or CUW to derive a destination checksum profile")
+	flag.BoolVar(&options.adlerOnly, "adler-only", false, "with -fix-checksum, preserve the 16-bit field and repair only Adler-32")
+	flag.BoolVar(&options.inspect, "inspect", false, "report image and checksum metadata")
 	flag.Parse()
+	if *selftest {
+		if *write || *recover || *web || *input != "" || *address != "" {
+			fmt.Fprintln(os.Stderr, "-self-test runs by itself without hardware")
+			os.Exit(2)
+		}
+		image := ecu.VirtualImage(5003)
+		actual, err := ecu.Dump(context.Background(), ecu.NewVirtual(image), 0, len(image), nil)
+		if err != nil || !bytes.Equal(image, actual) {
+			fmt.Fprintf(os.Stderr, "virtual read self-test failed: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Printf("Virtual ECU self-test passed (%d bytes)\n", len(actual))
+		return
+	}
 	if *write || *recover {
-		if *write == *recover || *input == "" || *address == "" || *journal == "" || *web || *correct || *record != "" {
+		if *write == *recover || *input == "" || *address == "" || *journal == "" || *web || *correct || *record != "" || options != (imageOptions{}) {
 			fmt.Fprintln(os.Stderr, "use one of -write or -recover with -transport, -image and -journal")
 			os.Exit(2)
 		}
@@ -170,20 +187,30 @@ func main() {
 		}
 		return
 	}
-	if (*input != "" && (*web || *address != "")) || (*input == "" && (*correct || *record != "")) || (*correct && *record != "") {
+	if (*input != "" && (*web || *address != "")) || (*input == "" && (*correct || *record != "" || options != (imageOptions{}))) || (*correct && *record != "") || (options.adlerOnly && !*correct) || (options.inspect && (*correct || *record != "")) {
 		fmt.Fprintln(os.Stderr, "choose one mode: ECU read, -web, or offline -image inspection, correction, or plan comparison")
 		os.Exit(2)
 	}
 	var err error
 	if *input != "" {
-		err = prepare(*input, *output, *record, *correct)
+		err = prepare(*input, *output, *record, *correct, options)
 	} else if *web {
 		if *address == "" {
 			*address = "tcp://192.168.0.10:3333"
 		}
 		err = serve(*port, *address)
 	} else {
-		err = read(*address, *output, *end)
+		if *address == "" {
+			*address = "tcp://192.168.0.10:3333"
+		}
+		if *end == 0 {
+			*end = map[string]int{"1.28M": 0x140000, "1.5M": 0x180000, "2M": 0x200000}[*size]
+		}
+		if *end == 0 && *size != "auto" {
+			err = fmt.Errorf("unsupported flash size %q", *size)
+		} else {
+			err = read(*address, *output, *start, *end, *block, *expected)
+		}
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)

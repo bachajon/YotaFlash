@@ -19,7 +19,14 @@ func PlanWrite(image []byte) (Plan, error) {
 	if err != nil {
 		return Plan{}, err
 	}
-	stored, _ := Stored(image)
+	return PlanWithProfile(image, profile)
+}
+
+func PlanWithProfile(image []byte, profile Profile) (Plan, error) {
+	stored, err := Stored(image)
+	if err != nil {
+		return Plan{}, err
+	}
 	expected, err := Calculate(image, profile)
 	if err != nil {
 		return Plan{}, err
