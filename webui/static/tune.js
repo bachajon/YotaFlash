@@ -1,15 +1,19 @@
-// Tune page: edit a BIN's calibration maps in the browser. The Go backend
-// lists the maps (/api/tune/open) and corrects the ROM checksums of the edited
-// image (/api/tune/finalize); everything between happens here, on a copy of
-// the file. Shares app.js's globals ($, api, toast, log, fmtBytes,
-// setWriteImage) and tuneplot.js's tunePlot.
+// Tune page: edit a BIN's calibration in the browser. The Go backend lists the
+// maps (/api/tune/open) and corrects the ROM checksums of the edited image
+// (/api/tune/finalize); everything between happens here, on a copy of the
+// file. tunehex.js adds the hex view and tunedefs.js the definitions: mapping
+// new areas and XDF files. Shares app.js's globals ($, api, toast, log,
+// fmtBytes, setWriteImage) and tuneplot.js's tunePlot.
 
 const tune = {
   name: '',
   buf: null,  // the image being edited
   dv: null,   // DataView of buf
-  odv: null,  // DataView of the image as opened
-  info: null, // the server's summary
+  orig: null, // the image as opened
+  odv: null,  // DataView of orig
+  info: null, // the server's summary; info.maps is the working definition
+  base: [],   // the maps as the server found them: the model base
+  defs: { file: '', edited: false }, // a loaded XDF's name; edited since the last XDF download
   map: null,
   plane: 0,
   sel: null,  // selected rectangle {r0, c0, r1, c1}, anchor first
@@ -19,17 +23,105 @@ const tune = {
   changed: new Map(), // map id -> edited cell count
   dirty: false,       // edited since the last save, send or open
   plotMode: '3d',
+  view: 'maps',       // or 'hex'
+  owner: null,        // per byte: 1 + the index in info.maps of the item it belongs to
+  role: null,         // per byte: TUNE_HEAD, TUNE_AXIS or TUNE_DATA
+  nextId: 1,          // for the ids of mapped items and loaded files
+  removed: new Set(), // ids of base items the user took out of the definition
 };
 
-const tuneCell = (m, plane, r, c) => m.data.offset + plane * m.data.planeStride + r * m.data.rowStride + 2 * c;
-const tuneRaw = (dv, off) => dv.getInt16(off, true);
-const tuneAxis = (a, i) => tuneRaw(tune.dv, a.offset + i * a.stride) * a.scale;
-// Scaled values show one decimal at most; raw ones are whole numbers.
-const tuneFmt = (v, scale) => (scale === 1 ? String(Math.round(v)) : String(Math.round(v * 10) / 10));
+const TUNE_HEAD = 1;
+const TUNE_AXIS = 2;
+const TUNE_DATA = 3;
+
+// A format (an axis or a map's data) says how a stored number reads:
+// bits, signed, big-endian, then raw * scale + add.
+function tuneRead(dv, f, off) {
+  if (off < 0 || off + f.bits / 8 > dv.byteLength) return 0;
+  if (f.bits === 8) return f.signed ? dv.getInt8(off) : dv.getUint8(off);
+  if (f.bits === 32) return f.signed ? dv.getInt32(off, !f.big) : dv.getUint32(off, !f.big);
+  return f.signed ? dv.getInt16(off, !f.big) : dv.getUint16(off, !f.big);
+}
+
+function tuneWrite(dv, f, off, raw) {
+  if (f.bits === 8) dv.setUint8(off, raw);
+  else if (f.bits === 32) dv.setUint32(off, raw, !f.big);
+  else dv.setUint16(off, raw, !f.big);
+}
+
+const tuneLimits = (f) => (f.signed ? [-(2 ** (f.bits - 1)), 2 ** (f.bits - 1) - 1] : [0, 2 ** f.bits - 1]);
+const tuneCell = (m, plane, r, c) => m.data.offset + plane * m.data.planeStride + r * m.data.rowStride + c * m.data.colStride;
+const tunePlanes = (m) => (m.z ? m.z.count : 1);
+
+// tuneShown is a cell in display units; a flag reads 1 (on) or 0.
+function tuneShown(m, dv, off) {
+  const raw = tuneRead(dv, m.data, off);
+  return m.kind === 'flag' ? +((raw & m.mask) !== 0) : raw * m.data.scale + (m.data.add || 0);
+}
+
+// tuneStored is the raw number that shows as v in a cell now holding old.
+function tuneStored(m, v, old) {
+  if (m.kind === 'flag') return (v ? old | m.mask : old & ~m.mask) >>> 0;
+  const [lo, hi] = tuneLimits(m.data);
+  return Math.max(lo, Math.min(hi, Math.round((v - (m.data.add || 0)) / m.data.scale)));
+}
+
+// tuneDiffers reports a cell that no longer holds what the opened file did.
+function tuneDiffers(m, off) {
+  const now = tuneRead(tune.dv, m.data, off);
+  const was = tuneRead(tune.odv, m.data, off);
+  return m.kind === 'flag' ? ((now ^ was) & m.mask) !== 0 : now !== was;
+}
+
+const tuneAxis = (a, i) => (a.labels ? a.labels[i] : tuneRead(tune.dv, a, a.offset + i * a.stride) * a.scale + (a.add || 0));
+const tuneFmt = (v, part) => String(Number(v.toFixed(part.digits || 0)));
+const tuneText = (m, v) => (m.kind === 'flag' ? (v ? 'On' : 'Off') : tuneFmt(v, m.data));
 const tuneUnit = (part) => (part.unit ? ` ${part.unit}` : '');
 const tuneLabel = (part, fallback) => (part.name || fallback) + (part.unit ? ` (${part.unit})` : '');
 const tuneHex = (n) => '0x' + n.toString(16).toUpperCase().padStart(6, '0');
-const tuneDims = (m) => [m.x.count, m.y.count, m.z ? m.z.count : null].filter(Boolean).join(' × ');
+const tuneType = (f) => `${f.signed ? 'i' : 'u'}${f.bits}${f.big && f.bits > 8 ? ' BE' : ''}`;
+function tuneDims(m) {
+  if (m.kind === 'value') return 'single value';
+  if (m.kind === 'flag') return `bits 0x${m.mask.toString(16).toUpperCase()}`;
+  return [m.x.count, m.y.count, m.z ? m.z.count : null].filter(Boolean).join(' × ');
+}
+
+// tuneRegions lists the byte runs an item occupies, as [start, length, role].
+function tuneRegions(m) {
+  const out = [];
+  if (m.end && m.x.offset > m.address) out.push([m.address, m.x.offset - m.address, TUNE_HEAD]);
+  const run = (offset, stride, count, size, role) => {
+    if (stride === size) out.push([offset, count * size, role]);
+    else for (let i = 0; i < count; i++) out.push([offset + i * stride, size, role]);
+  };
+  for (const a of [m.x, m.y, m.z]) {
+    if (a && !a.labels) run(a.offset, a.stride, a.count, a.bits / 8, TUNE_AXIS);
+  }
+  for (let k = 0; k < tunePlanes(m); k++) {
+    for (let r = 0; r < m.y.count; r++) run(tuneCell(m, k, r, 0), m.data.colStride, m.x.count, m.data.bits / 8, TUNE_DATA);
+  }
+  return out;
+}
+
+// tuneFits reports whether every byte of an item lies inside the image.
+const tuneFits = (m) => tuneRegions(m).every(([start, length]) => start >= 0 && start + length <= tune.buf.length);
+
+// tuneIndex records which item each byte belongs to, for the hex view. Items
+// found by structure go first, so one the user mapped over them wins.
+function tuneIndex() {
+  const maps = tune.info.maps;
+  tune.owner = maps.length < 0xffff ? new Uint16Array(tune.buf.length) : new Uint32Array(tune.buf.length);
+  tune.role = new Uint8Array(tune.buf.length);
+  for (const pass of [true, false]) {
+    maps.forEach((m, i) => {
+      if ((m.origin === 'scan') !== pass) return;
+      for (const [start, length, role] of tuneRegions(m)) {
+        tune.owner.fill(i + 1, start, start + length);
+        tune.role.fill(role, start, start + length);
+      }
+    });
+  }
+}
 
 // ---- opening an image ----------------------------------------------------------
 
@@ -48,34 +140,54 @@ async function tuneOpen(name, data) {
   tune.name = name;
   tune.buf = new Uint8Array(data.slice(0));
   tune.dv = new DataView(tune.buf.buffer);
-  tune.odv = new DataView(data.slice(0));
+  tune.orig = new Uint8Array(data.slice(0));
+  tune.odv = new DataView(tune.orig.buffer);
   tune.info = info;
+  tune.base = structuredClone(info.maps);
+  tune.defs = { file: '', edited: false };
+  tune.removed = new Set();
   tune.undo = [];
   tune.redo = [];
-  tune.changed = new Map();
   tune.dirty = false;
   tune.map = null;
   $('tuneempty').hidden = true;
   $('tunework').hidden = false;
   $('tunename').textContent = name;
-  const checks = { ok: 'checksums valid', stale: 'checksums need correcting (Save does it)', unknown: 'no checksum profile: cannot be saved for writing' }[info.checksums];
-  $('tuneinfo').textContent = [info.calibration, fmtBytes(info.bytes), `${info.maps.length} maps`, checks].filter(Boolean).join(' · ');
   $('tunesearch').value = '';
-  $('tunepick').replaceChildren(...info.maps.map((m) => new Option(m.name, m.id)));
+  for (const el of document.querySelectorAll('input[name=tuneviewmode], #tunexdfsave, #tunexdffile, #tunedefsnew, #tunedefsreset')) el.disabled = false;
+  $('tunexdfpick').classList.remove('btn-disabled');
+  tuneDefine.close();
+  tuneHexView.reset();
   log(`tune: opened ${name}, ${info.maps.length} maps`);
-  const first = info.maps.find((m) => m.confidence) || info.maps[0];
-  if (first) {
-    tuneSelect(first.id);
+  tuneSetMaps(info.maps);
+  return true;
+}
+
+// tuneSetMaps installs a definition: the list, the picker, the per-byte index
+// and the edit counts all follow from it. It shows the item `select` names,
+// else the one already open, else the first named one.
+function tuneSetMaps(maps, select) {
+  tune.info.maps = maps;
+  tuneIndex();
+  tuneRecount();
+  $('tunepick').replaceChildren(...maps.map((m) => new Option(m.name, m.id)));
+  const open = tune.map && tune.map.id;
+  const m = maps.find((x) => x.id === select) || maps.find((x) => x.id === open) || maps.find((x) => x.origin !== 'scan') || maps[0];
+  if (m) {
+    tuneSelect(m.id, m.id === open ? tune.plane : 0);
   } else {
+    tune.map = null;
     $('tunetitle').textContent = 'No maps found';
     $('tunebadge').hidden = true;
     $('tunemeta').textContent = '';
-    $('tunenote').textContent = 'This image has none of the self-describing map headers YotaFlash looks for (2 MiB Tacoma engine calibrations have about 300).';
+    $('tunenote').textContent = 'This image has none of the self-describing map headers YotaFlash looks for (2 MiB Tacoma engine calibrations have about 300). Open the hex view to map an area yourself, or load an XDF.';
     $('tunetable').replaceChildren();
+    $('tuneaxes').textContent = '';
+    $('tunepanes').hidden = true;
+    tuneRenderList();
+    tuneUpdateBar();
+    tuneHexView.paint();
   }
-  tuneRenderList();
-  tuneUpdateBar();
-  return true;
 }
 
 // ---- the map list ----------------------------------------------------------------
@@ -98,10 +210,10 @@ function tuneRenderList() {
       const label = document.createElement('span');
       label.className = 'min-w-0 flex-1';
       const title2 = document.createElement('span');
-      title2.className = m.confidence ? 'block truncate font-medium' : 'block truncate font-mono text-xs';
+      title2.className = m.origin !== 'scan' ? 'block truncate font-medium' : 'block truncate font-mono text-xs';
       title2.textContent = m.name;
       label.append(title2);
-      if (m.confidence) {
+      if (m.origin !== 'scan') {
         const sub = document.createElement('span');
         sub.className = 'block truncate font-mono text-[0.7rem] text-base-content/45';
         sub.textContent = `${tuneHex(m.address)} · ${tuneDims(m)}`;
@@ -123,7 +235,11 @@ function tuneRenderList() {
     return out;
   };
   const maps = tune.info ? tune.info.maps.filter(show) : [];
-  const nodes = [...group('Named', maps.filter((m) => m.confidence)), ...group('Found in the image', maps.filter((m) => !m.confidence))];
+  const nodes = [
+    ...group('Custom', maps.filter((m) => m.origin === 'user' || m.origin === 'xdf')),
+    ...group('Model base', maps.filter((m) => m.origin === 'profile')),
+    ...group('Found in the image', maps.filter((m) => m.origin === 'scan')),
+  ];
   if (!nodes.length) {
     const none = document.createElement('p');
     none.className = 'px-2 py-3 text-xs text-base-content/50';
@@ -143,12 +259,15 @@ function tuneSelect(id, plane = 0) {
   tune.plane = plane;
   tune.sel = null;
   $('tunetitle').textContent = m.name;
+  $('tunepanes').hidden = false;
   $('tunebadge').hidden = false;
-  $('tunebadge').textContent = m.confidence ? 'Candidate' : 'Found by structure';
+  $('tunebadge').textContent = m.confidence ? 'Candidate' : { scan: 'Found by structure', profile: 'Model base', xdf: 'From the XDF', user: 'Custom' }[m.origin];
   $('tunebadge').className = m.confidence ? 'badge badge-soft badge-warning text-xs' : 'badge badge-soft text-xs';
-  $('tunemeta').textContent = `${tuneHex(m.address)} · ${tuneDims(m)}`;
-  $('tunenote').textContent = m.note
-    || 'Found from its header in the image. What it controls and its units are not known yet, so the axes and values are the raw 16-bit numbers.';
+  $('tunemeta').textContent = `${tuneHex(m.address)} · ${tuneDims(m)} · ${tuneType(m.data)}`;
+  $('tunenote').textContent = m.note || (m.origin === 'scan'
+    ? 'Found from its header in the image. What it controls and its units are not known yet, so the axes and values are the raw 16-bit numbers. Edit definition names it.'
+    : '');
+  if (m.data.math) $('tunenote').textContent += ` Its XDF equation (${m.data.math}) is not a plain scale and offset, so the values show raw.`;
 
   // Planes of a 3D map.
   $('tuneplanes').hidden = !m.z;
@@ -157,7 +276,7 @@ function tuneSelect(id, plane = 0) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = `btn btn-xs join-item ${k === plane ? 'btn-primary' : 'btn-soft'}`;
-      b.textContent = `Plane ${tuneFmt(tuneAxis(m.z, k), m.z.scale)}${tuneUnit(m.z)}`;
+      b.textContent = `Plane ${tuneFmt(tuneAxis(m.z, k), m.z)}${tuneUnit(m.z)}`;
       b.addEventListener('click', () => tuneSelect(m.id, k));
       return b;
     }));
@@ -167,10 +286,20 @@ function tuneSelect(id, plane = 0) {
   const [lo, hi] = tuneRange();
   const span = (hi - lo) / 100 || 1;
   const mag = 10 ** Math.floor(Math.log10(span));
-  $('tunestep').value = m.data.unit === 'rpm' ? 25 : Math.max(m.data.scale === 1 ? 1 : 0.1, (span / mag >= 5 ? 5 : span / mag >= 2 ? 2 : 1) * mag);
+  $('tunestep').value = m.data.unit === 'rpm' ? 25 : Math.max(10 ** -(m.data.digits || 0), (span / mag >= 5 ? 5 : span / mag >= 2 ? 2 : 1) * mag);
+
+  // A single value or a flag has nothing to plot and is always selected.
+  const single = m.x.count * m.y.count === 1;
+  if (single) tune.sel = { r0: 0, c0: 0, r1: 0, c1: 0 };
+  $('tuneplotpane').hidden = single;
+  $('tunenumeric').hidden = m.kind === 'flag';
+  $('tuneflagwrap').hidden = m.kind !== 'flag';
+  $('tuneall').hidden = single;
 
   // Curves suit a map of a few rows; a surface suits the rest.
+  const flat = m.y.count < 2 || m.x.count < 2;
   tune.plotMode = m.y.count <= 4 ? 'curves' : '3d';
+  document.querySelector('input[name=tuneplotmode][value="3d"]').disabled = flat;
   document.querySelector(`input[name=tuneplotmode][value="${tune.plotMode}"]`).checked = true;
   $('tuneview').hidden = tune.plotMode !== '3d';
   tunePlot.setHover(null);
@@ -179,6 +308,7 @@ function tuneSelect(id, plane = 0) {
   tuneRenderTable();
   tuneRenderList();
   tuneUpdateBar();
+  tuneHexView.paint();
 }
 
 function tuneRange() {
@@ -187,39 +317,42 @@ function tuneRange() {
   let hi = -Infinity;
   for (let r = 0; r < m.y.count; r++) {
     for (let c = 0; c < m.x.count; c++) {
-      const v = tuneRaw(tune.dv, tuneCell(m, tune.plane, r, c));
+      const v = tuneShown(m, tune.dv, tuneCell(m, tune.plane, r, c));
       if (v < lo) lo = v;
       if (v > hi) hi = v;
     }
   }
-  return [lo * m.data.scale, hi * m.data.scale];
+  return [lo, hi];
 }
 
 const TUNE_TH = 'sticky bg-base-100 px-2 py-1 text-right font-mono text-xs font-normal tabular-nums text-base-content/60 whitespace-nowrap';
 
 function tuneRenderTable() {
   const m = tune.map;
+  const table = m.kind === 'table'; // a value or a flag is one cell with no axes
   const head = document.createElement('tr');
   const corner = document.createElement('th');
   corner.className = `${TUNE_TH} left-0 top-0 z-20`;
   head.append(corner);
-  $('tuneaxes').textContent = `Columns → ${tuneLabel(m.x, 'X')} · Rows ↓ ${tuneLabel(m.y, 'Y')} · Cells: ${tuneLabel(m.data, 'raw value')}`;
+  $('tuneaxes').textContent = table
+    ? `Columns → ${tuneLabel(m.x, 'X')} · Rows ↓ ${tuneLabel(m.y, 'Y')} · Cells: ${tuneLabel(m.data, 'raw value')}`
+    : m.kind === 'flag' ? 'On when the masked bits are set' : tuneLabel(m.data, 'Raw value');
   for (let c = 0; c < m.x.count; c++) {
     const th = document.createElement('th');
     th.className = `${TUNE_TH} top-0 z-10`;
-    th.textContent = tuneFmt(tuneAxis(m.x, c), m.x.scale);
+    th.textContent = tuneFmt(tuneAxis(m.x, c), m.x);
     head.append(th);
   }
   const thead = document.createElement('thead');
-  thead.append(head);
+  if (table) thead.append(head);
   const tbody = document.createElement('tbody');
   tune.cells = [];
   for (let r = 0; r < m.y.count; r++) {
     const tr = document.createElement('tr');
     const th = document.createElement('th');
     th.className = `${TUNE_TH} left-0 z-10`;
-    th.textContent = tuneFmt(tuneAxis(m.y, r), m.y.scale);
-    tr.append(th);
+    th.textContent = tuneFmt(tuneAxis(m.y, r), m.y);
+    if (table) tr.append(th);
     tune.cells.push([]);
     for (let c = 0; c < m.x.count; c++) {
       const td = document.createElement('td');
@@ -245,16 +378,20 @@ function tunePaint() {
   for (let r = 0; r < m.y.count; r++) {
     for (let c = 0; c < m.x.count; c++) {
       const off = tuneCell(m, tune.plane, r, c);
-      const raw = tuneRaw(tune.dv, off);
-      const was = tuneRaw(tune.odv, off);
+      const v = tuneShown(m, tune.dv, off);
       const td = tune.cells[r][c];
-      td.textContent = tuneFmt(raw * m.data.scale, m.data.scale);
-      const t = hi === lo ? 0.5 : (raw * m.data.scale - lo) / (hi - lo);
+      td.textContent = tuneText(m, v);
+      const t = m.kind === 'flag' ? 0.2 + 0.4 * v : hi === lo ? 0.5 : (v - lo) / (hi - lo);
       td.style.backgroundColor = `hsl(${220 - 220 * t} 70% 40% / 0.55)`;
-      const edited = raw !== was;
+      const edited = tuneDiffers(m, off);
       td.className = `${TUNE_TD}${edited ? ' font-bold underline decoration-warning decoration-2 underline-offset-2' : ''}${tuneSelected(r, c) ? ' ring-2 ring-inset ring-white' : ''}`;
-      td.title = edited ? `was ${tuneFmt(was * m.data.scale, m.data.scale)}${tuneUnit(m.data)}` : '';
+      td.title = edited ? `was ${tuneText(m, tuneShown(m, tune.odv, off))}${tuneUnit(m.data)}` : '';
     }
+  }
+  if (m.kind === 'flag') {
+    const on = tuneShown(m, tune.dv, tuneCell(m, 0, 0, 0)) === 1;
+    $('tuneflag').checked = on;
+    $('tuneflagtext').textContent = on ? 'On' : 'Off';
   }
   const s = tuneRect();
   if (!s) {
@@ -283,8 +420,8 @@ function tuneDraw() {
   cancelAnimationFrame(tuneFrame);
   tuneFrame = requestAnimationFrame(() => {
     const m = tune.map;
-    if (!m || $('tunework').hidden) return;
-    const value = (r, c) => tuneRaw(tune.dv, tuneCell(m, tune.plane, r, c)) * m.data.scale;
+    if (!m || $('tunework').hidden || $('tunemapview').hidden || $('tuneplotpane').hidden) return;
+    const value = (r, c) => tuneShown(m, tune.dv, tuneCell(m, tune.plane, r, c));
     tunePlot.draw($('tuneplot'), {
       mode: tune.plotMode,
       nx: m.x.count,
@@ -292,17 +429,14 @@ function tuneDraw() {
       value,
       xValue: (c) => tuneAxis(m.x, c),
       yValue: (r) => tuneAxis(m.y, r),
-      xLabel: (c) => tuneFmt(tuneAxis(m.x, c), m.x.scale),
-      yLabel: (r) => tuneFmt(tuneAxis(m.y, r), m.y.scale),
-      zLabel: (v) => tuneFmt(v, m.data.scale),
+      xLabel: (c) => tuneFmt(tuneAxis(m.x, c), m.x),
+      yLabel: (r) => tuneFmt(tuneAxis(m.y, r), m.y),
+      zLabel: (v) => tuneFmt(v, m.data),
       xName: tuneLabel(m.x, 'X'),
       yName: tuneLabel(m.y, 'Y'),
       zName: tuneLabel(m.data, 'Value'),
       selected: tuneSelected,
-      changed: (r, c) => {
-        const off = tuneCell(m, tune.plane, r, c);
-        return tuneRaw(tune.dv, off) !== tuneRaw(tune.odv, off);
-      },
+      changed: (r, c) => tuneDiffers(m, tuneCell(m, tune.plane, r, c)),
     });
     $('tuneplothint').textContent = tune.plotMode === '3d'
       ? 'Drag to rotate · scroll to zoom · click a point to select its cell'
@@ -325,39 +459,46 @@ function tuneEdit(next) {
   for (let r = s.r0; r <= s.r1; r++) {
     for (let c = s.c0; c <= s.c1; c++) {
       const off = tuneCell(m, tune.plane, r, c);
-      const old = tuneRaw(tune.dv, off);
-      const want = next(old * m.data.scale, tuneRaw(tune.odv, off) * m.data.scale);
+      const old = tuneRead(tune.dv, m.data, off);
+      const want = next(tuneShown(m, tune.dv, off), tuneShown(m, tune.odv, off));
       if (!Number.isFinite(want)) continue;
-      const raw = Math.max(-32768, Math.min(32767, Math.round(want / m.data.scale)));
+      const raw = tuneStored(m, want, old);
       if (raw !== old) changes.push([off, old, raw]);
     }
   }
   if (!changes.length) return;
-  for (const [off, , raw] of changes) tune.dv.setInt16(off, raw, true);
-  tune.undo.push({ map: m.id, plane: tune.plane, sel: tune.sel, changes });
+  // The entry keeps the number format, so it replays after the item is redefined.
+  const f = { bits: m.data.bits, signed: m.data.signed, big: m.data.big };
+  for (const [off, , raw] of changes) tuneWrite(tune.dv, f, off, raw);
+  tune.undo.push({ map: m.id, plane: tune.plane, sel: tune.sel, f, changes });
   tune.redo = [];
-  tuneAfterEdit(m);
+  tuneAfterEdit();
 }
 
-function tuneCount(m) {
-  let n = 0;
-  for (let k = 0; k < (m.z ? m.z.count : 1); k++) {
-    for (let r = 0; r < m.y.count; r++) {
-      for (let c = 0; c < m.x.count; c++) {
-        const off = tuneCell(m, k, r, c);
-        if (tuneRaw(tune.dv, off) !== tuneRaw(tune.odv, off)) n++;
+// tuneRecount counts the edited cells of every item. An edit can land in
+// more than one where the user mapped an area that overlaps another.
+function tuneRecount() {
+  tune.changed = new Map();
+  for (const m of tune.info.maps) {
+    let n = 0;
+    for (let k = 0; k < tunePlanes(m); k++) {
+      for (let r = 0; r < m.y.count; r++) {
+        for (let c = 0; c < m.x.count; c++) {
+          if (tuneDiffers(m, tuneCell(m, k, r, c))) n++;
+        }
       }
     }
+    if (n) tune.changed.set(m.id, n);
   }
-  if (n) tune.changed.set(m.id, n); else tune.changed.delete(m.id);
 }
 
-function tuneAfterEdit(m) {
+function tuneAfterEdit() {
   tune.dirty = true;
-  tuneCount(m);
+  tuneRecount();
   tunePaint();
   tuneRenderList();
   tuneUpdateBar();
+  tuneHexView.paint();
 }
 
 // tuneStep replays the newest undo (dir -1) or redo (dir +1) entry, showing
@@ -366,11 +507,12 @@ function tuneStep(dir) {
   const entry = (dir < 0 ? tune.undo : tune.redo).pop();
   if (!entry) return;
   (dir < 0 ? tune.redo : tune.undo).push(entry);
-  for (const [off, old, raw] of entry.changes) tune.dv.setInt16(off, dir < 0 ? old : raw, true);
-  const m = tune.info.maps.find((x) => x.id === entry.map);
-  if (tune.map.id !== entry.map || tune.plane !== entry.plane) tuneSelect(entry.map, entry.plane);
-  tune.sel = entry.sel;
-  tuneAfterEdit(m);
+  for (const [off, old, raw] of entry.changes) tuneWrite(tune.dv, entry.f, off, dir < 0 ? old : raw);
+  if (tune.info.maps.some((x) => x.id === entry.map)) {
+    if (!tune.map || tune.map.id !== entry.map || tune.plane !== entry.plane) tuneSelect(entry.map, entry.plane);
+    tune.sel = entry.sel;
+  }
+  tuneAfterEdit();
 }
 
 function tuneUpdateBar() {
@@ -383,6 +525,33 @@ function tuneUpdateBar() {
   const savable = !!tune.info && tune.info.checksums !== 'unknown';
   $('tunesave').disabled = !savable;
   $('tunesend').disabled = !savable;
+  if (!tune.info) return;
+
+  const maps = tune.info.maps;
+  const found = maps.filter((m) => m.origin === 'scan').length;
+  const custom = maps.filter((m) => m.origin === 'user' || m.origin === 'xdf').length;
+  const named = maps.filter((m) => m.origin === 'profile').length;
+  const checks = { ok: 'checksums valid', stale: 'checksums need correcting (Save does it)', unknown: 'no checksum profile: cannot be saved for writing' }[tune.info.checksums];
+  $('tuneinfo').textContent = [tune.info.calibration, fmtBytes(tune.info.bytes), `${maps.length} item${maps.length === 1 ? '' : 's'}`, checks].filter(Boolean).join(' · ');
+  const profile = tune.info.profile;
+  const parts = [profile
+    ? `Model base: ${profile.name}, ${named} named.`
+    : 'No model base for this calibration: its maps are found by structure only.'];
+  if (tune.defs.file) parts.push(`Loaded ${tune.defs.file}.`);
+  if (custom) parts.push(`${custom} custom.`);
+  parts.push(`${found} found by structure.`);
+  if (tune.defs.edited) parts.push('Edited: download the XDF to keep the changes.');
+  $('tunedefsinfo').textContent = parts.join(' ');
+  $('tunedefsreset').disabled = !tune.defs.file && !tune.defs.edited;
+}
+
+// tuneSetView shows the map editor or the hex view.
+function tuneSetView(view) {
+  tune.view = view;
+  document.querySelector(`input[name=tuneviewmode][value="${view}"]`).checked = true;
+  $('tunemapview').hidden = view !== 'maps';
+  $('tunehexview').hidden = view !== 'hex';
+  if (view === 'hex') tuneHexView.paint(); else tuneDraw();
 }
 
 const tuneNumber = (id) => {
@@ -494,7 +663,7 @@ function tuneSelectAll() {
     const hit = tunePlot.pick(...at(e));
     tunePlot.setHover(hit);
     $('tunehover').textContent = hit
-      ? `${tuneLabel(m.x, 'X')} ${tuneFmt(tuneAxis(m.x, hit.c), m.x.scale)} · ${tuneLabel(m.y, 'Y')} ${tuneFmt(tuneAxis(m.y, hit.r), m.y.scale)} · ${tune.cells[hit.r][hit.c].textContent}${tuneUnit(m.data)}`
+      ? `${tuneLabel(m.x, 'X')} ${tuneFmt(tuneAxis(m.x, hit.c), m.x)} · ${tuneLabel(m.y, 'Y')} ${tuneFmt(tuneAxis(m.y, hit.r), m.y)} · ${tune.cells[hit.r][hit.c].textContent}${tuneUnit(m.data)}`
       : '';
     tuneDraw();
   });
@@ -582,8 +751,18 @@ tunePage.addEventListener('dragover', (e) => e.preventDefault());
 tunePage.addEventListener('drop', async (e) => {
   e.preventDefault();
   const file = e.dataTransfer.files[0];
-  if (file) await tuneOpen(file.name, await file.arrayBuffer());
+  if (!file) return;
+  if (/\.xdf$/i.test(file.name)) await tuneDefine.load(file);
+  else await tuneOpen(file.name, await file.arrayBuffer());
 });
+document.querySelectorAll('input[name=tuneviewmode]').forEach((radio) => radio.addEventListener('change', () => tuneSetView(radio.value)));
+$('tunetohex').addEventListener('click', () => {
+  if (!tune.map) return;
+  tuneSetView('hex');
+  tuneHexView.show(tune.map.address);
+});
+$('tuneedit').addEventListener('click', () => { if (tune.map) tuneDefine.edit(tune.map); });
+$('tuneflag').addEventListener('change', () => tuneEdit(() => +$('tuneflag').checked));
 // The dump of a finished read opens straight in the editor.
 $('totune').addEventListener('click', async () => {
   const a = $('download');
@@ -615,6 +794,10 @@ $('tuneundo').addEventListener('click', () => tuneStep(-1));
 $('tuneredo').addEventListener('click', () => tuneStep(1));
 $('tunesave').addEventListener('click', tuneSave);
 $('tunesend').addEventListener('click', tuneSend);
-document.addEventListener('pagechange', (e) => { if (e.detail === 'tune') tuneDraw(); });
+document.addEventListener('pagechange', (e) => {
+  if (e.detail !== 'tune') return;
+  tuneDraw();
+  tuneHexView.paint();
+});
 // Leaving with edits that were never saved or sent asks first.
-window.addEventListener('beforeunload', (e) => { if (tune.dirty) e.preventDefault(); });
+window.addEventListener('beforeunload', (e) => { if (tune.dirty || tune.defs.edited) e.preventDefault(); });
