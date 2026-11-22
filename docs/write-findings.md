@@ -24,6 +24,29 @@ the 2 MiB engine profile with trailer `04 97 01`. Go write and recovery
 have virtual-ECU coverage. The hardware results above came from the Tacoma
 reference writer. See the [Go bench commands](../webui/README.md#bench-write-and-recovery).
 
+## Interrupted-write recovery is conditional
+
+Recovery of an interrupted write is **not guaranteed**; whether it works over CAN depends on
+how far the write had progressed when it stopped — specifically whether **block 0, the reset
+vector, had been rewritten to a valid value**.
+
+- **Interrupt before block 0 is valid (e.g. right after the full erase).** The reset vector
+  is blank, so the boot-ROM falls through to its resident native loader, which answers on
+  `0x001`/`0x002` over CAN with no arm and no BOOT pin. `-recover` logs in and reflashes.
+  This is the November 20 case above.
+- **Interrupt after block 0 is valid again (the first blocks reprogrammed).** The boot-ROM
+  jumps into the half-written application, which crashes before starting CAN services, so the
+  native loader is **never entered**. The ECU powers up drawing normal current but never
+  broadcasts, never answers `10 02`, and simply crashes when it receives the `0x001` login
+  (`-recover` draws no `0x002` response). This state is **not recoverable over CAN** — it
+  needs the chip's hardware serial boot ROM (FLMD0/UART). Reproduced on a 2026-11-21
+  interrupted CUW write (blocks `0x000–0x007` written after the erase); full analysis in the
+  Tacoma [partial-write recovery notes](https://github.com/bachajon/tacoma/blob/main/docs/research/partial-write-recovery-20261121.md).
+
+**Writer mitigation:** program the reset-vector sector (block 0) **last**, or re-erase it on
+failure, so any interruption leaves an invalid reset vector and the cold-boot loader path
+stays reachable over CAN.
+
 ## Overview
 The native write path has four parts:
 1. a **diagnostic programming session** + a **security unlock** (challenge/response — required for
