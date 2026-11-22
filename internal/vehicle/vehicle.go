@@ -36,7 +36,7 @@ func Decode(vin, calibration string) Info {
 	} else {
 		info.VIN = ""
 	}
-	if model, ok := calibrationModels[calibrationFamily(calibration)]; ok && (info.Make == "" || info.Make == model.make) {
+	if model, ok := calibrationModels[CalibrationFamily(calibration)]; ok && (info.Make == "" || info.Make == model.make) {
 		// A make that disagrees with the VIN means the model code is not what we think.
 		info.Model, info.Make = model.name, model.make
 		if model.name == "Corolla" && strings.HasPrefix(info.VIN, "SB1") && info.Year >= 2015 && info.Year <= 2018 {
@@ -228,9 +228,9 @@ func Images() []string {
 	return names
 }
 
-// calibrationFamily is the model code of an engine calibration: "04" for
+// CalibrationFamily is the model code of an engine calibration: "04" for
 // 89663-04B82 or 8966304B8200.
-func calibrationFamily(calibration string) string {
+func CalibrationFamily(calibration string) string {
 	c := strings.ToUpper(strings.ReplaceAll(strings.TrimSpace(calibration), "-", ""))
 	if len(c) < 7 || !strings.HasPrefix(c, "8966") || (c[4] != '1' && c[4] != '3') {
 		return ""

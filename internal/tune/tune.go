@@ -10,8 +10,9 @@
 //
 // This layout was read from the bench 04B82 image and holds in every 2 MiB
 // Tacoma calibration checked (04A61 to 04C21): each map ends exactly where the
-// next header begins. What a map means is a separate question; only the
-// definitions in defs.go carry names and units.
+// next header begins. What a map means is a separate question: a model
+// profile (defs.go) names the maps it recognizes, and an XDF definition
+// (xdf.go) carries names and further items the user mapped.
 package tune
 
 import (
@@ -22,42 +23,74 @@ import (
 	"github.com/bachajon/YotaFlash/internal/firmware"
 )
 
-// Axis locates a run of breakpoints: value i is the signed 16-bit word at
-// Offset + i*Stride, and reads as raw*Scale in Unit.
-type Axis struct {
-	Offset int     `json:"offset"`
-	Stride int     `json:"stride"`
-	Count  int     `json:"count"`
+// Format says how one stored number reads: raw*Scale + Add, in Unit.
+type Format struct {
+	Bits   int     `json:"bits"` // 8, 16 or 32
+	Signed bool    `json:"signed"`
+	Big    bool    `json:"big,omitempty"` // big-endian; these ECUs store little-endian
 	Scale  float64 `json:"scale"`
+	Add    float64 `json:"add,omitempty"`
+	Digits int     `json:"digits"` // decimal places shown
 	Unit   string  `json:"unit"`
 	Name   string  `json:"name"`
+	// Math is an XDF equation that is not raw*Scale+Add. It is kept so the
+	// definition exports unchanged; the values then show raw.
+	Math string `json:"math,omitempty"`
 }
 
-// Cells locates a map's values: plane k, row r, column c is the signed 16-bit
-// word at Offset + k*PlaneStride + r*RowStride + 2*c.
+// word16 is how the self-describing maps store every number.
+var word16 = Format{Bits: 16, Signed: true, Scale: 1}
+
+// Axis locates a run of breakpoints: value i is stored at Offset + i*Stride.
+// An axis that is not in the image carries its breakpoints in Labels instead.
+type Axis struct {
+	Offset int       `json:"offset"`
+	Stride int       `json:"stride"`
+	Count  int       `json:"count"`
+	Labels []float64 `json:"labels,omitempty"`
+	Format
+}
+
+// Cells locates a map's values: plane k, row r, column c is stored at
+// Offset + k*PlaneStride + r*RowStride + c*ColStride.
 type Cells struct {
-	Offset      int     `json:"offset"`
-	RowStride   int     `json:"rowStride"`
-	PlaneStride int     `json:"planeStride"`
-	Scale       float64 `json:"scale"`
-	Unit        string  `json:"unit"`
-	Name        string  `json:"name"`
+	Offset      int `json:"offset"`
+	ColStride   int `json:"colStride"`
+	RowStride   int `json:"rowStride"`
+	PlaneStride int `json:"planeStride"`
+	Format
 }
 
-// Map is one calibration map in an image.
+// What a Map is, and where it came from.
+const (
+	KindTable = "table" // rows and columns; one row is a curve
+	KindValue = "value" // a single number
+	KindFlag  = "flag"  // the bits of Mask in a single number: on or off
+
+	OriginScan    = "scan"    // found by its header, unnamed
+	OriginProfile = "profile" // found by its header and named by the model profile
+	OriginXDF     = "xdf"     // from a loaded XDF definition
+	OriginUser    = "user"    // mapped or edited in the tune page
+)
+
+// Map is one item of a calibration: a table, a single value or a flag.
 type Map struct {
-	ID      string `json:"id"`
-	Address int    `json:"address"` // of the header
-	End     int    `json:"end"`     // first byte after the map
-	Name    string `json:"name"`
-	Note    string `json:"note,omitempty"`
-	// Confidence is "" for a map known only by its structure, or "candidate"
-	// for a named map whose meaning is inferred and not confirmed on a vehicle.
+	ID       string `json:"id"`
+	Kind     string `json:"kind"`
+	Origin   string `json:"origin"`
+	Address  int    `json:"address"`       // of the header for a found map, else of the data
+	End      int    `json:"end,omitempty"` // first byte after a found map
+	Name     string `json:"name"`
+	Note     string `json:"note,omitempty"`
+	Category string `json:"category,omitempty"`
+	// Confidence is "candidate" for a profile's map whose meaning is inferred
+	// and not confirmed on a vehicle.
 	Confidence string `json:"confidence,omitempty"`
 	X          Axis   `json:"x"`
 	Y          Axis   `json:"y"`
 	Z          *Axis  `json:"z,omitempty"` // the plane axis of a 3D map
 	Data       Cells  `json:"data"`
+	Mask       uint32 `json:"mask,omitempty"` // of a flag
 }
 
 // The calibration area. Lower addresses hold vectors, identifiers and the
@@ -65,7 +98,7 @@ type Map struct {
 const scanStart, scanEnd = 0x4000, 0x80000
 
 // Scan finds every self-describing map in the image, in address order, and
-// names the ones a definition matches.
+// names the ones the calibration's model profile recognizes.
 func Scan(image []byte) []Map {
 	limit := min(len(image), scanEnd)
 	var maps []Map
@@ -77,7 +110,7 @@ func Scan(image []byte) []Map {
 		}
 		o += 2
 	}
-	name(image, maps)
+	name(image, maps, ProfileFor(firmware.Calibration(image)))
 	return maps
 }
 
@@ -104,9 +137,9 @@ func parse(image []byte, o int) (Map, bool) {
 	if nx < 3 || nx > 40 || ny < 2 || ny > 40 {
 		return Map{}, false
 	}
-	m := Map{ID: fmt.Sprintf("m%06X", o), Address: o}
+	m := Map{ID: fmt.Sprintf("m%06X", o), Kind: KindTable, Origin: OriginScan, Address: o}
 	raw := func(offset, stride, count int) Axis {
-		return Axis{Offset: offset, Stride: stride, Count: count, Scale: 1}
+		return Axis{Offset: offset, Stride: stride, Count: count, Format: word16}
 	}
 	switch {
 	case nz == 0: // rows carry their own key
@@ -121,7 +154,7 @@ func parse(image []byte, o int) (Map, bool) {
 			return Map{}, false
 		}
 		m.X, m.Y = raw(x, 2, nx), raw(x+2*nx, row, ny)
-		m.Data = Cells{Offset: x + 2*nx + 2, RowStride: row, Scale: 1}
+		m.Data = Cells{Offset: x + 2*nx + 2, ColStride: 2, RowStride: row, Format: word16}
 		m.Name = fmt.Sprintf("Map 0x%06X · %d×%d", o, nx, ny)
 	case nz >= 1 && nz <= 8 && word(image, o+6) == 0:
 		x := o + 8
@@ -139,7 +172,7 @@ func parse(image []byte, o int) (Map, bool) {
 		}
 		planes := raw(z, 2, nz)
 		m.X, m.Y, m.Z = raw(x, 2, nx), raw(y, 2, ny), &planes
-		m.Data = Cells{Offset: data, RowStride: 2 * nx, PlaneStride: 2 * nx * ny, Scale: 1}
+		m.Data = Cells{Offset: data, ColStride: 2, RowStride: 2 * nx, PlaneStride: 2 * nx * ny, Format: word16}
 		m.Name = fmt.Sprintf("Map 0x%06X · %d×%d×%d", o, nx, ny, nz)
 	default:
 		return Map{}, false
@@ -155,13 +188,17 @@ type Summary struct {
 	// Checksums is "ok", "stale" (Finalize will correct them), or "unknown"
 	// when the calibration has no checksum profile and cannot be finalized.
 	Checksums string `json:"checksums"`
-	Maps      []Map  `json:"maps"`
+	// Profile is the model profile whose definitions named the maps, or nil
+	// when the calibration belongs to none.
+	Profile *Profile `json:"profile"`
+	Maps    []Map    `json:"maps"`
 }
 
 // Describe scans an image and reports its ROM checksum state.
 func Describe(image []byte) Summary {
 	s := Summary{Calibration: firmware.Calibration(image), Bytes: len(image),
 		SHA256: fmt.Sprintf("%x", sha256.Sum256(image)), Checksums: "unknown", Maps: Scan(image)}
+	s.Profile = ProfileFor(s.Calibration)
 	if s.Maps == nil {
 		s.Maps = []Map{}
 	}

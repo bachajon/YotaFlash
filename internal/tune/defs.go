@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"math"
 	"slices"
+
+	"github.com/bachajon/YotaFlash/internal/vehicle"
 )
 
 // Denso's scalings in these images, read from tables whose values land on
@@ -15,33 +17,57 @@ const (
 	celsiusScale = 0.625
 )
 
-// A definition names the maps whose axes match its fingerprint. Addresses
-// differ between calibrations; the axes do not.
-type definition struct {
-	name, note string
-	x          []int // the X axis starts with these breakpoints
-	y          []int // the Y axis is exactly these
-	planes     int   // 0 for a 2D map
-	xAxis      Axis  // Scale, Unit and Name to apply
-	yAxis      Axis
-	data       Cells
+// A Profile is the definition base for one vehicle's engine calibrations: the
+// maps YotaFlash can name in them. Addresses move between calibrations, so a
+// definition matches by its axes and resolves to an address per image.
+type Profile struct {
+	ID          string   `json:"id"`
+	Name        string   `json:"name"`
+	families    []string // calibration model codes: 89663-04B82 is "04"
+	definitions []definition
 }
 
-var definitions = []definition{{
-	// Found by this fingerprint in all nine 2 MiB Tacoma calibrations
-	// (04A61, 04A71, 04A72, 04B33, 04B42, 04B81, 04B82, 04B91, 04C21), three
-	// maps each. Row 0 of the first reads 1800, 1200, 880, 560, 400, 340,
-	// 192, 112, 28, 12, 0 rpm from -30 to 80 °C.
-	name: "Cold idle-up",
-	note: "Engine speed added to the idle target while the engine is cold, by coolant temperature; it falls to zero once warm. " +
-		"The three rows are keyed 0, 1180 and 2359; what the key measures is not known. " +
-		"Candidate: located by its structure, with the meaning inferred from the axis and values. Not yet confirmed on a vehicle.",
-	x:     []int{-48, -32, -16, 0, 8, 16, 32, 48, 64, 96, 128},
-	y:     []int{0, 1180, 2359},
-	xAxis: Axis{Scale: celsiusScale, Unit: "°C", Name: "Coolant temperature"},
-	yAxis: Axis{Scale: 1, Name: "Row key"},
-	data:  Cells{Scale: rpmScale, Unit: "rpm", Name: "Idle-up"},
+type definition struct {
+	name, note, category string
+	x                    []int  // the X axis starts with these breakpoints
+	y                    []int  // the Y axis is exactly these
+	planes               int    // 0 for a 2D map
+	xAxis, yAxis, data   Format // Scale, Add, Digits, Unit and Name to apply
+}
+
+var profiles = []Profile{{
+	ID: "toyota-tacoma-2gr-fks", Name: "Toyota Tacoma 3.5 L V6 (2GR-FKS)", families: []string{"04"},
+	definitions: []definition{{
+		// Found by this fingerprint in all nine 2 MiB Tacoma calibrations
+		// (04A61, 04A71, 04A72, 04B33, 04B42, 04B81, 04B82, 04B91, 04C21),
+		// three maps each. Row 0 of the first reads 1800, 1200, 880, 560, 400,
+		// 340, 192, 112, 28, 12, 0 rpm from -30 to 80 °C.
+		name: "Cold idle-up", category: "Idle",
+		note: "Engine speed added to the idle target while the engine is cold, by coolant temperature; it falls to zero once warm. " +
+			"The three rows are keyed 0, 1180 and 2359; what the key measures is not known. " +
+			"Candidate: located by its structure, with the meaning inferred from the axis and values. Not yet confirmed on a vehicle.",
+		x:     []int{-48, -32, -16, 0, 8, 16, 32, 48, 64, 96, 128},
+		y:     []int{0, 1180, 2359},
+		xAxis: Format{Scale: celsiusScale, Digits: 1, Unit: "°C", Name: "Coolant temperature"},
+		yAxis: Format{Scale: 1, Name: "Row key"},
+		data:  Format{Scale: rpmScale, Digits: 1, Unit: "rpm", Name: "Idle-up"},
+	}},
 }}
+
+// Profiles lists the built-in model profiles.
+func Profiles() []Profile { return slices.Clone(profiles) }
+
+// ProfileFor returns the profile for an engine calibration such as
+// 89663-04B82, or nil when YotaFlash has none for its model.
+func ProfileFor(calibration string) *Profile {
+	family := vehicle.CalibrationFamily(calibration)
+	for i := range profiles {
+		if family != "" && slices.Contains(profiles[i].families, family) {
+			return &profiles[i]
+		}
+	}
+	return nil
+}
 
 func axisValues(image []byte, a Axis) []int {
 	values := make([]int, a.Count)
@@ -51,10 +77,16 @@ func axisValues(image []byte, a Axis) []int {
 	return values
 }
 
-// name applies the definitions; several maps matching one are numbered in
-// address order.
-func name(image []byte, maps []Map) {
-	for _, d := range definitions {
+// name applies a profile's definitions; several maps matching one are
+// numbered in address order.
+func name(image []byte, maps []Map, profile *Profile) {
+	if profile == nil {
+		return
+	}
+	apply := func(to *Format, from Format) {
+		to.Scale, to.Add, to.Digits, to.Unit, to.Name = from.Scale, from.Add, from.Digits, from.Unit, from.Name
+	}
+	for _, d := range profile.definitions {
 		var matched []*Map
 		for i := range maps {
 			m := &maps[i]
@@ -73,18 +105,18 @@ func name(image []byte, maps []Map) {
 			if len(matched) > 1 {
 				m.Name = fmt.Sprintf("%s %d", d.name, i+1)
 			}
-			m.Note, m.Confidence = d.note, "candidate"
-			m.X.Scale, m.X.Unit, m.X.Name = d.xAxis.Scale, d.xAxis.Unit, d.xAxis.Name
-			m.Y.Scale, m.Y.Unit, m.Y.Name = d.yAxis.Scale, d.yAxis.Unit, d.yAxis.Name
-			m.Data.Scale, m.Data.Unit, m.Data.Name = d.data.Scale, d.data.Unit, d.data.Name
+			m.Origin, m.Note, m.Category, m.Confidence = OriginProfile, d.note, d.category, "candidate"
+			apply(&m.X.Format, d.xAxis)
+			apply(&m.Y.Format, d.yAxis)
+			apply(&m.Data.Format, d.data)
 		}
 	}
 }
 
 // DemoMaps writes three synthetic maps into an image so the tune page can be
-// tried on the virtual ECU: a cold idle-up map with the real axis fingerprint
-// and made-up values, a 16×12 surface, and an 8×6 map with two planes. None
-// of the values come from a Toyota calibration.
+// tried on the virtual ECU: a cold idle-up map with the Tacoma profile's axis
+// fingerprint and made-up values, a 16×12 surface, and an 8×6 map with two
+// planes. None of the values come from a Toyota calibration.
 func DemoMaps(image []byte) {
 	if len(image) < 0x21000 {
 		return
@@ -98,7 +130,7 @@ func DemoMaps(image []byte) {
 	}
 
 	at = 0x20002
-	idle := definitions[0]
+	idle := profiles[0].definitions[0]
 	put(len(idle.x), len(idle.y), 0)
 	put(idle.x...)
 	base := []int{1920, 1408, 1024, 704, 512, 384, 256, 128, 64, 16, 0} // 1500 rpm falling to 0

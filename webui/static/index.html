@@ -350,10 +350,29 @@
       <div id="tuneinfo" class="truncate text-xs text-base-content/55">Open an engine BIN, or read the ECU and choose Open in Tune.</div>
     </div>
     <span id="tunechanged" class="badge badge-soft badge-warning text-xs" hidden></span>
+    <div class="join" role="radiogroup" aria-label="View">
+      <input type="radio" name="tuneviewmode" value="maps" class="join-item btn btn-sm" aria-label="Maps" checked disabled>
+      <input type="radio" name="tuneviewmode" value="hex" class="join-item btn btn-sm" aria-label="Hex" disabled>
+    </div>
     <div class="join">
       <button id="tuneundo" type="button" class="btn btn-ghost btn-sm join-item" disabled>Undo</button>
       <button id="tuneredo" type="button" class="btn btn-ghost btn-sm join-item" disabled>Redo</button>
     </div>
+    <details id="tunedefs" class="dropdown dropdown-end">
+      <summary class="btn btn-soft btn-sm gap-1.5">Definitions
+        <svg class="size-3.5 shrink-0 opacity-60" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+      </summary>
+      <div class="dropdown-content z-30 mt-2 w-80 max-w-[calc(100vw-2rem)] space-y-1 rounded-box border border-base-content/10 bg-base-100 p-2 shadow-xl">
+        <p id="tunedefsinfo" class="px-2 py-1 text-xs leading-relaxed text-base-content/60">Open a BIN first. Its model base names the maps YotaFlash recognizes.</p>
+        <button id="tunexdfsave" type="button" class="btn btn-ghost btn-sm w-full justify-start" title="Every item with its address, layout, name and units, for this editor or TunerPro" disabled>Download XDF</button>
+        <label id="tunexdfpick" class="btn btn-ghost btn-sm btn-disabled w-full justify-start" title="Use your own definition for this image">
+          <input id="tunexdffile" type="file" accept=".xdf,application/xml,text/xml" class="sr-only" disabled>
+          Load XDF…
+        </label>
+        <button id="tunedefsnew" type="button" class="btn btn-ghost btn-sm w-full justify-start" disabled>Map a new area…</button>
+        <button id="tunedefsreset" type="button" class="btn btn-ghost btn-sm w-full justify-start" title="Drop a loaded XDF and your definition edits" disabled>Reset to the model base</button>
+      </div>
+    </details>
     <button id="tunesave" type="button" class="btn btn-soft btn-sm" title="Correct the ROM checksums and download the BIN" disabled>Save BIN</button>
     <button id="tunesend" type="button" class="btn btn-error btn-sm" title="Correct the ROM checksums and load the BIN as the write image" disabled>Send to Read &amp; Write</button>
   </div>
@@ -362,7 +381,7 @@
     <div class="max-w-xl text-center">
       <div class="mb-3 flex justify-center"><svg class="size-10 text-primary/70" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-9.75 0h9.75"/></svg></div>
       <h2 class="text-xl font-semibold">Tune a calibration</h2>
-      <p class="mt-2 text-sm leading-relaxed text-base-content/60">Open a 2 MiB engine BIN. YotaFlash lists the maps the image describes itself, and you edit them as a table, a 3D surface or curves. Saving corrects the ROM checksums; Send to Read &amp; Write loads the result as the write image.</p>
+      <p class="mt-2 text-sm leading-relaxed text-base-content/60">Open a 2 MiB engine BIN. YotaFlash lists the maps the image describes itself and names the ones its model base knows. Edit them as a table, a 3D surface or curves, browse the bytes in the hex view and map new areas, then download the definition as an XDF. Saving corrects the ROM checksums; Send to Read &amp; Write loads the result as the write image.</p>
       <label for="tunefile" class="btn btn-primary mt-5">Open BIN</label>
       <p class="mt-3 text-xs text-base-content/45">Or drop a BIN anywhere on this page. Without a file: Read ECU on the Virtual ECU, then Open in Tune.</p>
     </div>
@@ -376,57 +395,108 @@
 
     <section class="flex min-w-0 flex-1 flex-col">
       <select id="tunepick" class="select select-sm m-2 w-auto md:hidden" aria-label="Map"></select>
-      <header class="border-b border-base-content/10 px-4 py-3">
-        <div class="flex flex-wrap items-center gap-2">
-          <h2 id="tunetitle" class="text-lg font-semibold"></h2>
-          <span id="tunebadge" class="badge badge-soft text-xs"></span>
-          <span id="tunemeta" class="font-mono text-xs text-base-content/50"></span>
-        </div>
-        <p id="tunenote" class="mt-1 max-w-5xl text-sm leading-relaxed text-base-content/60"></p>
-        <div id="tuneplanes" class="join mt-2" hidden></div>
-      </header>
-
-      <div class="flex flex-wrap items-center gap-2 border-b border-base-content/10 px-4 py-2">
-        <span id="tunesel" class="min-w-44 font-mono text-xs text-base-content/60">No cells selected</span>
-        <div class="join" title="Add or subtract the step (keys + and -)">
-          <button id="tunedec" type="button" class="btn btn-soft btn-sm join-item" aria-label="Subtract the step">−</button>
-          <input id="tunestep" type="number" min="0" step="any" class="input input-sm join-item w-24 font-mono" aria-label="Step">
-          <button id="tuneinc" type="button" class="btn btn-soft btn-sm join-item" aria-label="Add the step">+</button>
-        </div>
-        <div class="join" title="Scale by a percentage">
-          <button id="tunepctdown" type="button" class="btn btn-soft btn-sm join-item">−%</button>
-          <input id="tunepct" type="number" min="0" step="any" value="5" class="input input-sm join-item w-20 font-mono" aria-label="Percent">
-          <button id="tunepctup" type="button" class="btn btn-soft btn-sm join-item">+%</button>
-        </div>
-        <div class="join" title="Set every selected cell (type a number, then Enter)">
-          <input id="tunevalue" type="number" step="any" class="input input-sm join-item w-28 font-mono" placeholder="value" aria-label="Value">
-          <button id="tuneset" type="button" class="btn btn-primary btn-sm join-item">Set</button>
-        </div>
-        <button id="tunerevert" type="button" class="btn btn-ghost btn-sm" title="Put back the values of the opened file">Revert</button>
-        <button id="tuneall" type="button" class="btn btn-ghost btn-sm">Select all</button>
-      </div>
-
-      <div class="grid flex-1 grid-rows-[auto_22rem] lg:min-h-0 lg:grid-rows-2 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] xl:grid-rows-1">
-        <div class="flex min-h-0 min-w-0 flex-col p-3">
-          <p id="tuneaxes" class="mb-2 truncate text-xs text-base-content/55"></p>
-          <div id="tunegrid" class="min-h-0 flex-1 overflow-auto outline-none max-lg:max-h-[70vh]" tabindex="0" aria-label="Map values">
-            <table id="tunetable" class="border-separate border-spacing-0"></table>
-          </div>
-        </div>
-        <div class="flex min-h-0 min-w-0 flex-col border-t border-base-content/10 xl:border-t-0 xl:border-l">
-          <div class="flex items-center gap-2 px-3 py-2">
-            <div class="join shrink-0" role="radiogroup" aria-label="Plot">
-              <input type="radio" name="tuneplotmode" value="3d" class="join-item btn btn-xs" aria-label="3D surface" checked>
-              <input type="radio" name="tuneplotmode" value="curves" class="join-item btn btn-xs" aria-label="Curves">
+      <div class="flex flex-1 max-lg:flex-col lg:min-h-0">
+        <div id="tunemapview" class="flex min-w-0 flex-1 flex-col">
+          <header class="border-b border-base-content/10 px-4 py-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 id="tunetitle" class="text-lg font-semibold"></h2>
+              <span id="tunebadge" class="badge badge-soft text-xs"></span>
+              <span id="tunemeta" class="font-mono text-xs text-base-content/50"></span>
+              <span class="flex-1"></span>
+              <button id="tunetohex" type="button" class="btn btn-ghost btn-xs">Show in hex</button>
+              <button id="tuneedit" type="button" class="btn btn-ghost btn-xs" title="Name, units, scaling and layout">Edit definition</button>
             </div>
-            <button id="tuneview" type="button" class="btn btn-ghost btn-xs">Reset view</button>
-            <span id="tunehover" class="min-w-0 flex-1 truncate text-right font-mono text-xs text-base-content/60"></span>
+            <p id="tunenote" class="mt-1 max-w-5xl text-sm leading-relaxed text-base-content/60"></p>
+            <div id="tuneplanes" class="join mt-2" hidden></div>
+          </header>
+
+          <div class="flex flex-wrap items-center gap-2 border-b border-base-content/10 px-4 py-2">
+            <span id="tunesel" class="min-w-44 font-mono text-xs text-base-content/60">No cells selected</span>
+            <div id="tunenumeric" class="contents">
+              <div class="join" title="Add or subtract the step (keys + and -)">
+                <button id="tunedec" type="button" class="btn btn-soft btn-sm join-item" aria-label="Subtract the step">−</button>
+                <input id="tunestep" type="number" min="0" step="any" class="input input-sm join-item w-24 font-mono" aria-label="Step">
+                <button id="tuneinc" type="button" class="btn btn-soft btn-sm join-item" aria-label="Add the step">+</button>
+              </div>
+              <div class="join" title="Scale by a percentage">
+                <button id="tunepctdown" type="button" class="btn btn-soft btn-sm join-item">−%</button>
+                <input id="tunepct" type="number" min="0" step="any" value="5" class="input input-sm join-item w-20 font-mono" aria-label="Percent">
+                <button id="tunepctup" type="button" class="btn btn-soft btn-sm join-item">+%</button>
+              </div>
+              <div class="join" title="Set every selected cell (type a number, then Enter)">
+                <input id="tunevalue" type="number" step="any" class="input input-sm join-item w-28 font-mono" placeholder="value" aria-label="Value">
+                <button id="tuneset" type="button" class="btn btn-primary btn-sm join-item">Set</button>
+              </div>
+            </div>
+            <label id="tuneflagwrap" class="flex cursor-pointer items-center gap-2 text-sm" hidden>
+              <input id="tuneflag" type="checkbox" class="toggle toggle-primary toggle-sm">
+              <span id="tuneflagtext"></span>
+            </label>
+            <button id="tunerevert" type="button" class="btn btn-ghost btn-sm" title="Put back the values of the opened file">Revert</button>
+            <button id="tuneall" type="button" class="btn btn-ghost btn-sm">Select all</button>
           </div>
-          <div class="relative min-h-0 flex-1 text-base-content">
-            <canvas id="tuneplot" class="absolute inset-0 size-full touch-none"></canvas>
+
+          <div id="tunepanes" class="grid flex-1 grid-rows-[auto_22rem] lg:min-h-0 lg:grid-rows-2 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] xl:grid-rows-1">
+            <div class="flex min-h-0 min-w-0 flex-col p-3">
+              <p id="tuneaxes" class="mb-2 truncate text-xs text-base-content/55"></p>
+              <div id="tunegrid" class="min-h-0 flex-1 overflow-auto outline-none max-lg:max-h-[70vh]" tabindex="0" aria-label="Map values">
+                <table id="tunetable" class="border-separate border-spacing-0"></table>
+              </div>
+            </div>
+            <div id="tuneplotpane" class="flex min-h-0 min-w-0 flex-col border-t border-base-content/10 xl:border-t-0 xl:border-l">
+              <div class="flex items-center gap-2 px-3 py-2">
+                <div class="join shrink-0" role="radiogroup" aria-label="Plot">
+                  <input type="radio" name="tuneplotmode" value="3d" class="join-item btn btn-xs" aria-label="3D surface" checked>
+                  <input type="radio" name="tuneplotmode" value="curves" class="join-item btn btn-xs" aria-label="Curves">
+                </div>
+                <button id="tuneview" type="button" class="btn btn-ghost btn-xs">Reset view</button>
+                <span id="tunehover" class="min-w-0 flex-1 truncate text-right font-mono text-xs text-base-content/60"></span>
+              </div>
+              <div class="relative min-h-0 flex-1 text-base-content">
+                <canvas id="tuneplot" class="absolute inset-0 size-full touch-none"></canvas>
+              </div>
+              <p id="tuneplothint" class="px-3 py-1.5 text-xs text-base-content/45"></p>
+            </div>
           </div>
-          <p id="tuneplothint" class="px-3 py-1.5 text-xs text-base-content/45"></p>
         </div>
+
+        <div id="tunehexview" class="flex min-w-0 flex-1 flex-col" hidden>
+          <div class="flex flex-wrap items-center gap-2 border-b border-base-content/10 px-4 py-2">
+            <label class="input input-sm w-40 font-mono">
+              <span class="text-xs text-base-content/45">Go to</span>
+              <input id="tunehexgoto" type="text" placeholder="0x000000" aria-label="Go to address" autocomplete="off" spellcheck="false">
+            </label>
+            <span id="tunehexsel" class="min-w-0 flex-1 truncate font-mono text-xs text-base-content/60"></span>
+            <button id="tunehexopen" type="button" class="btn btn-soft btn-sm max-w-64 truncate" hidden></button>
+            <button id="tunehexmap" type="button" class="btn btn-primary btn-sm" title="Describe the selected bytes as a table, a value or a flag" disabled>Map selection</button>
+          </div>
+          <p class="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-base-content/10 px-4 py-1.5 text-xs text-base-content/55">
+            <span><span class="hx-key hx-data"></span>values</span>
+            <span><span class="hx-key hx-axis"></span>axis</span>
+            <span><span class="hx-key hx-head"></span>header</span>
+            <span><span class="hx-chg">FF</span> edited</span>
+            <span class="text-base-content/40">Click a byte, drag or Shift-click for a range. Arrow keys move.</span>
+          </p>
+          <div id="tunehex" class="relative min-h-0 flex-1 overflow-auto outline-none max-lg:h-[70vh]" tabindex="0" aria-label="Image bytes">
+            <div id="tunehexsize" class="relative min-w-max">
+              <div id="tunehexrows" class="absolute top-0 left-0 px-4 font-mono text-xs"></div>
+            </div>
+          </div>
+        </div>
+
+        <aside id="tunedefine" class="w-full shrink-0 overflow-y-auto border-base-content/10 bg-base-200 p-3 max-lg:border-t lg:w-80 lg:border-l" hidden>
+          <div class="flex items-center gap-2">
+            <h3 id="tunedefinetitle" class="min-w-0 flex-1 truncate text-sm font-semibold"></h3>
+            <button id="tunedefineclose" type="button" class="btn btn-ghost btn-xs">Close</button>
+          </div>
+          <p id="tunedefinehint" class="mt-1 text-xs leading-relaxed text-base-content/55"></p>
+          <form id="tunedefineform" class="mt-3 space-y-4" autocomplete="off"></form>
+          <p id="tunedefineerror" class="mt-3 text-xs text-warning" hidden></p>
+          <div class="mt-3 flex gap-2">
+            <button id="tunedefinesave" type="button" class="btn btn-primary btn-sm flex-1">Save</button>
+            <button id="tunedefinedelete" type="button" class="btn btn-ghost btn-sm text-error" title="Take this item out of the definition. The bytes are not changed.">Remove</button>
+          </div>
+        </aside>
       </div>
     </section>
   </div>
@@ -526,5 +596,7 @@
 <script src="/static/dtc.js"></script>
 <script src="/static/tuneplot.js"></script>
 <script src="/static/tune.js"></script>
+<script src="/static/tunehex.js"></script>
+<script src="/static/tunedefs.js"></script>
 </body>
 </html>

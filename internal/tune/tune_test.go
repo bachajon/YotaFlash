@@ -7,8 +7,10 @@ import (
 	"testing"
 )
 
+// demoImage is a blank Tacoma calibration with the demo maps.
 func demoImage() []byte {
 	image := make([]byte, 0x80000)
+	copy(image[0x100c:], "89663-04B82-     ")
 	DemoMaps(image)
 	return image
 }
@@ -26,10 +28,11 @@ func TestScanFindsTheDemoMaps(t *testing.T) {
 	idle, hill, planes := maps[0], maps[1], maps[2]
 
 	if idle.Address != 0x20002 || idle.ID != "m020002" || idle.Name != "Cold idle-up" || idle.Confidence != "candidate" || idle.Note == "" ||
-		idle.X.Count != 11 || idle.Y.Count != 3 || idle.Z != nil {
+		idle.Kind != KindTable || idle.Origin != OriginProfile || idle.Category != "Idle" || idle.X.Count != 11 || idle.Y.Count != 3 || idle.Z != nil {
 		t.Fatalf("idle-up = %+v", idle)
 	}
-	if idle.X.Unit != "°C" || idle.X.Scale != 0.625 || idle.Data.Unit != "rpm" || idle.Data.Scale != 0.78125 {
+	if idle.X.Unit != "°C" || idle.X.Scale != 0.625 || idle.Data.Unit != "rpm" || idle.Data.Scale != 0.78125 || idle.Data.Digits != 1 ||
+		idle.Data.Bits != 16 || !idle.Data.Signed || idle.Data.ColStride != 2 {
 		t.Fatalf("idle-up units = %+v %+v", idle.X, idle.Data)
 	}
 	// -30 °C, row keys 0/1180/2359, 1500 rpm cold and 0 warm; the third row is 200 rpm higher.
@@ -41,7 +44,7 @@ func TestScanFindsTheDemoMaps(t *testing.T) {
 		t.Fatalf("idle-up end = %#x", idle.End)
 	}
 
-	if hill.Address != 0x20202 || hill.Name != "Map 0x020202 · 16×12" || hill.Confidence != "" || hill.X.Scale != 1 || hill.Data.Unit != "" {
+	if hill.Address != 0x20202 || hill.Name != "Map 0x020202 · 16×12" || hill.Confidence != "" || hill.Origin != OriginScan || hill.X.Scale != 1 || hill.Data.Unit != "" {
 		t.Fatalf("hill = %+v", hill)
 	}
 	if word(image, hill.X.Offset+2*15) != 512+512*15 || word(image, hill.Y.Offset+11*hill.Y.Stride) != 640+512*11 || cell(image, hill, 0, 11, 9) != 8000 {
@@ -92,6 +95,31 @@ func TestScanRejectsWhatIsNotAMap(t *testing.T) {
 	put(image, 0x3000, valid...)
 	if maps := Scan(image); len(maps) != 1 || maps[0].Address != 0x4000 {
 		t.Fatalf("found %+v", maps)
+	}
+}
+
+// The names belong to a model profile: an image of another model, or of none,
+// keeps its maps but they stay unnamed.
+func TestNamesNeedTheModelProfile(t *testing.T) {
+	if p := ProfileFor("89663-04B82-"); p == nil || p.ID != "toyota-tacoma-2gr-fks" || ProfileFor("8966304C2100") != p {
+		t.Fatalf("Tacoma profile = %+v", p)
+	}
+	for _, calibration := range []string{"", "89663-0E123", "junk"} {
+		if p := ProfileFor(calibration); p != nil {
+			t.Errorf("%q has profile %s", calibration, p.ID)
+		}
+	}
+	image := demoImage()
+	copy(image[0x100c:], "89663-0E123-     ")
+	maps := Scan(image)
+	if len(maps) != 3 || maps[0].Name != "Map 0x020002 · 11×3" || maps[0].Origin != OriginScan || maps[0].Confidence != "" || maps[0].Data.Unit != "" {
+		t.Fatalf("another model's maps = %+v", maps)
+	}
+	if s := Describe(image); s.Profile != nil {
+		t.Fatalf("profile = %+v", s.Profile)
+	}
+	if s := Describe(demoImage()); s.Profile == nil || s.Profile.Name != "Toyota Tacoma 3.5 L V6 (2GR-FKS)" {
+		t.Fatalf("profile = %+v", s.Profile)
 	}
 }
 
