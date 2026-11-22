@@ -91,7 +91,6 @@ a range with the mouse or Shift and the arrow keys. **Map selection** opens the
 side panel with a live outline. Save a table, value, or flag, then download the
 XDF to keep its definition. **Save BIN** downloads the checksum-corrected image.
 
-![Virtual ECU hex view](../docs/screenshots/tune-hex.png)
 
 The Tune page edits a BIN in the browser and fills the space beside the menu.
 **Open BIN** (or drop a file, or **Open in Tune** on a finished read) lists the
