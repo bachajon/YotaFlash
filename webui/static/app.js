@@ -92,6 +92,9 @@ function route() {
     a.classList.toggle('menu-active', a.dataset.nav === page);
     if (a.dataset.nav === page) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
+  // The tune page fills the space beside the menu: no footer, no gutter above it.
+  $('footer').hidden = page === 'tune';
+  $('recoverywrap').classList.toggle('pt-6', page !== 'tune');
   $('navtoggle').checked = false; // close the phone menu
   document.title = `${PAGES[page]} · YotaFlash`;
   for (const box of document.querySelectorAll(`[data-page="${page}"] .canlog`)) box.scrollTop = box.scrollHeight;
@@ -570,14 +573,19 @@ function updateWifiWarning() {
 
 async function onImagePicked() {
   const file = $('wfile').files[0];
-  $('wfilename').textContent = file ? file.name : 'No file selected';
-  $('wfilename').classList.toggle('text-base-content/50', !file);
+  await setWriteImage(file ? file.name : '', file ? await file.arrayBuffer() : null);
+}
+
+// setWriteImage loads a BIN or CUW as the write image and runs the writer's
+// offline checks on it. The file picker and the tune page both use it.
+async function setWriteImage(name, data) {
+  $('wfilename').textContent = data ? name : 'No file selected';
+  $('wfilename').classList.toggle('text-base-content/50', !data);
   wimage = null;
   wready = false;
   $('wreport').hidden = true;
   updateWriteButton();
-  if (!file) return;
-  const data = await file.arrayBuffer();
+  if (!data) return;
   try {
     const r = await (await api('/api/write/check', { method: 'POST', body: data, headers: { 'Content-Type': 'application/octet-stream' } })).json();
     wimage = data;
@@ -592,7 +600,7 @@ async function onImagePicked() {
     $('wproblem').textContent = r.error || '';
     $('wproblem').hidden = !r.error;
     $('wreport').hidden = false;
-    log(`write target ${file.name}: ${r.ok ? 'ready' : r.error}`);
+    log(`write target ${name}: ${r.ok ? 'ready' : r.error}`);
   } catch (e) {
     toast('Could not check the image: ' + e, 'error');
   }
