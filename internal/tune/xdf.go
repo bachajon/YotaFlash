@@ -245,7 +245,7 @@ func units(f Format) string {
 
 func (a Axis) xdf(id string) xdfAxis {
 	out := xdfAxis{ID: id, UniqueID: "0x0", Units: units(a.Format), Count: strconv.Itoa(a.Count), Decimals: strconv.Itoa(a.Digits),
-		Embed: &xdfEmbed{Type: "1"}, DataType: "0", UnitType: "0", Link: &xdfLink{Index: "0"}}
+		DataType: "0", UnitType: "0", Link: &xdfLink{Index: "0"}}
 	if a.Labels != nil {
 		out.Data = &xdfData{Bits: "16", Major: "0", Minor: "0"}
 		for i, v := range a.Labels {
@@ -256,13 +256,8 @@ func (a Axis) xdf(id string) xdfAxis {
 	}
 	size := a.Bits / 8
 	out.Data = &xdfData{TypeFlags: typeFlags(a.Format), Address: hex(a.Offset), Bits: strconv.Itoa(a.Bits), Major: "0", Minor: "0"}
-	// X runs along a row and Y down a column, so each strides the way the
-	// table's own columns or rows would.
-	if id == "y" {
-		out.Data.Rows, out.Data.Major = strconv.Itoa(a.Count), stride(a.Stride, size)
-	} else {
-		out.Data.Cols, out.Data.Minor = strconv.Itoa(a.Count), stride(a.Stride, size)
-	}
+	out.Embed = &xdfEmbed{Type: "1"}
+	out.Data.Cols, out.Data.Major = strconv.Itoa(a.Count), stride(a.Stride, size)
 	out.Math = equation(a.Format)
 	return out
 }
@@ -279,14 +274,23 @@ func (m Map) cells(plane int) *xdfData {
 	if !d.Big {
 		flags |= xdfLSBFirst
 	}
-	if m.Y.Count > 1 && d.ColStride > d.RowStride { // stored column by column
+	major, minor, column := m.xdfStrides()
+	if column {
 		flags |= xdfColumnMajor
-		out.Major, out.Minor = stride(d.ColStride, m.Y.Count*d.RowStride), stride(d.RowStride, size)
-	} else {
-		out.Major, out.Minor = stride(d.RowStride, m.X.Count*d.ColStride), stride(d.ColStride, size)
 	}
+	out.Major, out.Minor = stride(major, size), stride(minor, size)
 	out.TypeFlags = fmt.Sprintf("0x%02X", flags)
 	return out
+}
+
+func (m Map) xdfStrides() (major, minor int, column bool) {
+	d := m.Data
+	minor = d.RowStride - (m.X.Count-1)*d.ColStride
+	columnMinor := d.ColStride - (m.Y.Count-1)*d.RowStride
+	if columnMinor > 0 && (minor <= 0 || m.Y.Count > 1 && d.ColStride > d.RowStride) {
+		return d.RowStride, columnMinor, true
+	}
+	return d.ColStride, minor, false
 }
 
 // XDF writes the definition as a TunerPro XDF. A map with planes becomes one
@@ -324,6 +328,13 @@ func (d Definition) XDF() ([]byte, error) {
 		return hex(id)
 	}
 	for _, m := range d.Maps {
+		major, minor, _ := m.xdfStrides()
+		if m.Data.RowStride < 0 || m.Data.ColStride < 0 || m.Data.PlaneStride < 0 ||
+			m.X.Stride < 0 || m.Y.Stride < 0 || m.Z != nil && m.Z.Stride < 0 ||
+			m.Kind == KindTable && (major <= 0 || minor <= 0) {
+			f.Header.Description += fmt.Sprintf("\n%s left out: unsupported XDF stride layout", m.Name)
+			continue
+		}
 		if err := m.check(); err != nil {
 			return nil, err
 		}
@@ -550,12 +561,7 @@ func (r *xdfReader) axis(title string, a *xdfAxis, count int) (Axis, error) {
 		return out, err
 	}
 	out.Format, out.Offset = f, address+r.base
-	// Whichever stride the file sets applies: an axis is one run of numbers.
-	text := a.Data.Minor
-	if integerOr(a.Data.Major, 0) != 0 {
-		text = a.Data.Major
-	}
-	out.Stride, err = strideBytes(text, f.Bits/8)
+	out.Stride, err = strideBytes(a.Data.Major, f.Bits/8)
 	return out, err
 }
 
@@ -591,17 +597,18 @@ func (r *xdfReader) table(t xdfTable, id string) (Map, error) {
 	size := f.Bits / 8
 	m.Address = address + r.base
 	m.Data = Cells{Offset: m.Address, Format: f}
-	if integerOr(z.Data.TypeFlags, 0)&xdfColumnMajor != 0 {
-		if m.Data.RowStride, err = strideBytes(z.Data.Minor, size); err == nil {
-			m.Data.ColStride, err = strideBytes(z.Data.Major, rows*m.Data.RowStride)
-		}
-	} else {
-		if m.Data.ColStride, err = strideBytes(z.Data.Minor, size); err == nil {
-			m.Data.RowStride, err = strideBytes(z.Data.Major, cols*m.Data.ColStride)
-		}
-	}
+	major, err := strideBytes(z.Data.Major, size)
 	if err != nil {
 		return m, err
+	}
+	minor, err := strideBytes(z.Data.Minor, size)
+	if err != nil {
+		return m, err
+	}
+	if integerOr(z.Data.TypeFlags, 0)&xdfColumnMajor != 0 {
+		m.Data.RowStride, m.Data.ColStride = major, (rows-1)*major+minor
+	} else {
+		m.Data.ColStride, m.Data.RowStride = major, (cols-1)*major+minor
 	}
 	if m.X, err = r.axis(m.Name, axes["x"], cols); err != nil {
 		return m, err

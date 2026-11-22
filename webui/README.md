@@ -81,6 +81,18 @@ hardware.
 
 ### Tune
 
+Open a BIN or choose **Open in Tune** after a read. The model profile names
+recognized maps. Use **Definitions** to download the working XDF, load an XDF
+alongside found maps, or reset to the model base. **Edit definition** changes
+an item’s layout and display without editing the BIN.
+
+Switch to **Hex** to inspect bytes. Enter a hex offset in **Go to** and select
+a range with the mouse or Shift and the arrow keys. **Map selection** opens the
+side panel with a live outline. Save a table, value, or flag, then download the
+XDF to keep its definition. **Save BIN** downloads the checksum-corrected image.
+
+![Virtual ECU hex view](../docs/screenshots/tune-hex.png)
+
 The Tune page edits a BIN in the browser and fills the space beside the menu.
 **Open BIN** (or drop a file, or **Open in Tune** on a finished read) lists the
 image's maps; pick one to edit it as a table with a 3D surface or curves plot

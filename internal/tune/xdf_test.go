@@ -51,8 +51,8 @@ func TestXDFRoundTrip(t *testing.T) {
 		`size="0x80000"`, `<CATEGORY index="0x0" name="Idle"></CATEGORY>`, `<CATEGORYMEM index="0" category="1"></CATEGORYMEM>`,
 		// Cold idle-up: 11 temperatures, then three rows of a key and 11 speeds, 24 bytes apart.
 		`mmedtypeflags="0x03" mmedaddress="0x20008" mmedelementsizebits="16" mmedcolcount="11" mmedmajorstridebits="0" mmedminorstridebits="0"`,
-		`mmedtypeflags="0x03" mmedaddress="0x2001E" mmedelementsizebits="16" mmedrowcount="3" mmedmajorstridebits="192" mmedminorstridebits="0"`,
-		`mmedtypeflags="0x03" mmedaddress="0x20020" mmedelementsizebits="16" mmedrowcount="3" mmedcolcount="11" mmedmajorstridebits="192" mmedminorstridebits="0"`,
+		`mmedtypeflags="0x03" mmedaddress="0x2001E" mmedelementsizebits="16" mmedcolcount="3" mmedmajorstridebits="192" mmedminorstridebits="0"`,
+		`mmedtypeflags="0x03" mmedaddress="0x20020" mmedelementsizebits="16" mmedrowcount="3" mmedcolcount="11" mmedmajorstridebits="0" mmedminorstridebits="32"`,
 		`<units>Coolant temperature (°C)</units>`, `<MATH equation="X*0.625">`, `<MATH equation="X*0.78125">`, `<MATH equation="X*0.75-48">`, `<MATH equation="X*0.25+100">`,
 		`<LABEL index="2" value="2.25"></LABEL>`, `<mask>0x40</mask>`, `(plane 2 of 2)`,
 	} {
@@ -215,7 +215,7 @@ func TestParseForeignXDF(t *testing.T) {
 		t.Errorf("spark Y = %+v", spark.Y)
 	}
 	// An equation that is not linear is kept and the values read raw.
-	if lambda.Data.Math != "14.7/X" || lambda.Data.Scale != 1 || lambda.Data.ColStride != 4 || lambda.Data.RowStride != 16 || lambda.Data.Big ||
+	if lambda.Data.Math != "14.7/X" || lambda.Data.Scale != 1 || lambda.Data.ColStride != 2 || lambda.Data.RowStride != 10 || lambda.Data.Big ||
 		!reflect.DeepEqual(lambda.X.Labels, []float64{0, 1, 2, 3}) || lambda.Y.Count != 1 {
 		t.Errorf("lambda = %+v", lambda)
 	}
@@ -267,5 +267,33 @@ func TestLinear(t *testing.T) {
 		if scale, add, ok := linear(equation); ok {
 			t.Errorf("%q read as %v, %v", equation, scale, add)
 		}
+	}
+}
+
+func TestXDFColumnStrideAndOmissions(t *testing.T) {
+	m := demoDefinition().Maps[0]
+	m.X, m.Y = index(3), index(2)
+	m.Data.RowStride, m.Data.ColStride = 4, 10
+	bad := m
+	bad.Name = "Negative stride"
+	bad.Data.RowStride = -4
+	file, err := (Definition{Maps: []Map{m, bad}}).XDF()
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(file)
+	for _, want := range []string{`mmedtypeflags="0x07"`, `mmedmajorstridebits="32" mmedminorstridebits="48"`, "Negative stride left out"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("missing %q in XDF", want)
+		}
+	}
+	got, err := ParseXDF(file)
+	if err != nil || len(got.Maps) != 1 || got.Maps[0].Data.RowStride != 4 || got.Maps[0].Data.ColStride != 10 {
+		t.Fatalf("column layout: %+v, %v", got, err)
+	}
+	negative := strings.Replace(text, `mmedmajorstridebits="32" mmedminorstridebits="48"`, `mmedmajorstridebits="-32" mmedminorstridebits="48"`, 1)
+	got, err = ParseXDF([]byte(negative))
+	if err != nil || len(got.Maps) != 0 || len(got.Warnings) != 1 {
+		t.Fatalf("negative stride: %+v, %v", got, err)
 	}
 }
