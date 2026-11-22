@@ -42,7 +42,7 @@ See the [compatibility guide](docs/compatibility.md) for scope and evidence.
 | Pillar | State |
 |--------|-------|
 | **Reading** | ✅ Working, multi-platform, validated byte-for-byte on the reference ECU |
-| **Writing** | ✅ Stock and modified 04B83 writes and 04B82 downgrade and restore verified on the Tacoma bench. 04B82 interrupted-write recovery verified over OBD. The Go CLI supports same-calibration 04B82/04B83 writes and recovery on the virtual ECM. |
+| **Writing** | ✅ Stock and modified 04B83 writes and 04B82 downgrade and restore verified on the Tacoma bench. 04B82 interrupted-write recovery verified over OBD for the full-erase case (partial-write recovery is conditional — see [Writing and recovery](#writing-and-recovery)). The Go CLI supports same-calibration 04B82/04B83 writes and recovery on the virtual ECM. |
 | **Checksumming** | ✅ Offline BIN/CUW preparation for the calibration profiles in the tested corpus |
 
 ### Reading ✅
@@ -56,6 +56,14 @@ See the [read protocol](docs/read-protocol.md).
 The Tacoma reference writer verified stock and modified 04B83 writes, 04B83 → 04B82
 and back, and recovery after an interrupted 04B82 write on a 2 MiB bench ECM.
 Each completed write or recovery passed a full byte-for-byte readback.
+
+**Interrupted-write recovery is conditional, not guaranteed.** The verified case followed a
+full application erase, which leaves an invalid reset vector so the ECU's native loader comes
+up on the next cold boot and can be reflashed over CAN. An interrupt that stops only after the
+first blocks are rewritten leaves a *valid* reset vector; the ECU then boots the half-written
+application instead of the loader, which becomes unreachable over CAN and needs the chip's
+hardware serial-boot mode to recover. See
+[write findings](docs/write-findings.md#interrupted-write-recovery-is-conditional).
 
 YotaFlash's Go CLI implements same-calibration 04B82 and 04B83 BIN writes and
 journaled recovery for the 2 MiB bench profile. The Go write and recovery paths
