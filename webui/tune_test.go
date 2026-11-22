@@ -92,3 +92,26 @@ func TestTuneEndpointsAreOfflineAndGated(t *testing.T) {
 		t.Fatalf("finalizing junk: %s", rec.Body.String())
 	}
 }
+
+func TestTuneXDFEndpoints(t *testing.T) {
+	h := testBackend()
+	const export = "/api/tune/xdf/export"
+	const load = "/api/tune/xdf/import"
+	call(t, h, "POST", export, "{}", "", 403)
+	call(t, h, "POST", load, "<XDFFORMAT/>", "", 403)
+	call(t, h, "POST", export, "{", h.token, 400)
+	call(t, h, "POST", load, "<html/>", h.token, 400)
+	body, err := json.Marshal(tune.Definition{Title: "Virtual definition", Maps: openTune(t, h, h.virtualImage()).Maps})
+	if err != nil {
+		t.Fatal(err)
+	}
+	file := call(t, h, "POST", export, string(body), h.token, 200)
+	if !strings.HasPrefix(file.Header().Get("Content-Type"), "application/xml") {
+		t.Fatal("expected an XML download")
+	}
+	var back tune.Definition
+	err = json.Unmarshal(call(t, h, "POST", load, file.Body.String(), h.token, 200).Body.Bytes(), &back)
+	if err != nil || back.Title != "Virtual definition" || len(back.Maps) == 0 || len(back.Warnings) != 0 {
+		t.Fatalf("round trip: %+v, %v", back, err)
+	}
+}
