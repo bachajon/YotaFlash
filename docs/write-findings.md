@@ -45,7 +45,8 @@ vector, had been rewritten to a valid value**.
 
 **Writer mitigation:** program the reset-vector sector (block 0) **last**, or re-erase it on
 failure, so any interruption leaves an invalid reset vector and the cold-boot loader path
-stays reachable over CAN.
+stays reachable over CAN. A proposed write order, partial-write flow and live-loader recovery
+are in the [safer-write design](safe-write-design.md).
 
 ## Overview
 The native write path has four parts:
