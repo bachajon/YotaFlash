@@ -35,5 +35,6 @@ Replacement retains the manifest and verifies the resulting embedded IDs against
 Prepare the replacement BIN's ROM checksums separately. Rebuilding recalculates
 container CRCs. These commands run offline. The Go bench writer accepts a prepared
 plaintext BIN and applies its own calibration and live ECM checks. Its current
-write scope is same-calibration 2 MiB 04B82 and 04B83 engine images. See the
+write scope is supported checksum profiles for 1.5 and 2 MiB engine images,
+including compatible calibration changes. See the
 [bench write and recovery commands](../webui/README.md#bench-write-and-recovery).

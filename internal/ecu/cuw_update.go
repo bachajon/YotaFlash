@@ -37,7 +37,7 @@ func cidCalibration(cid string) string {
 }
 
 // CheckCUW selects a CUW's engine attachment and checks that this writer can
-// apply it: a 2 MiB engine on the P5-CAN CPU 86 loader, whose destination the
+// apply it: a 1.5/2 MiB engine on the P5-CAN CPU 87/86 loader, whose destination the
 // BIN writer can also program, so an interrupted update stays recoverable.
 func CheckCUW(data []byte) (CUWUpdate, error) {
 	container, err := firmware.ParseCUW(data)
@@ -58,11 +58,12 @@ func CheckCUW(data []byte) (CUWUpdate, error) {
 		return CUWUpdate{}, fmt.Errorf("the CUW has %d engine attachments; one is required", len(engines))
 	}
 	image := engines[0]
-	if image.Target.Protocol != "P5-CAN" || image.Target.CPUType != "86" {
-		return CUWUpdate{}, fmt.Errorf("unsupported CUW loader %s CPU %s (requires P5-CAN CPU 86)", image.Target.Protocol, image.Target.CPUType)
+	cpu := map[int]string{0x180000: "87", 0x200000: "86"}[len(image.Data)]
+	if cpu == "" || image.Target.Protocol != "P5-CAN" || image.Target.CPUType != cpu {
+		return CUWUpdate{}, fmt.Errorf("unsupported CUW loader %s CPU %s for %#x bytes (requires P5-CAN CPU %s)", image.Target.Protocol, image.Target.CPUType, len(image.Data), cpu)
 	}
-	if len(image.Records) != engineSize/firmware.PageSize {
-		return CUWUpdate{}, fmt.Errorf("the CUW engine attachment has %d records, not %d", len(image.Records), engineSize/firmware.PageSize)
+	if len(image.Records) != len(image.Data)/firmware.PageSize {
+		return CUWUpdate{}, fmt.Errorf("the CUW engine attachment has %d records, not %d", len(image.Records), len(image.Data)/firmware.PageSize)
 	}
 	plan, err := CheckProgrammable(image.Data)
 	if err != nil {
@@ -113,10 +114,16 @@ func (b programmingBus) programCUW(adapter, journal string, update CUWUpdate, co
 	if _, err = b.native(400 * time.Millisecond); err != nil && !errors.Is(err, os.ErrDeadlineExceeded) {
 		return err
 	}
-	if err = b.memoryInfo(); err != nil {
+	info, err := b.memoryInfo(len(update.Image.Data))
+	if err != nil {
 		return err
 	}
-	record := recoveryRecord{Version: 2, Adapter: adapter, Target: update.Plan, Source: installed.header}
+	// OEM CUW records are already transformed; never stream them to a loader
+	// requesting plaintext. The BIN path can encode either format.
+	if info[7]&0x80 == 0 {
+		return fmt.Errorf("CUW records require a transformed loader; use the decoded BIN for plaintext mode")
+	}
+	record := recoveryRecord{Version: 3, Adapter: adapter, Target: update.Plan, Source: installed.header, MemoryInfo: info}
 	create := true
 	err = b.updateFlash(update.Image.Records, func(phase string) error {
 		record.Phase = phase
@@ -145,7 +152,7 @@ func (b programmingBus) programCUW(adapter, journal string, update CUWUpdate, co
 // to match the destination, and requires a calibration the CUW lists as a
 // source unless the update is a downgrade (open_flasher.py's rule).
 func (b programmingBus) installedSource(update CUWUpdate) (metadata, error) {
-	installed, err := b.readInstalled()
+	installed, err := b.readInstalled(len(update.Image.Data))
 	if err == nil {
 		err = writeBlocker(installed, update.Image.Data)
 	}

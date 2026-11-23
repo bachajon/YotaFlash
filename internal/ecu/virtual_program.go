@@ -14,6 +14,7 @@ import (
 type VirtualProgram struct {
 	*Virtual
 	target                            []byte
+	memoryInfo                        []byte
 	plan                              firmware.Plan
 	header                            []byte
 	pages                             [][]byte
@@ -32,16 +33,22 @@ type VirtualProgram struct {
 }
 
 func NewVirtualProgram(installed, target []byte) (*VirtualProgram, error) {
-	if len(installed) != engineSize || len(target) != engineSize {
-		return nil, fmt.Errorf("virtual programmer requires 2 MiB images")
+	if !supportedEngineSize(len(installed)) || len(target) != len(installed) {
+		return nil, fmt.Errorf("virtual programmer requires same-size 1.5 or 2 MiB images")
 	}
 	plan, err := firmware.PlanWrite(target)
 	if err != nil {
 		return nil, err
 	}
-	header, pages := firmware.NativeRecords(target, true)
-	return &VirtualProgram{Virtual: NewVirtual(installed), target: bytes.Clone(target), plan: plan, header: header, pages: pages,
-		password: bytes.Clone(installed[0x1004:0x1008])}, nil
+	v := &VirtualProgram{Virtual: NewVirtual(installed), target: bytes.Clone(target), plan: plan,
+		password: bytes.Clone(installed[0x1004:0x1008])}
+	info := bytes.Clone(benchMemory)
+	end := len(installed) - 1
+	info[3], info[4], info[5] = byte(end>>16), byte(end>>8), byte(end)
+	if err := v.SetMemoryInfo(info); err != nil {
+		return nil, err
+	}
+	return v, nil
 }
 
 func (v *VirtualProgram) PowerCycle() {
@@ -215,15 +222,15 @@ func (v *VirtualProgram) nativeRequest(p []byte) error {
 	case v.stage == 0 && len(p) == 1 && (p[0] == 0x3c || p[0] == 5 || p[0] == 0x75):
 	case v.stage == 0 && bytes.Equal(p, []byte{0x76}):
 		v.emit(2, ack)
-		v.emit(2, benchMemory)
+		v.emit(2, v.memoryInfo)
 		v.emit(2, ack)
 		v.stage = 1
 		return nil
 	case v.stage == 1 && bytes.Equal(p, []byte{5}):
 		v.stage = 2
-	case v.stage == 2 && bytes.Equal(p, []byte{0x42, 1, 0xff, 1, 0xff, 0xff}):
+	case v.stage == 2 && bytes.Equal(p, v.headerErase()):
 		v.stage, v.offset = 3, 0
-	case v.stage == 4 && bytes.Equal(p, []byte{0x42, 0, 0, 1, 0xff, 0xff}):
+	case v.stage == 4 && bytes.Equal(p, v.rangeCommand(0x42)):
 		v.stage, v.record, v.offset = 5, 0, 0
 		v.blank = true
 		for i := range v.image {
@@ -343,5 +350,24 @@ func (v *VirtualProgram) updatePiece(p []byte) error {
 		}
 	}
 	v.waitingCommit = true
+	return nil
+}
+
+func (v *VirtualProgram) headerErase() []byte {
+	last := len(v.pages) - 1
+	return []byte{0x42, byte(last >> 8), byte(last), byte(last >> 8), byte(last), 0xff}
+}
+
+// SetMemoryInfo selects a simulated loader's range and ZV encoding before use.
+// These are protocol fixtures, not evidence of a physical controller's trailer.
+func (v *VirtualProgram) SetMemoryInfo(info []byte) error {
+	if v.loader {
+		return fmt.Errorf("cannot change memory profile while loader is active")
+	}
+	if err := validateMemory(info, len(v.image)); err != nil {
+		return err
+	}
+	v.memoryInfo = bytes.Clone(info)
+	v.header, v.pages = firmware.NativeRecords(v.target, info[7]&0x80 != 0)
 	return nil
 }
