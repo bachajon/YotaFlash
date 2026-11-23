@@ -12,7 +12,20 @@ import (
 	"github.com/bachajon/YotaFlash/internal/firmware"
 )
 
-const engineSize = 0x200000
+const engineSize = 0x200000 // original 2 MiB bench fixture; writer geometry comes from the target
+
+func supportedEngineSize(size int) bool { return size == 0x180000 || size == 0x200000 }
+
+// validateMemory checks the inclusive native memory range. The trailer is kept
+// byte-exact in the journal; bit 7 of its middle byte selects transformed ZV.
+func validateMemory(info []byte, size int) error {
+	if !supportedEngineSize(size) || len(info) != 9 ||
+		info[0] != 0 || info[1] != 0 || info[2] != 0 ||
+		int(info[3])<<16|int(info[4])<<8|int(info[5]) != size-1 {
+		return fmt.Errorf("unsupported loader memory profile for %#x bytes: % X", size, info)
+	}
+	return nil
+}
 
 var errApplicationRunning = errors.New("running application detected")
 
@@ -331,19 +344,19 @@ func (b programmingBus) login(password []byte, allowed []string) error {
 	}
 }
 
-func (b programmingBus) memory() error {
+func (b programmingBus) memory(size int) ([]byte, error) {
 	for _, cmd := range []byte{0x3c, 5, 0x75} {
 		if err := b.sendPDU(1, 2, []byte{cmd}, time.Second); err != nil {
-			return err
+			return nil, err
 		}
 		if _, err := b.native(400 * time.Millisecond); err != nil && !errors.Is(err, os.ErrDeadlineExceeded) {
-			return err
+			return nil, err
 		}
 		if err := b.pause(10 * time.Millisecond); err != nil {
-			return err
+			return nil, err
 		}
 	}
-	return b.memoryInfo()
+	return b.memoryInfo(size)
 }
 
 // report gives programmed the image bytes done after each committed piece:
@@ -354,19 +367,22 @@ func (b programmingBus) report(record, sent, size, records int) {
 	}
 }
 
-// memoryInfo asks the loader for its memory map (76) and requires the bench profile.
-func (b programmingBus) memoryInfo() error {
+// memoryInfo checks the target geometry before any erase and returns the format trailer.
+func (b programmingBus) memoryInfo(size int) ([]byte, error) {
 	if err := b.command([]byte{0x76}, time.Second); err != nil {
-		return err
+		return nil, err
 	}
 	info, err := b.native(time.Second)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	if !bytes.Equal(info, benchMemory) {
-		return fmt.Errorf("unsupported loader memory profile: % X", info)
+	if err := validateMemory(info, size); err != nil {
+		return nil, err
 	}
-	return b.ack(time.Second)
+	if err := b.ack(time.Second); err != nil {
+		return nil, err
+	}
+	return bytes.Clone(info), nil
 }
 
 func (b programmingBus) commit() error {
@@ -405,15 +421,16 @@ func (b programmingBus) write(plan firmware.Plan, header []byte, records [][]byt
 	if err := b.command([]byte{5}, 5*time.Second); err != nil {
 		return err
 	}
+	last := len(records) - 1
 	for _, region := range []struct {
 		name    string
 		first   []byte
 		records [][]byte
-	}{{"header", []byte{1, 0xff}, [][]byte{header}}, {"flash", []byte{0, 0}, records}} {
+	}{{"header", []byte{byte(last >> 8), byte(last)}, [][]byte{header}}, {"flash", []byte{0, 0}, records}} {
 		if err := phase(region.name + "_started"); err != nil {
 			return err
 		}
-		erase := []byte{0x42, region.first[0], region.first[1], 1, 0xff, 0xff}
+		erase := []byte{0x42, region.first[0], region.first[1], byte(last >> 8), byte(last), 0xff}
 		if err := b.command(erase, 15*time.Second); err != nil {
 			return fmt.Errorf("%s erase: %w", region.name, err)
 		}

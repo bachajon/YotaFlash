@@ -60,6 +60,8 @@ gearbox writes and recovery. Its physical results cover the tested 2 MiB ECM
 and the 04B82/04B83 transition, including a byte-exact readback after interrupted
 04B82 write recovery.
 
-YotaFlash's Go writer currently accepts same-calibration 2 MiB 04B82 and
-04B83 engine BINs on the `04 97 01` loader profile. Its write and recovery
-verification is virtual. See [write findings](write-findings.md).
+YotaFlash's Go writer accepts checksum-correct 1.5 and 2 MiB engine BINs
+with compatible installed loader metadata, plus P5-CAN CPU 87/86 CUW updates.
+Erase ranges, metadata reads, and recovery checks use the actual image size.
+Its write and recovery verification is virtual, including 1.5 MiB 04B04.
+This does not add gearbox writing or establish physical 1.5 MiB recovery. See [write findings](write-findings.md).

@@ -66,13 +66,13 @@ func IsDowngrade(installed, destination string) bool {
 }
 
 // readInstalled reads the installed metadata over diagnostics before arming.
-func (b programmingBus) readInstalled() (metadata, error) {
+func (b programmingBus) readInstalled(size int) (metadata, error) {
 	if _, err := b.diagnostic(0x700, []byte{0x10, 3}, 2*time.Second); err != nil {
 		return metadata{}, err
 	}
 	var blocks [][]byte
 	var err error
-	for _, field := range []struct{ offset, size int }{{0x1000, 36}, {engineSize - 36, 36}, {0x3082, 2}} {
+	for _, field := range []struct{ offset, size int }{{0x1000, 36}, {size - 36, 36}, {0x3082, 2}} {
 		request := []byte{0x23, 0x15, 1, 0, byte(field.offset >> 16), byte(field.offset >> 8), byte(field.offset), byte(field.size)}
 		var r []byte
 		if r, err = b.diagnostic(0x700, request, 2*time.Second); err != nil {

@@ -19,10 +19,42 @@ engine CID after ignition cycling. That trace showed a full second transfer for
 verification and a distinct completion command. The open writer's bench readback
 evidence applies to its own completion path. See [Tacoma bench status](https://github.com/bachajon/tacoma/blob/b393623/README.md#2-writing--verified-on-the-04b83-bench-ecm).
 
-YotaFlash's Go CLI implements same-calibration 04B82 and 04B83 writes for
-the 2 MiB engine profile with trailer `04 97 01`. Go write and recovery
-have virtual-ECU coverage. The hardware results above came from the Tacoma
-reference writer. See the [Go bench commands](../webui/README.md#bench-write-and-recovery).
+YotaFlash's Go writer supports 1.5 and 2 MiB engine BINs and CPU 87/86 CUW
+updates. The installed metadata mirror and native memory range must match the
+target size. BIN encoding follows memory-info byte 7 bit `0x80`; OEM CUW records
+require transformed mode. Version-3 journals bind recovery to the exact memory
+map, including its encoding trailer. Legacy journals retain the original 2 MiB
+`04 97 01` profile. Go write and recovery have virtual-ECU coverage, including
+04B04; the hardware results above came from the Tacoma reference writer. See the [Go bench commands](../webui/README.md#bench-write-and-recovery).
+
+## Go dynamic-size validation — 2026-11-22
+
+The Go tests cover both 1.5 and 2 MiB BINs in plaintext and transformed mode,
+CPU 87/86 CUW selection, interrupted writes, full virtual readback, and journal
+compatibility. The real stock 04B04 CUW is a golden fixture (384 flash records;
+stock finalizer `55 63 A0 6F B8`). Browser-backend coverage checks that 04B04 is
+writable, writes a modified image, and reads it back byte-for-byte. The existing
+CI unit and integration groups execute these tests on Linux, macOS and Windows.
+Both groups passed locally with `-race`; `go vet` and macOS/Windows-386 builds passed.
+
+An additional run used the TCP J2534 virtual ECU on the Mac. A corrected 04B04
+BIN was changed at `0x40000`; the write was deliberately cancelled after 32 KiB,
+then restarted using its version-3 recovery journal. The completed capture was
+independently decoded using Tacoma's Python LZF decoder:
+
+- 385 records: one separate header plus 384 flash records.
+- Erases: `42 01 7F 01 7F FF`, then `42 00 00 01 7F FF`.
+- Memory map: `00 00 00 17 FF FF 00 11 00` (plaintext fixture).
+- All 1,572,864 transmitted flash bytes matched the modified target.
+- Target SHA-256: `f93fb1aa9769b12a5020d611dd637a2d09de635505dee3d5170f1fe851d29119`.
+- Modified-target finalizer: `55 64 CC 6E 8C`.
+
+Local capture, interrupted journal, verifier, and result are kept in the Tacoma
+research checkout under `wican-transport/flash_capture/go-04b04-dynamic-20261122/`.
+That TCP fixture acknowledges and captures transfers; it does not persist flash
+or model MCU boot failures. This run proves transport and payload reproduction.
+Persistent simulated readback comes from the Go integration tests, not that TCP
+fixture. No physical ECU was contacted for this validation.
 
 ## Interrupted-write recovery is conditional
 

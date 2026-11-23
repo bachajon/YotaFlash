@@ -40,11 +40,11 @@ func TestNativeWriteOrder(t *testing.T) {
 	commit := []byte{0x50}
 	link, bus := loaderLink(t,
 		loaderCall([]byte{0x05}, ack),
-		loaderCall([]byte{0x42, 0x01, 0xff, 0x01, 0xff, 0xff}, ack),
+		loaderCall([]byte{0x42, 0, 0, 0, 0, 0xff}, ack),
 		loaderCall(header, ack),
 		loaderCall(commit, ack, loaderFrame(1, 0x40), ack),
 		loaderCall(commit, ack, loaderFrame(1, 0x00), ack),
-		loaderCall([]byte{0x42, 0x00, 0x00, 0x01, 0xff, 0xff}, ack),
+		loaderCall([]byte{0x42, 0, 0, 0, 0, 0xff}, ack),
 		loaderCall(flash, ack),
 		loaderCall(commit, ack, loaderFrame(1, 0x00), ack),
 		loaderCall(finalizer[:], ack),
@@ -125,10 +125,10 @@ func TestNativeMemoryProfileMustMatchBeforeErase(t *testing.T) {
 	for _, tc := range []struct {
 		name        string
 		lastAddress byte
-		encoding    byte
+		start       byte
 	}{
-		{"different flash geometry", 0x17, 0x97},
-		{"different loader encoding", 0x1f, 0x17},
+		{"different flash geometry", 0x17, 0},
+		{"nonzero memory start", 0x1f, 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			ack := loaderACK()
@@ -136,10 +136,10 @@ func TestNativeMemoryProfileMustMatchBeforeErase(t *testing.T) {
 				loaderCall([]byte{0x3c}, ack),
 				loaderCall([]byte{0x05}, ack),
 				loaderCall([]byte{0x75}, ack),
-				loaderCall([]byte{0x76}, ack, loaderFrame(0x10, 9, 0, 0, 0, tc.lastAddress, 0xff, 0xff)),
-				exchange{loaderBytes(0x30, 0, 0), []Frame{loaderFrame(0x21, 4, tc.encoding, 1)}},
+				loaderCall([]byte{0x76}, ack, loaderFrame(0x10, 9, 0, 0, tc.start, tc.lastAddress, 0xff, 0xff)),
+				exchange{loaderBytes(0x30, 0, 0), []Frame{loaderFrame(0x21, 4, 0x97, 1)}},
 			)
-			err := bus.memory()
+			_, err := bus.memory(engineSize)
 			if err == nil || !strings.Contains(err.Error(), "unsupported loader memory profile") || len(link.steps) != 0 {
 				t.Fatalf("memory gate returned %v with %d remaining exchanges", err, len(link.steps))
 			}

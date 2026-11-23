@@ -65,9 +65,11 @@ application instead of the loader, which becomes unreachable over CAN and needs 
 hardware serial-boot mode to recover. See
 [write findings](docs/write-findings.md#interrupted-write-recovery-is-conditional).
 
-YotaFlash's Go CLI implements same-calibration 04B82 and 04B83 BIN writes and
-journaled recovery for the 2 MiB bench profile. The Go write and recovery paths
-are verified against a virtual ECM. Live validation of those paths is pending.
+YotaFlash's Go writer supports checksum-correct 1.5 and 2 MiB engine BINs,
+compatible calibration changes, CPU 87/86 CUW updates, and journaled recovery.
+Geometry and wire encoding come from the target and the loader's memory map;
+recovery requires the same recorded map. Go validation uses virtual ECUs,
+including 1.5 MiB 04B04. Physical validation of these Go paths is pending.
 See the [Go bench commands](webui/README.md#bench-write-and-recovery) and
 [write findings](docs/write-findings.md).
 

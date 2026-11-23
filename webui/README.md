@@ -140,7 +140,7 @@ calibrations when `YOTAFLASH_TUNE_IMAGES` points at a directory of BINs.
 ### Write and recovery
 
 Writes from the **Read & Write ECU** card use the same Go code and gates as
-the CLI writer. Any checksum-correct 2 MiB engine BIN can be written,
+the CLI writer. Any checksum-correct 1.5 or 2 MiB engine BIN can be written,
 including a calibration change or a downgrade:
 
 1. Choosing a file runs the writer's offline checks (size, mirrored metadata,
@@ -234,13 +234,22 @@ its own recovery journal when programming begins.
 
 ### Bench write and recovery
 
-The Go CLI writes checksum-correct 2 MiB engine BINs on the bench loader
-profile with memory-info trailer `04 97 01`, following the hardware-proven
-Tacoma open writer: it reads the installed mirrored metadata live, requires
+The Go CLI writes checksum-correct 1.5 and 2 MiB engine BINs, following the
+Tacoma reference writer's size-dependent protocol: it reads the installed mirrored metadata live, requires
 the target to share its loader layout (or, for the same calibration, identical
 metadata and `0x3082` field), and logs in with the installed calibration's
 password. The header record carries the destination's password, so the
 journal keeps the installed metadata and recovery tries both passwords.
+The loader must report a zero-based memory range matching the target size.
+BIN transfer encoding follows its memory-info flag; version-3 journals save
+that complete profile and reject changes during recovery. Old version-1/2
+journals remain limited to the original 2 MiB `04 97 01` profile.
+
+The last 4 KiB page index is `0x017F` for 1.5 MiB and `0x01FF` for 2 MiB.
+It determines both erase commands and CUW verification ranges. CUW manifests
+must pair CPU 87 with 1.5 MiB or CPU 86 with 2 MiB; OEM records require the
+loader's transformed mode. Decoded BINs support plaintext mode as well.
+These Go paths are virtually tested; physical 1.5 MiB write/recovery is unverified.
 
 ```sh
 go run ./cmd/yotaflash -write -transport serial:///dev/cu.wchusbserialDEVICE -image corrected.bin -journal bench-recovery.json
