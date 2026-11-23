@@ -11,8 +11,10 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -81,15 +83,38 @@ func saveImage(output string, data []byte) error {
 	return nil
 }
 
-func serve(port int, transport string) error {
+func serve(port int, transport string, openUI bool) error {
 	listener, err := net.Listen("tcp4", fmt.Sprintf("127.0.0.1:%d", port))
 	if err != nil {
 		return err
 	}
 	host := listener.Addr().String()
-	fmt.Printf("YotaFlash at http://%s/\n", host)
+	url := fmt.Sprintf("http://%s/", host)
+	fmt.Printf("YotaFlash at %s\n", url)
+	if openUI {
+		openBrowser(url)
+	}
 	server := &http.Server{Handler: webui.NewHandler(host, transport), ReadHeaderTimeout: 5 * time.Second}
 	return server.Serve(listener)
+}
+
+// openBrowser opens the system's default web browser at url. Failure is non-fatal: the URL
+// is already printed, so the user can open it by hand.
+func openBrowser(url string) {
+	var cmd *exec.Cmd
+	switch runtime.GOOS {
+	case "windows":
+		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", url)
+	case "darwin":
+		cmd = exec.Command("open", url)
+	default:
+		cmd = exec.Command("xdg-open", url)
+	}
+	if err := cmd.Start(); err != nil {
+		fmt.Fprintf(os.Stderr, "could not open a browser (%v); open %s manually\n", err, url)
+		return
+	}
+	go cmd.Wait() // reap the launcher without blocking the server
 }
 
 func program(address, input, journal string, recover bool) error {
@@ -169,6 +194,7 @@ func main() {
 	selftest := flag.Bool("self-test", false, "verify a virtual flash read without hardware")
 	web := flag.Bool("web", false, "serve the browser UI on loopback")
 	port := flag.Int("port", 8765, "web UI port")
+	noBrowser := flag.Bool("no-browser", false, "when serving the UI, do not open a web browser")
 	input := flag.String("image", "", "BIN, native ZV or CUW for offline preparation")
 	correct := flag.Bool("fix-checksum", false, "write a checksum-corrected copy of -image to -out")
 	record := flag.String("check-plan", "", "validate -image against a previously recorded offline plan")
@@ -215,12 +241,12 @@ func main() {
 	var err error
 	if *input != "" {
 		err = prepare(*input, *output, *record, *correct, options)
-	} else if *web {
-		err = serve(*port, *address) // with no -transport the page starts on the virtual ECU
+	} else if *web || *address == "" {
+		// -web, or a bare run with no -transport: serve the browser UI (the page starts on
+		// the virtual ECU). A read needs an explicit target, so with none we open the UI
+		// rather than guessing a WiCAN address and timing out.
+		err = serve(*port, *address, !*noBrowser)
 	} else {
-		if *address == "" {
-			*address = "tcp://192.168.0.10:3333"
-		}
 		if *end == 0 {
 			*end = map[string]int{"1.28M": 0x140000, "1.5M": 0x180000, "2M": 0x200000}[*size]
 		}
