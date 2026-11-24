@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -118,11 +119,11 @@ func TestCUWNativeRoundTripAndInvalidStreams(t *testing.T) {
 	}
 }
 
-func TestReferenceProfileDerivesUnknownEngineC16(t *testing.T) {
+func TestReferenceProfileConfirmsUnknownEngineRule(t *testing.T) {
 	data := make([]byte, 0x200000)
 	copy(data[0x100c:0x101d], "89663-TEST0-     ")
 	data[0x40000] = 0x72
-	expected := Profile{Size: len(data), UsesU16: true, C16: 0x1234}
+	expected := Profile{Size: len(data), UsesU16: true}
 	stock, err := Fix(data, expected)
 	if err != nil {
 		t.Fatal(err)
@@ -132,8 +133,14 @@ func TestReferenceProfileDerivesUnknownEngineC16(t *testing.T) {
 		t.Fatal(err)
 	}
 	got, err := ReferenceProfile(reference)
-	if err != nil || got != expected {
+	if err != nil || got != expected || WordSum(stock) != EngineWordSum {
 		t.Fatalf("derived %+v, %v", got, err)
+	}
+	unbalanced := reference
+	unbalanced.Data = bytes.Clone(stock)
+	unbalanced.Data[0x3080] ^= 1
+	if _, err := ReferenceProfile(unbalanced); err == nil || !strings.Contains(err.Error(), "word sum") {
+		t.Fatalf("accepted an engine original whose word sum is not 0xAA55: %v", err)
 	}
 	target := reference
 	target.Data = bytes.Clone(reference.Data)

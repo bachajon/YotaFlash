@@ -20,6 +20,8 @@ firmware preparation command writes a corrected copy using the
 [known profiles](../internal/firmware/checksum.go) or a trusted original with the same
 calibration. The reference must have valid stored checksums. For an unknown profile,
 `-fix-checksum -adler-only` updates the Adler-32 field while preserving the 16-bit field.
+On an edited engine image this leaves the 16-bit word sum different from `0xAA55`, so the
+balancing word at `0x3080` still has to be set (see [checksum findings](../docs/checksum-findings.md)).
 Use `-stock-reference` with a plaintext BIN to check a factory source list or
 validate a same-calibration reference. A matching source CID is package evidence.
 Live compatibility depends on the controller and loader profile.

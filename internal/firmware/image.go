@@ -197,6 +197,7 @@ func SelectImage(images []Image, module, calibration string) (Image, error) {
 }
 
 // ReferenceProfile derives a checksum profile only from an explicitly supplied trusted original.
+// An unlisted engine original must already balance to EngineWordSum.
 func ReferenceProfile(original Image) (Profile, error) {
 	stored, err := Stored(original.Data)
 	if err != nil {
@@ -220,7 +221,10 @@ func ReferenceProfile(original Image) (Profile, error) {
 	if original.Data[0x3082] != 0 || original.Data[0x3083] != 0 || !profile.UsesU16 && stored.U16 != 0 {
 		return Profile{}, fmt.Errorf("reference uses an uncharacterized nonzero checksum field")
 	}
-	profile.C16 = stored.U16 - actual.U16
+	if actual.U16 != stored.U16 {
+		return Profile{}, fmt.Errorf("reference word sum is %#06x, not %#06x; its 16-bit checksum is uncharacterized",
+			WordSum(original.Data), EngineWordSum)
+	}
 	return profile, nil
 }
 
