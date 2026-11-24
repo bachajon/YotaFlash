@@ -10,13 +10,13 @@ import (
 
 func TestChecksumReferenceVectors(t *testing.T) {
 	image := make([]byte, 0x200000)
-	profile := Profile{len(image), 0x45ba, true}
+	profile := Profile{len(image), true}
 	for _, tc := range []struct {
 		oddHeavy bool
 		want     Checksums
 	}{
-		{false, Checksums{0x43d8, 0x01e00001}},
-		{true, Checksums{0xbadb, 0xaae1ec01}},
+		{false, Checksums{0xa874, 0x01e00001}},
+		{true, Checksums{0x1076, 0xaae1ec01}},
 	} {
 		if tc.oddHeavy {
 			for i := 0; i < len(image); i += 2 {
@@ -75,8 +75,9 @@ func TestPlanAndRecoveryRejectDifferentValidImage(t *testing.T) {
 }
 
 func TestChecksumProfilesAndFinalizers(t *testing.T) {
-	// These vectors use an independent Adler-32 calculation and a sum of unpacked
-	// little-endian words. Each covers the entire synthetic image.
+	// These vectors use an independent Adler-32 calculation, a sum of unpacked
+	// little-endian 16-bit words balanced to 0xAA55 (engine only) and a sum of
+	// unpacked 32-bit words. Each covers the entire synthetic image.
 	for _, tc := range []struct {
 		cal       string
 		size      int
@@ -84,8 +85,8 @@ func TestChecksumProfilesAndFinalizers(t *testing.T) {
 		finalizer [5]byte
 		sha       string
 	}{
-		{"89663-04B82-", 0x200000, Checksums{0x7f89, 0x2932ecbb}, [5]byte{0x55, 0x79, 0xaa, 0xbb, 0x22}, "f56064a136397c428ed8c3a369b7cd9fd52b79007c530b144bd6e3771876b29f"},
-		{"89663-04B04-", 0x180000, Checksums{0xa8dd, 0x6881b0f1}, [5]byte{0x55, 0xb9, 0xff, 0xa0, 0xac}, "deaea9fa168ab44ca2fa161c8a90e8dfc016ed901339dc9cba66a8e458686b01"},
+		{"89663-04B82-", 0x200000, Checksums{0x1194, 0x2932ecbb}, [5]byte{0x55, 0x79, 0xaa, 0x4d, 0x2d}, "e4d8bfdb5cf13d8c09b2267295b1867d79cce620a75d460bafe67a8deffb47b0"},
+		{"89663-04B04-", 0x180000, Checksums{0x160d, 0x6881b0f1}, [5]byte{0x55, 0xb9, 0xff, 0x0d, 0xdc}, "7a2e7f89786fbc0bec7d980e2d2dd483ef1b9dd19a3d4fb71039230b8293eeea"},
 		{"89665-04070-A", 0x140000, Checksums{0, 0x34f29323}, [5]byte{0x55, 0x06, 0xed, 0xe1, 0x12}, "91e11ecfa419cd72c625d84b53033c343b81c3551130afbe28cd34ca22a26bd1"},
 	} {
 		t.Run(tc.cal, func(t *testing.T) {
