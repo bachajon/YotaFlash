@@ -97,7 +97,9 @@ The Tune page edits a BIN in the browser and fills the space beside the menu.
 image's maps; pick one to edit it as a table with a 3D surface or curves plot
 beside it. Select cells by click, drag, Shift-click or the arrow keys, then
 type a value and press Enter, press `+` / `-` to step, or use the percent and
-Revert buttons. Undo and redo cover every edit. **Save BIN** downloads the
+Revert buttons. Click a row or column header to select it, or the top-left
+corner to select the whole grid. **Smooth** averages each selected cell with
+its selected neighbors in one pass. Undo and redo cover every edit. **Save BIN** downloads the
 image with its ROM checksums corrected; **Send to Read & Write** loads that
 corrected image as the write image. Nothing is written to an ECU from this
 page.

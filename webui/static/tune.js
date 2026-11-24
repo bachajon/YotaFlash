@@ -295,6 +295,7 @@ function tuneSelect(id, plane = 0) {
   $('tunenumeric').hidden = m.kind === 'flag';
   $('tuneflagwrap').hidden = m.kind !== 'flag';
   $('tuneall').hidden = single;
+  $('tunesmooth').hidden = single;
 
   // Curves suit a map of a few rows; a surface suits the rest.
   const flat = m.y.count < 2 || m.x.count < 2;
@@ -327,12 +328,28 @@ function tuneRange() {
 
 const TUNE_TH = 'sticky bg-base-100 px-2 py-1 text-right font-mono text-xs font-normal tabular-nums text-base-content/60 whitespace-nowrap';
 
+function tuneHeaderButton(header, label, text, select) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'block w-full cursor-pointer text-right';
+  button.style.minHeight = '1em';
+  button.textContent = text;
+  button.setAttribute('aria-label', label);
+  button.title = label;
+  header.addEventListener('click', () => {
+    select();
+    $('tunegrid').focus({ preventScroll: true });
+  });
+  return button;
+}
+
 function tuneRenderTable() {
   const m = tune.map;
   const table = m.kind === 'table'; // a value or a flag is one cell with no axes
   const head = document.createElement('tr');
   const corner = document.createElement('th');
   corner.className = `${TUNE_TH} left-0 top-0 z-20`;
+  corner.append(tuneHeaderButton(corner, 'Select all cells', '', tuneSelectAll));
   head.append(corner);
   $('tuneaxes').textContent = table
     ? `Columns → ${tuneLabel(m.x, 'X')} · Rows ↓ ${tuneLabel(m.y, 'Y')} · Cells: ${tuneLabel(m.data, 'raw value')}`
@@ -340,7 +357,11 @@ function tuneRenderTable() {
   for (let c = 0; c < m.x.count; c++) {
     const th = document.createElement('th');
     th.className = `${TUNE_TH} top-0 z-10`;
-    th.textContent = tuneFmt(tuneAxis(m.x, c), m.x);
+    th.scope = 'col';
+    th.append(tuneHeaderButton(th, `Select column ${c + 1}`, tuneFmt(tuneAxis(m.x, c), m.x), () => {
+      tune.sel = { r0: 0, c0: c, r1: m.y.count - 1, c1: c };
+      tunePaint();
+    }));
     head.append(th);
   }
   const thead = document.createElement('thead');
@@ -351,7 +372,11 @@ function tuneRenderTable() {
     const tr = document.createElement('tr');
     const th = document.createElement('th');
     th.className = `${TUNE_TH} left-0 z-10`;
-    th.textContent = tuneFmt(tuneAxis(m.y, r), m.y);
+    th.scope = 'row';
+    th.append(tuneHeaderButton(th, `Select row ${r + 1}`, tuneFmt(tuneAxis(m.y, r), m.y), () => {
+      tune.sel = { r0: r, c0: 0, r1: r, c1: m.x.count - 1 };
+      tunePaint();
+    }));
     if (table) tr.append(th);
     tune.cells.push([]);
     for (let c = 0; c < m.x.count; c++) {
@@ -394,6 +419,7 @@ function tunePaint() {
     $('tuneflagtext').textContent = on ? 'On' : 'Off';
   }
   const s = tuneRect();
+  $('tunesmooth').disabled = !s || (s.r0 === s.r1 && s.c0 === s.c1);
   if (!s) {
     $('tunesel').textContent = 'No cells selected';
   } else {
@@ -460,7 +486,7 @@ function tuneEdit(next) {
     for (let c = s.c0; c <= s.c1; c++) {
       const off = tuneCell(m, tune.plane, r, c);
       const old = tuneRead(tune.dv, m.data, off);
-      const want = next(tuneShown(m, tune.dv, off), tuneShown(m, tune.odv, off));
+      const want = next(tuneShown(m, tune.dv, off), tuneShown(m, tune.odv, off), r, c);
       if (!Number.isFinite(want)) continue;
       const raw = tuneStored(m, want, old);
       if (raw !== old) changes.push([off, old, raw]);
@@ -473,6 +499,25 @@ function tuneEdit(next) {
   tune.undo.push({ map: m.id, plane: tune.plane, sel: tune.sel, f, changes });
   tune.redo = [];
   tuneAfterEdit();
+}
+
+// One pass over the selected area. tuneEdit stages writes until all averages
+// have been calculated, so each neighborhood uses the original values.
+function tuneSmooth() {
+  const m = tune.map;
+  const bounds = tuneRect();
+  if (m?.kind !== 'table' || !bounds) return;
+  tuneEdit((_value, _original, row, col) => {
+    let sum = 0;
+    let count = 0;
+    for (let r = Math.max(bounds.r0, row - 1); r <= Math.min(bounds.r1, row + 1); r++) {
+      for (let c = Math.max(bounds.c0, col - 1); c <= Math.min(bounds.c1, col + 1); c++) {
+        sum += tuneShown(m, tune.dv, tuneCell(m, tune.plane, r, c));
+        count++;
+      }
+    }
+    return sum / count;
+  });
 }
 
 // tuneRecount counts the edited cells of every item. An edit can land in
@@ -790,6 +835,7 @@ $('tunevalue').addEventListener('keydown', (e) => {
 });
 $('tunerevert').addEventListener('click', () => tuneEdit((v, original) => original));
 $('tuneall').addEventListener('click', tuneSelectAll);
+$('tunesmooth').addEventListener('click', tuneSmooth);
 $('tuneundo').addEventListener('click', () => tuneStep(-1));
 $('tuneredo').addEventListener('click', () => tuneStep(1));
 $('tunesave').addEventListener('click', tuneSave);
