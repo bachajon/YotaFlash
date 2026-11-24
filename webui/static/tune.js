@@ -336,8 +336,8 @@ function tuneHeaderButton(header, label, text, select) {
   button.textContent = text;
   button.setAttribute('aria-label', label);
   button.title = label;
-  header.addEventListener('click', () => {
-    select();
+  header.addEventListener('click', (e) => {
+    select(e.metaKey || e.ctrlKey);
     $('tunegrid').focus({ preventScroll: true });
   });
   return button;
@@ -358,8 +358,8 @@ function tuneRenderTable() {
     const th = document.createElement('th');
     th.className = `${TUNE_TH} top-0 z-10`;
     th.scope = 'col';
-    th.append(tuneHeaderButton(th, `Select column ${c + 1}`, tuneFmt(tuneAxis(m.x, c), m.x), () => {
-      tune.sel = { r0: 0, c0: c, r1: m.y.count - 1, c1: c };
+    th.append(tuneHeaderButton(th, `Select column ${c + 1}`, tuneFmt(tuneAxis(m.x, c), m.x), (add) => {
+      tuneSetSelection({ r0: 0, c0: c, r1: m.y.count - 1, c1: c }, add);
       tunePaint();
     }));
     head.append(th);
@@ -373,8 +373,8 @@ function tuneRenderTable() {
     const th = document.createElement('th');
     th.className = `${TUNE_TH} left-0 z-10`;
     th.scope = 'row';
-    th.append(tuneHeaderButton(th, `Select row ${r + 1}`, tuneFmt(tuneAxis(m.y, r), m.y), () => {
-      tune.sel = { r0: r, c0: 0, r1: r, c1: m.x.count - 1 };
+    th.append(tuneHeaderButton(th, `Select row ${r + 1}`, tuneFmt(tuneAxis(m.y, r), m.y), (add) => {
+      tuneSetSelection({ r0: r, c0: 0, r1: r, c1: m.x.count - 1 }, add);
       tunePaint();
     }));
     if (table) tr.append(th);
@@ -400,6 +400,7 @@ function tunePaint() {
   const m = tune.map;
   if (!m) return;
   const [lo, hi] = tuneRange();
+  let count = 0, singleCell;
   for (let r = 0; r < m.y.count; r++) {
     for (let c = 0; c < m.x.count; c++) {
       const off = tuneCell(m, tune.plane, r, c);
@@ -409,7 +410,9 @@ function tunePaint() {
       const t = m.kind === 'flag' ? 0.2 + 0.4 * v : hi === lo ? 0.5 : (v - lo) / (hi - lo);
       td.style.backgroundColor = `hsl(${220 - 220 * t} 70% 40% / 0.55)`;
       const edited = tuneDiffers(m, off);
-      td.className = `${TUNE_TD}${edited ? ' font-bold underline decoration-warning decoration-2 underline-offset-2' : ''}${tuneSelected(r, c) ? ' ring-2 ring-inset ring-white' : ''}`;
+      const selected = tuneSelected(r, c);
+      if (selected) { count++; singleCell = td; }
+      td.className = `${TUNE_TD}${edited ? ' font-bold underline decoration-warning decoration-2 underline-offset-2' : ''}${selected ? ' ring-2 ring-inset ring-white' : ''}`;
       td.title = edited ? `was ${tuneText(m, tuneShown(m, tune.odv, off))}${tuneUnit(m.data)}` : '';
     }
   }
@@ -418,15 +421,9 @@ function tunePaint() {
     $('tuneflag').checked = on;
     $('tuneflagtext').textContent = on ? 'On' : 'Off';
   }
-  const s = tuneRect();
-  $('tunesmooth').disabled = !s || (s.r0 === s.r1 && s.c0 === s.c1);
-  if (!s) {
-    $('tunesel').textContent = 'No cells selected';
-  } else {
-    const n = (s.r1 - s.r0 + 1) * (s.c1 - s.c0 + 1);
-    const one = n === 1 ? ` = ${tune.cells[s.r0][s.c0].textContent}${tuneUnit(m.data)}` : '';
-    $('tunesel').textContent = `${n} cell${n === 1 ? '' : 's'} selected${one}`;
-  }
+  $('tunesmooth').disabled = count < 2;
+  const one = count === 1 ? ` = ${singleCell.textContent}${tuneUnit(m.data)}` : '';
+  $('tunesel').textContent = count ? `${count} cell${count === 1 ? '' : 's'} selected${one}` : 'No cells selected';
   tuneDraw();
 }
 
@@ -437,8 +434,26 @@ function tuneRect() {
 }
 
 function tuneSelected(r, c) {
-  const s = tuneRect();
-  return !!s && r >= s.r0 && r <= s.r1 && c >= s.c0 && c <= s.c1;
+  const s = tune.sel;
+  if (!s) return false;
+  return (r >= Math.min(s.r0, s.r1) && r <= Math.max(s.r0, s.r1) &&
+    c >= Math.min(s.c0, s.c1) && c <= Math.max(s.c0, s.c1)) ||
+    !!s.extra?.has(r * tune.map.x.count + c);
+}
+
+function tuneSetSelection(range, add) {
+  const previous = tuneRect();
+  if (add && previous) {
+    // Keep prior selections separate from the active Shift/drag range.
+    // Copy the set because undo entries retain the previous selection.
+    const extra = new Set(tune.sel.extra);
+    for (let r = previous.r0; r <= previous.r1; r++) {
+      for (let c = previous.c0; c <= previous.c1; c++) extra.add(r * tune.map.x.count + c);
+    }
+    tune.sel = { ...range, extra };
+  } else {
+    tune.sel = range;
+  }
 }
 
 let tuneFrame = 0;
@@ -482,8 +497,10 @@ function tuneEdit(next) {
     return;
   }
   const changes = [];
-  for (let r = s.r0; r <= s.r1; r++) {
-    for (let c = s.c0; c <= s.c1; c++) {
+  const bounds = tune.sel.extra ? { r0: 0, r1: m.y.count - 1, c0: 0, c1: m.x.count - 1 } : s;
+  for (let r = bounds.r0; r <= bounds.r1; r++) {
+    for (let c = bounds.c0; c <= bounds.c1; c++) {
+      if (!tuneSelected(r, c)) continue;
       const off = tuneCell(m, tune.plane, r, c);
       const old = tuneRead(tune.dv, m.data, off);
       const want = next(tuneShown(m, tune.dv, off), tuneShown(m, tune.odv, off), r, c);
@@ -505,13 +522,13 @@ function tuneEdit(next) {
 // have been calculated, so each neighborhood uses the original values.
 function tuneSmooth() {
   const m = tune.map;
-  const bounds = tuneRect();
-  if (m?.kind !== 'table' || !bounds) return;
+  if (m?.kind !== 'table' || !tune.sel) return;
   tuneEdit((_value, _original, row, col) => {
     let sum = 0;
     let count = 0;
-    for (let r = Math.max(bounds.r0, row - 1); r <= Math.min(bounds.r1, row + 1); r++) {
-      for (let c = Math.max(bounds.c0, col - 1); c <= Math.min(bounds.c1, col + 1); c++) {
+    for (let r = Math.max(0, row - 1); r <= Math.min(m.y.count - 1, row + 1); r++) {
+      for (let c = Math.max(0, col - 1); c <= Math.min(m.x.count - 1, col + 1); c++) {
+        if (!tuneSelected(r, c)) continue;
         sum += tuneShown(m, tune.dv, tuneCell(m, tune.plane, r, c));
         count++;
       }
@@ -614,11 +631,12 @@ function tuneSetValue() {
 
 // ---- selection ----------------------------------------------------------------------
 
-function tunePick(r, c, extend) {
+function tunePick(r, c, extend, add = false) {
   const m = tune.map;
   r = Math.max(0, Math.min(m.y.count - 1, r));
   c = Math.max(0, Math.min(m.x.count - 1, c));
-  tune.sel = extend && tune.sel ? { ...tune.sel, r1: r, c1: c } : { r0: r, c0: c, r1: r, c1: c };
+  if (extend && tune.sel && !add) tune.sel = { ...tune.sel, r1: r, c1: c };
+  else tuneSetSelection({ r0: r, c0: c, r1: r, c1: c }, add);
   tunePaint();
   tune.cells[r][c].scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
@@ -628,7 +646,7 @@ $('tunetable').addEventListener('pointerdown', (e) => {
   const td = e.target.closest('td');
   if (!td || e.button !== 0) return;
   tuneDragging = true;
-  tunePick(+td.dataset.r, +td.dataset.c, e.shiftKey);
+  tunePick(+td.dataset.r, +td.dataset.c, e.shiftKey, e.metaKey || e.ctrlKey);
   $('tunegrid').focus({ preventScroll: true });
   e.preventDefault();
 });
@@ -717,7 +735,7 @@ function tuneSelectAll() {
     down = null;
     if (moved || !tune.map) return;
     const hit = tunePlot.pick(...at(e));
-    if (hit) tunePick(hit.r, hit.c, e.shiftKey);
+    if (hit) tunePick(hit.r, hit.c, e.shiftKey, e.metaKey || e.ctrlKey);
   });
   canvas.addEventListener('pointerleave', () => {
     tunePlot.setHover(null);
