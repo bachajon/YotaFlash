@@ -24,8 +24,8 @@ executable's bitness. USB serial runs SLCAN at 2 Mbaud. **Network address** is
 the fallback for WiFi: `tcp://host:3333` for SLCAN or `j2534://host:6809` for
 the WiCAN raw-CAN server. Starting with `-transport` preselects that device.
 
-**Read ECU** reads the module chosen beside it: **Engine** (`0x700`, 1.5 or
-2 MiB) or **TCM** (`0x701`, 1.25 MiB). Both use `23 15 01` in the extended
+**Read ECU** reads the module chosen in the card's header: **Engine ECM**
+(`0x700`, 1.5 or 2 MiB) or **TCM** (`0x701`, 1.25 MiB). Both use `23 15 01` in the extended
 session; a TCM dump is named from the TCM's own `F181` and `0x100C`, for
 example `896650407000_89665-04070-A-….bin`.
 

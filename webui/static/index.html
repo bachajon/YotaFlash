@@ -125,7 +125,10 @@
               Read &amp; Write ECU
             </h2>
             <div class="flex flex-wrap gap-2">
-              <button id="selftest" class="btn btn-ghost btn-sm">Self-test</button>
+              <select id="rmodule" class="select select-sm w-auto" aria-label="Module to read" title="Module Read ECU reads">
+                <option value="engine">Engine ECM</option>
+                <option value="transmission">TCM</option>
+              </select>
               <button id="cancel" class="btn btn-outline btn-error btn-sm" hidden>Cancel</button>
             </div>
           </div>
@@ -141,18 +144,12 @@
               <span id="wfilename" class="min-w-0 truncate text-sm text-base-content/50">No file selected</span>
             </label>
           </fieldset>
-          <div class="flex flex-wrap gap-2">
-            <div class="join flex min-w-0 flex-1 basis-52">
-              <select id="rmodule" class="select select-sm join-item w-auto shrink-0" aria-label="Module to read" title="Module to read">
-                <option value="engine">Engine</option>
-                <option value="transmission">TCM</option>
-              </select>
-              <button id="read" class="btn btn-primary btn-sm join-item min-w-0 flex-1 whitespace-nowrap">
-                <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
-                Read ECU
-              </button>
-            </div>
-            <button id="wstart" class="btn btn-error btn-sm flex-1 basis-32 whitespace-nowrap" disabled>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="read" class="btn btn-primary btn-sm">
+              <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+              Read ECU
+            </button>
+            <button id="wstart" class="btn btn-error btn-sm" disabled>
               <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5"/></svg>
               Start write
             </button>
