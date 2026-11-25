@@ -15,6 +15,7 @@ import (
 
 	"github.com/bachajon/YotaFlash/internal/ecu"
 	"github.com/bachajon/YotaFlash/internal/firmware"
+	"github.com/bachajon/YotaFlash/internal/vecu"
 )
 
 // The confirmation phrases match the CLI's. The page sends the phrase after a
@@ -67,15 +68,7 @@ type pendingWrite struct {
 	Phase       string `json:"phase,omitempty"`
 }
 
-func defaultStateDir() string {
-	if dir := os.Getenv("YOTAFLASH_STATE_DIR"); dir != "" {
-		return dir
-	}
-	if dir, err := os.UserConfigDir(); err == nil {
-		return filepath.Join(dir, "YotaFlash")
-	}
-	return "yotaflash-state"
-}
+func defaultStateDir() string { return vecu.StateDir() }
 
 // pendingFiles are the recovery journal (owned by ecu.ProgramEngine), the exact
 // target image, and the record naming the adapter the write went through.
@@ -414,6 +407,10 @@ func (b *backend) programLink(transport string, image []byte, recover bool, upda
 		if err != nil {
 			return nil, err
 		}
+		profile := b.vehicleLocked().Profile
+		v.SetIdentity(b.simIdentityLocked())
+		v.Faults = b.simFaults
+		v.Gateway, v.NoWrite = profile.Modules.Gateway, !profile.Write
 		b.sim, b.simSHA = v, sum
 	}
 	if recover {

@@ -82,6 +82,41 @@ func NewVirtualFaults() *VirtualFaults {
 	return f
 }
 
+// NewVirtualFaultsFor reports the given UDS codes ("P0171-00") as confirmed
+// with the MIL lit (status AF) on the engine and the transmission core, and
+// their base codes (P0171) as stored and pending OBD codes. The ECM's own OBD
+// numbering can differ (UDS P2120-14 is OBD P2122); a listed code is reported
+// under its own number. No codes means a clean vehicle.
+func NewVirtualFaultsFor(engine, transmission []string) (*VirtualFaults, error) {
+	f := &VirtualFaults{}
+	for _, list := range []struct {
+		codes []string
+		into  *[][4]byte
+	}{{engine, &f.engine}, {transmission, &f.gearbox}} {
+		for _, code := range list.codes {
+			d, err := ParseDTCID(code)
+			if err != nil {
+				return nil, err
+			}
+			*list.into = append(*list.into, [4]byte{d[0], d[1], d[2], 0xaf})
+			if !hasPair(f.stored, d[0], d[1]) {
+				f.stored = append(f.stored, d[0], d[1])
+			}
+		}
+	}
+	f.pending = append([]byte(nil), f.stored...)
+	return f, nil
+}
+
+func hasPair(pairs []byte, hi, lo byte) bool {
+	for ; len(pairs) >= 2; pairs = pairs[2:] {
+		if pairs[0] == hi && pairs[1] == lo {
+			return true
+		}
+	}
+	return false
+}
+
 // merge takes the faults' statuses and adds the faults the full list left out.
 func merge(all, faults [][4]byte) [][4]byte {
 	for _, fault := range faults {

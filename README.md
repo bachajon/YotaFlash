@@ -120,7 +120,10 @@ to detect the flash size from mirrored Gen-2 metadata.
 Read (live progress → **Download .bin** + SHA-256), **Read identification** (VIN / part / cal),
 a read-only **CAN console**, and a built-in **🧪 virtual ECU** so the whole page works with no
 adapter and no car. Loopback-only and gated by a per-launch token. More:
-[webui/README.md](webui/README.md).
+[webui/README.md](webui/README.md). The **Virtual ECU** page chooses the vehicle it
+presents (synthetic, your own BIN, or a stock Tacoma from the bundled CUW packages) and can
+serve it to Techstream or PCMflash over the network
+([docs/blackbox-re.md](docs/blackbox-re.md)).
 
 ### CLI
 

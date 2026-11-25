@@ -6,7 +6,12 @@
 //   { mode: '3d' | 'curves', nx, ny, value(r, c), xValue(c), yValue(r),
 //     xLabel(c), yLabel(r), zLabel(v), xName, yName, zName,
 //     selected(r, c), changed(r, c) }
-// After a draw, tunePlot.pick(x, y) returns the nearest cell {r, c}.
+// or, for several curves of a family on one plot,
+//   { mode: 'overlay', groups, series: [{ id, name, group, dashed, active, n,
+//     x(c), y(c), changed(c) }], xLabel(v), zLabel(v), xName, zName, selected(c) }
+// where each series has its own X breakpoints and only the active one has a
+// selection. After a draw, tunePlot.pick(x, y) returns the nearest cell
+// {r, c}, with the series id in an overlay.
 
 const tunePlot = (() => {
   const view = { yaw: -0.65, pitch: 0.5, zoom: 1 };
@@ -56,13 +61,13 @@ const tunePlot = (() => {
     const primary = theme('--color-primary');
     const warning = theme('--color-warning');
     for (const p of points) {
-      if (d.changed(p.r, p.c)) {
+      if (p.s ? p.s.changed(p.c) : d.changed(p.r, p.c)) {
         ctx.beginPath();
         ctx.arc(p.x, p.y, 2.5, 0, 2 * Math.PI);
         ctx.fillStyle = warning;
         ctx.fill();
       }
-      if (d.selected(p.r, p.c)) {
+      if (p.s ? p.s.active && d.selected(p.c) : d.selected(p.r, p.c)) {
         ctx.beginPath();
         ctx.arc(p.x, p.y, 4, 0, 2 * Math.PI);
         ctx.fillStyle = '#fff';
@@ -73,7 +78,7 @@ const tunePlot = (() => {
       }
     }
     if (hover) {
-      const p = points.find((q) => q.r === hover.r && q.c === hover.c);
+      const p = points.find((q) => q.r === hover.r && q.c === hover.c && q.id === hover.id);
       if (p) {
         ctx.beginPath();
         ctx.arc(p.x, p.y, 6.5, 0, 2 * Math.PI);
@@ -309,10 +314,127 @@ const tunePlot = (() => {
     markers(ctx, d);
   }
 
+  // overlay draws a family's curves on shared axes: the active one thick with
+  // its points, the others thinner, a downshift or OFF line dashed, and a
+  // legend in the corner with more room.
+  function overlay(ctx, W, H, d) {
+    let x0 = Infinity, x1 = -Infinity, lo = Infinity, hi = -Infinity;
+    for (const s of d.series) {
+      for (let c = 0; c < s.n; c++) {
+        const x = s.x(c);
+        const y = s.y(c);
+        x0 = Math.min(x0, x); x1 = Math.max(x1, x);
+        lo = Math.min(lo, y); hi = Math.max(hi, y);
+      }
+    }
+    const pad = (hi - lo) * 0.06 || 1;
+    const y0 = lo - pad;
+    const y1 = hi + pad;
+    const left = 60;
+    const right = 16;
+    const top = 14;
+    const bottom = 44;
+    const X = (v) => left + ((v - x0) / (x1 - x0 || 1)) * (W - left - right);
+    const Y = (v) => H - bottom - ((v - y0) / (y1 - y0)) * (H - top - bottom);
+    const text = theme('--color-base-content');
+    ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = text;
+    ctx.fillStyle = text;
+
+    const grid = (v0, v1, n, line, label) => {
+      const step = nice(v1 - v0, n);
+      for (let v = Math.ceil(v0 / step) * step; v <= v1 + step * 1e-9; v += step) {
+        ctx.globalAlpha = 0.12;
+        ctx.beginPath();
+        line(v);
+        ctx.stroke();
+        ctx.globalAlpha = 0.7;
+        label(v);
+      }
+    };
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    grid(y0, y1, 6, (v) => { ctx.moveTo(left, Y(v)); ctx.lineTo(W - right, Y(v)); }, (v) => ctx.fillText(d.zLabel(v), left - 8, Y(v)));
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    grid(x0, x1, Math.max(2, Math.floor((W - left - right) / 70)), (v) => { ctx.moveTo(X(v), top); ctx.lineTo(X(v), H - bottom); },
+      (v) => ctx.fillText(d.xLabel(v), X(v), H - bottom + 8));
+    ctx.globalAlpha = 0.95;
+    ctx.fillText(d.xName, (left + W - right) / 2, H - 16);
+    ctx.textAlign = 'left';
+    ctx.fillText(d.zName, 8, 0);
+
+    const color = (s) => `hsl(${(s.group * 360) / Math.max(1, d.groups) + 200} 80% 62%)`;
+    points = [];
+    ctx.lineJoin = 'round';
+    for (const s of [...d.series.filter((s) => !s.active), ...d.series.filter((s) => s.active)]) {
+      ctx.beginPath();
+      for (let c = 0; c < s.n; c++) {
+        const x = X(s.x(c));
+        const y = Y(s.y(c));
+        if (c) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+        points.push({ r: 0, c, x, y, id: s.id, s });
+      }
+      ctx.setLineDash(s.dashed ? [6, 4] : []);
+      ctx.globalAlpha = s.active ? 1 : 0.75;
+      ctx.strokeStyle = color(s);
+      ctx.lineWidth = s.active ? 2.75 : 1.5;
+      ctx.stroke();
+      if (s.active) {
+        ctx.setLineDash([]);
+        ctx.fillStyle = color(s);
+        for (let c = 0; c < s.n; c++) {
+          ctx.beginPath();
+          ctx.arc(X(s.x(c)), Y(s.y(c)), 3, 0, 2 * Math.PI);
+          ctx.fill();
+        }
+      }
+    }
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+
+    // The legend: one column, in the top corner whose lines leave more room,
+    // and none on a plot too short for it.
+    const rowH = 14;
+    const width = Math.max(...d.series.map((s) => ctx.measureText(s.name).width)) + 30;
+    const height = d.series.length * rowH + 8;
+    if (top + height > H - bottom) {
+      markers(ctx, d);
+      return;
+    }
+    const corner = (x) => d.series.reduce((n, s) => n + [...Array(s.n).keys()].filter((c) => Math.abs(X(s.x(c)) - x) < width && Y(s.y(c)) < top + height).length, 0);
+    const lx = corner(left + 4 + width / 2) <= corner(W - right - 4 - width / 2) ? left + 4 : W - right - 4 - width;
+    ctx.globalAlpha = 0.85;
+    ctx.fillStyle = theme('--color-base-100');
+    ctx.fillRect(lx, top, width, height);
+    ctx.globalAlpha = 1;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    d.series.forEach((s, i) => {
+      const y = top + 4 + rowH * i + rowH / 2;
+      ctx.beginPath();
+      ctx.setLineDash(s.dashed ? [4, 3] : []);
+      ctx.moveTo(lx + 4, y);
+      ctx.lineTo(lx + 22, y);
+      ctx.strokeStyle = color(s);
+      ctx.lineWidth = s.active ? 2.75 : 1.5;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = s.active ? text : color(s);
+      ctx.font = `${s.active ? 'bold ' : ''}11px ui-monospace, SFMono-Regular, Menlo, monospace`;
+      ctx.fillText(s.name, lx + 26, y);
+    });
+    ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace';
+    markers(ctx, d);
+  }
+
   function draw(canvas, d) {
     const [ctx, W, H] = fit(canvas);
     if (!d || W < 40 || H < 40) return;
-    if (d.mode === 'curves') curves(ctx, W, H, d); else surface(ctx, W, H, d);
+    if (d.mode === 'overlay') overlay(ctx, W, H, d);
+    else if (d.mode === 'curves') curves(ctx, W, H, d);
+    else surface(ctx, W, H, d);
   }
 
   // pick returns the cell drawn nearest to a canvas position, within reach px.
@@ -326,7 +448,7 @@ const tunePlot = (() => {
         bestD = dd;
       }
     }
-    return best && { r: best.r, c: best.c };
+    return best && { r: best.r, c: best.c, id: best.id };
   }
 
   return {

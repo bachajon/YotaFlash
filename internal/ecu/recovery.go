@@ -119,7 +119,7 @@ func simulated(link Link) bool {
 		}
 		link = wrapper.Unwrap()
 	}
-	_, ok := link.(*VirtualProgram)
+	_, ok := link.(interface{ simulatedBus() })
 	return ok
 }
 

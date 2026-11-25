@@ -83,7 +83,7 @@ function clog(text, kind) {
 }
 
 // ---- pages -------------------------------------------------------------------
-const PAGES = { rw: 'Read & Write ECU', dtc: 'Trouble codes', console: 'CAN Console', tune: 'Tune' };
+const PAGES = { rw: 'Read & Write ECU', dtc: 'Trouble codes', console: 'CAN Console', tune: 'Tune', vecu: 'Virtual ECU' };
 
 function route() {
   const page = location.hash.replace(/^#\/?/, '') in PAGES ? location.hash.replace(/^#\/?/, '') : 'rw';

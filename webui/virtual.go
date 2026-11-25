@@ -1,11 +1,12 @@
 package webui
 
 import (
+	"bytes"
+	"fmt"
 	"time"
 
 	"github.com/bachajon/YotaFlash/internal/ecu"
-	"github.com/bachajon/YotaFlash/internal/firmware"
-	"github.com/bachajon/YotaFlash/internal/tune"
+	"github.com/bachajon/YotaFlash/internal/vecu"
 )
 
 // simFrameRate paces the virtual ECM's CAN frames so a 2 MiB read takes about
@@ -63,27 +64,53 @@ func (b *backend) pace(transport, phase string) {
 	}
 }
 
-// The web UI's sim:// device is one stateful virtual bench ECM. Reads and
-// identification see its current flash, and a completed virtual write replaces
+// The web UI's sim:// device is one stateful virtual vehicle: the active
+// Virtual ECU profile. Reads and identification see its current flash, and a
+// completed virtual write (from this page or a tool on the listener) replaces
 // that flash, so a dump can be written back and a readback shows the result.
 
-// virtualFlash is the starting image: the reader's deterministic virtual flash,
-// stamped as a 04B82 calibration with valid ROM checksums so it is writable.
-func virtualFlash() []byte {
-	image := ecu.VirtualFlashImage(0x200000)
-	meta := ecu.VirtualMetadata("89663-04B82-") // the shared loader layout and a 04B82 password
-	copy(image[0x1000:], meta)
-	copy(image[len(image)-36:], meta)
-	clear(image[0x3082:0x3084]) // the 0x3082 field is zero in factory images
-	tune.DemoMaps(image)        // synthetic maps, so the tune page has something to edit
-	profile, err := firmware.Lookup(image)
-	if err == nil {
-		image, err = firmware.Fix(image, profile)
+// virtualFlash is the synthetic demo's starting image.
+func virtualFlash() []byte { return vecu.SyntheticEngine() }
+
+// vehicleLocked is the active profile, resolved on first use; callers hold
+// b.mu. A stored profile that no longer resolves falls back to the default,
+// and the page is told why.
+func (b *backend) vehicleLocked() *vecu.Vehicle {
+	if b.simVehicle == nil {
+		name := b.profiles.Active()
+		v, err := b.resolveProfile(name)
+		if err != nil {
+			b.simNote = fmt.Sprintf("Profile %q is not usable (%v); sim:// presents %q.", name, err, vecu.DefaultName)
+			v, _ = vecu.Resolve(vecu.Builtins()[0])
+		}
+		b.applyVehicleLocked(v)
 	}
+	return b.simVehicle
+}
+
+// applyVehicleLocked makes sim:// present v from its original images and codes.
+func (b *backend) applyVehicleLocked(v vecu.Vehicle) {
+	b.simVehicle = &v
+	b.simFlash = bytes.Clone(v.Engine)
+	b.simGearbox = bytes.Clone(v.Gearbox)
+	b.simFaults = v.Faults()
+	b.sim, b.simSHA = nil, ""
+}
+
+// resolveProfile loads a built-in or saved profile by name.
+func (b *backend) resolveProfile(name string) (vecu.Vehicle, error) {
+	p, _, err := b.profiles.Find(name)
 	if err != nil {
-		panic("virtual flash: " + err.Error()) // fixed inputs, so a failure is a bug
+		return vecu.Vehicle{}, err
 	}
-	return image
+	return vecu.Resolve(p)
+}
+
+// simIdentityLocked is what sim:// reports besides its engine flash.
+func (b *backend) simIdentityLocked() ecu.VirtualIdentity {
+	id := b.vehicleLocked().Identity()
+	id.Gearbox = b.simGearbox
+	return id
 }
 
 func (b *backend) virtualImage() []byte {
@@ -94,27 +121,24 @@ func (b *backend) virtualImage() []byte {
 
 // currentVirtualImage is virtualImage for callers that hold b.mu.
 func (b *backend) currentVirtualImage() []byte {
-	if b.simFlash == nil {
-		b.simFlash = virtualFlash()
-	}
+	b.vehicleLocked()
 	return b.simFlash
 }
 
 func (b *backend) setVirtualImage(image []byte) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	b.vehicleLocked()
 	b.simFlash = append([]byte(nil), image...)
 }
 
-// openLink opens an adapter; sim:// reaches the virtual bench ECM.
+// openLink opens an adapter; sim:// reaches the virtual vehicle.
 func (b *backend) openLink(transport string) (ecu.Link, error) {
 	if transport == "sim://" {
-		v := ecu.NewVirtual(b.virtualImage())
 		b.mu.Lock()
-		if b.simFaults == nil {
-			b.simFaults = ecu.NewVirtualFaults() // shared, so a clear lasts across requests
-		}
-		v.Faults = b.simFaults
+		v := ecu.NewVirtual(b.currentVirtualImage())
+		v.SetIdentity(b.simIdentityLocked())
+		v.Faults = b.simFaults // shared, so a clear lasts across requests
 		b.mu.Unlock()
 		if b.simPacing {
 			return &paced{Link: v, rate: simFrameRate}, nil

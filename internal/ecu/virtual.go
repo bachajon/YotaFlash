@@ -7,6 +7,8 @@ import (
 	"os"
 	"strings"
 	"time"
+
+	"github.com/bachajon/YotaFlash/internal/firmware"
 )
 
 // Virtual models the read-only Gen-2 diagnostic session at the CAN-frame boundary.
@@ -18,15 +20,61 @@ type Virtual struct {
 	reply       []byte
 	queue       []Frame
 	rx          uint16 // reply ID of the request in progress
+	id          VirtualIdentity
+	tcmExtended bool // the transmission core's extended session, for its reads
 	// Faults are the trouble codes it reports; the web UI shares one store.
 	Faults *VirtualFaults
 }
 
-// virtualIDs are the identification DIDs the real ECM answers; it rejects others.
-var virtualIDs = map[uint16]string{
-	// A synthetic, well-formed 2020 Tacoma VIN (Mexico, serial 000001).
-	0xf190: "3TMCZ5AN6LM000001", 0xf181: "89663SIM0000",
-	0x0105: "\x00\x00\x00\x00SIM01\x00\x00", // hardware, framed like the truck's "04L01"
+// VirtualIdentity is what a virtual ECM reports besides its engine flash: the
+// vehicle profile's VIN and hardware ID, and the transmission core.
+type VirtualIdentity struct {
+	VIN      string // DID F190 and OBD 09 02; "" reports an unprogrammed (blank) VIN
+	Hardware string // DID 0105, framed like the truck's "04L01"
+	TCM      bool   // a transmission core answers on 0x701/0x709
+	// Gearbox is the transmission core's flash. Its calibration answers F181
+	// and 23 reads it in the extended session. Nil keeps the bench capture's
+	// ID (896650410100) and refuses reads, as the synthetic demo does.
+	Gearbox []byte
+}
+
+// DemoIdentity is the synthetic demo's: a well-formed 2020 Tacoma VIN
+// (Mexico, serial 000001), hardware "SIM01" and the bench transmission core.
+var DemoIdentity = VirtualIdentity{VIN: "3TMCZ5AN6LM000001", Hardware: "SIM01", TCM: true}
+
+// SetIdentity replaces what the ECM reports besides its engine flash.
+func (v *Virtual) SetIdentity(id VirtualIdentity) {
+	if id.Gearbox != nil {
+		id.Gearbox = append([]byte(nil), id.Gearbox...)
+	}
+	v.id = id
+}
+
+// vin is the VIN the ECM reports; an unprogrammed spare reports 17 zero bytes.
+func (v *Virtual) vin() string {
+	if v.id.VIN == "" {
+		return strings.Repeat("\x00", 17)
+	}
+	return v.id.VIN
+}
+
+// did answers the identification DIDs the real ECM answers besides F181.
+func (v *Virtual) did(id uint16) (string, bool) {
+	switch id {
+	case 0xf190:
+		return v.vin(), true
+	case 0x0105:
+		return "\x00\x00\x00\x00" + v.id.Hardware + "\x00\x00", true
+	}
+	return "", false
+}
+
+// gearboxID is the transmission core's F181 calibration ID.
+func (v *Virtual) gearboxID() string {
+	if cal := firmware.Calibration(v.id.Gearbox); len(cal) >= 11 {
+		return strings.ReplaceAll(cal[:11], "-", "") + "00"
+	}
+	return capturedGearboxID
 }
 
 // PartNumber is the calibration part number in the ROM metadata block at
@@ -53,11 +101,12 @@ func (v *Virtual) calibrationID() string {
 			return strings.ReplaceAll(part, "-", "") + "00"
 		}
 	}
-	return virtualIDs[0xf181]
+	return "89663SIM0000"
 }
 
+// NewVirtual is a virtual ECM with the synthetic demo's identity.
 func NewVirtual(image []byte) *Virtual {
-	return &Virtual{image: append([]byte(nil), image...), Faults: NewVirtualFaults()}
+	return &Virtual{image: append([]byte(nil), image...), Faults: NewVirtualFaults(), id: DemoIdentity}
 }
 
 // VirtualImage generates the deterministic reader fixture.
@@ -160,9 +209,12 @@ func (v *Virtual) answerOBD(req []byte) []byte {
 	case len(req) == 2 && req[0] == 1 && capturedPIDs[req[1]] != "":
 		return append([]byte{0x41, req[1]}, unhex(capturedPIDs[req[1]])...)
 	case len(req) == 2 && req[0] == 1 && req[1] == 1:
+		// The MIL and the stored-code count lead the captured readiness bytes
+		// (97: lamp on, 0x17 codes); a clear leaves neither.
 		monitors := unhex(capturedMonitors)
-		if len(f.stored) == 0 {
-			monitors[0] = 0 // no MIL and no codes after a clear
+		monitors[0] = 0
+		if n := len(f.stored) / 2; n > 0 {
+			monitors[0] = 0x80 | byte(min(n, 0x7f))
 		}
 		return append([]byte{0x41, 1}, monitors...)
 	case len(req) == 1 && (req[0] == 3 || req[0] == 7 || req[0] == 0x0a):
@@ -190,19 +242,41 @@ func (v *Virtual) dtcRequest(req []byte, list func(*VirtualFaults) [][4]byte) []
 	return nil
 }
 
+// answerGearbox answers the transmission core, or nothing when the vehicle has none.
 func (v *Virtual) answerGearbox(req []byte) []byte {
+	if !v.id.TCM {
+		return nil
+	}
 	if reply := v.dtcRequest(req, func(f *VirtualFaults) [][4]byte { return f.gearbox }); reply != nil {
 		return reply
 	}
 	switch {
 	case len(req) == 2 && req[0] == 0x10 && (req[1] == 1 || req[1] == 3):
+		v.tcmExtended = req[1] == 3
 		return []byte{0x50, req[1], 0, 0x32, 1, 0xf4}
 	case len(req) == 3 && req[0] == 0x22 && req[1] == 0xf1 && req[2] == 0x81:
-		return append(append([]byte{0x62, 0xf1, 0x81, 1}, capturedGearboxID...), 0, 0, 0, 0)
+		return append(append([]byte{0x62, 0xf1, 0x81, 1}, v.gearboxID()...), 0, 0, 0, 0)
 	case len(req) == 2 && req[0] == 0x3e && req[1] == 0:
 		return []byte{0x7e, 0}
+	case req[0] == 0x23 && v.id.Gearbox != nil:
+		return readMemory(req, v.id.Gearbox, v.tcmExtended)
 	}
 	return []byte{0x7f, req[0], 0x11}
+}
+
+// readMemory answers 23 15 01 <address> <size> from a flash image; the ECM
+// reads only in the extended session.
+func readMemory(req, image []byte, extended bool) []byte {
+	if !extended {
+		return []byte{0x7f, 0x23, 0x7f}
+	}
+	if len(req) == 8 && req[1] == 0x15 && req[2] == 1 {
+		off, size := uint64(binary.BigEndian.Uint32(req[3:7])), uint64(req[7])
+		if size > 0 && off+size <= uint64(len(image)) {
+			return append([]byte{0x63}, image[off:off+size]...)
+		}
+	}
+	return []byte{0x7f, 0x23, 0x31}
 }
 
 func (v *Virtual) answerEngine(req []byte) []byte {
@@ -223,7 +297,7 @@ func (v *Virtual) answerEngine(req []byte) []byte {
 			case 0x00: // PIDs 02, 04 and 06 supported
 				reply = []byte{0x49, 0, 0x54, 0, 0, 0}
 			case 0x02:
-				reply = append([]byte{0x49, 2, 1}, virtualIDs[0xf190]...)
+				reply = append([]byte{0x49, 2, 1}, v.vin()...)
 			case 0x04:
 				calid := make([]byte, 16)
 				copy(calid, PartNumber(v.image[min(0x1000, len(v.image)):min(0x1024, len(v.image))]))
@@ -240,24 +314,14 @@ func (v *Virtual) answerEngine(req []byte) []byte {
 			did := binary.BigEndian.Uint16(req[1:])
 			if did == 0xf181 { // count, ID, terminator, as the truck's ECM sends it
 				reply = append(append([]byte{0x62, 0xf1, 0x81, 1}, v.calibrationID()...), 0)
-			} else if id, ok := virtualIDs[did]; ok {
+			} else if id, ok := v.did(did); ok {
 				reply = append([]byte{0x62, req[1], req[2]}, []byte(id)...)
 			} else {
 				reply[2] = 0x31
 			}
 		}
 	case 0x23:
-		reply[2] = 0x31
-		if !v.extended {
-			reply[2] = 0x7f
-			break
-		}
-		if len(req) == 8 && req[1] == 0x15 && req[2] == 1 {
-			off, size := uint64(binary.BigEndian.Uint32(req[3:7])), uint64(req[7])
-			if size > 0 && off+size <= uint64(len(v.image)) {
-				reply = append([]byte{0x63}, v.image[off:off+size]...)
-			}
-		}
+		reply = readMemory(req, v.image, v.extended)
 	case 0x3e:
 		if len(req) == 2 && req[1] == 0x80 {
 			return nil

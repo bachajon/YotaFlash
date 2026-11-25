@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/bachajon/YotaFlash/internal/ecu"
+	"github.com/bachajon/YotaFlash/internal/vecu"
 	"github.com/bachajon/YotaFlash/internal/vehicle"
 )
 
@@ -84,12 +85,17 @@ type backend struct {
 	traffic                traffic             // the open link's CAN messages, for the console
 	bus                    monitor             // the receive-only bus monitor
 
-	state     string              // durable directory for interrupted-write recovery
-	writer    *writeJob           // latest write or recovery run
-	sim       *ecu.VirtualProgram // rehearsal bench ECM behind sim://
-	simSHA    string              // target the rehearsal ECM was built for
-	simFlash  []byte              // current flash of the virtual bench ECM
-	simFaults *ecu.VirtualFaults  // trouble codes of the virtual ECM
+	state      string              // durable directory for interrupted-write recovery
+	writer     *writeJob           // latest write or recovery run
+	sim        *ecu.VirtualProgram // rehearsal bench ECM behind sim://
+	simSHA     string              // target the rehearsal ECM was built for
+	simVehicle *vecu.Vehicle       // the active Virtual ECU profile, resolved
+	simNote    string              // why the stored active profile was not usable
+	simFlash   []byte              // current engine flash of the virtual vehicle
+	simGearbox []byte              // current transmission flash (nil: the synthetic core)
+	simFaults  *ecu.VirtualFaults  // trouble codes of the virtual vehicle
+	profiles   *vecu.Store         // saved Virtual ECU profiles and the active one
+	listener   vecu.Listener       // the reverse-engineering listener
 
 	confirmFloor time.Duration           // earliest a confirmation is accepted after asking
 	simPacing    bool                    // slow sim:// so progress is visible (tests turn it off)
@@ -116,7 +122,8 @@ func randomID() string {
 }
 
 func NewHandler(host, transport string) http.Handler {
-	b := &backend{host: host, token: randomID(), transport: transport, state: defaultStateDir(),
+	state := defaultStateDir()
+	b := &backend{host: host, token: randomID(), transport: transport, state: state, profiles: vecu.OpenStore(state),
 		confirmFloor: holdToConfirm, simPacing: true, devices: ecu.Devices, probe: ecu.ProbeDevices}
 	b.open = b.openLink
 	return b
@@ -161,7 +168,7 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			page, _ := assets.ReadFile("static/index.html")
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			fmt.Fprint(w, strings.ReplaceAll(string(page), "{{TOKEN}}", b.token))
-		case "/static/app.js", "/static/console.js", "/static/dtc.js", "/static/tune.js", "/static/tuneplot.js", "/static/tunehex.js", "/static/tunedefs.js", "/static/style.css":
+		case "/static/app.js", "/static/console.js", "/static/dtc.js", "/static/vecu.js", "/static/tune.js", "/static/tuneplot.js", "/static/tunehex.js", "/static/tunedefs.js", "/static/style.css":
 			http.FileServer(http.FS(assets)).ServeHTTP(w, r)
 		case vehicleImage(r.URL.Path):
 			http.FileServer(http.FS(assets)).ServeHTTP(w, r)
@@ -172,6 +179,12 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			b.serveWriteGet(w, r)
 		case "/api/tune/xdf/builtin":
 			b.serveBuiltinXDF(w, r)
+		case "/api/vecu/profiles", "/api/vecu/profile", "/api/vecu/listener/status", "/api/vecu/listener/log", "/api/vecu/listener/download":
+			if !b.authorized(query.Get("token")) {
+				failure(w, 403, errors.New("invalid token"))
+				return
+			}
+			b.serveVirtualGet(w, r)
 		case "/api/devices":
 			if !b.authorized(query.Get("token")) {
 				failure(w, 403, errors.New("invalid token"))
@@ -244,6 +257,10 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if strings.HasPrefix(r.URL.Path, "/api/tune/") {
 		b.serveTune(w, r)
+		return
+	}
+	if strings.HasPrefix(r.URL.Path, "/api/vecu/") {
+		b.serveVirtualPost(w, r)
 		return
 	}
 	switch r.URL.Path {

@@ -13,6 +13,13 @@ import (
 // Toyota's CUW update (flash, 17 verify pass, 80 on 0x720).
 type VirtualProgram struct {
 	*Virtual
+	// Gateway puts a central gateway on 0x750: SecurityAccess 27 51 over
+	// extended addressing (AE 5F) answers on 0x758 and must precede the arm.
+	Gateway bool
+	// NoWrite refuses the arm routine (7F 31 22), for a vehicle profile whose
+	// write path does not play along.
+	NoWrite                           bool
+	gatewayOpen                       bool
 	target                            []byte
 	memoryInfo                        []byte
 	plan                              firmware.Plan
@@ -51,11 +58,14 @@ func NewVirtualProgram(installed, target []byte) (*VirtualProgram, error) {
 	return v, nil
 }
 
+func (*VirtualProgram) simulatedBus() {}
+
 func (v *VirtualProgram) PowerCycle() {
 	v.queue = nil
 	v.Virtual.reply = nil
 	v.Virtual.request = nil
 	v.extended = false
+	v.gatewayOpen = false
 	v.loader = v.blank
 	v.loggedIn = false
 	v.unlocked = false
@@ -89,7 +99,13 @@ func (v *VirtualProgram) Send(f Frame) error {
 	}
 	d := f.Data
 	switch f.ID {
-	case 0x750, 0x701:
+	case 0x750:
+		if v.Gateway && !v.loader && bytes.Equal(d[:4], []byte{0x5f, 2, 0x27, 0x51}) {
+			v.gatewayOpen = true
+			v.queue = append(v.queue, Frame{0x758, []byte{0x5f, 2, 0x67, 0x51, 0, 0, 0, 0}})
+		}
+		return nil
+	case 0x701:
 		return nil
 	case 0x720:
 		if bytes.Equal(d[:3], []byte{2, 0xa0, 0x27}) && v.unlocked {
@@ -114,7 +130,9 @@ func (v *VirtualProgram) Send(f Frame) error {
 		case bytes.Equal(d[:7], []byte{6, 0x27, 2, 0x22, 0xde, 0xd5, 0x6b}):
 			v.unlocked = true
 			v.emit(0x708, []byte{0x67, 2})
-		case bytes.Equal(d[:5], []byte{4, 0x31, 1, 0x10, 3}) && v.armPulses == 3:
+		case bytes.Equal(d[:5], []byte{4, 0x31, 1, 0x10, 3}) && v.NoWrite:
+			v.emit(0x708, []byte{0x7f, 0x31, 0x22})
+		case bytes.Equal(d[:5], []byte{4, 0x31, 1, 0x10, 3}) && v.armPulses == 3 && (!v.Gateway || v.gatewayOpen):
 			v.loader = true
 		default:
 			return v.Virtual.Send(f)

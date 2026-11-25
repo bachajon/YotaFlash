@@ -28,6 +28,10 @@ const maxDefinitionBytes = 16 << 20
 //	POST /api/tune/xdf/export  a definition as JSON: the XDF file
 //	POST /api/tune/xdf/import  an XDF file: its definition as JSON
 //	GET  /api/tune/xdf/builtin a bundled XDF as shipped (serveBuiltinXDF)
+//	POST /api/tune/toggles     an image: every calibration toggle's state on it
+//	POST /api/tune/toggles/apply?id=   the edited image: the edits that apply the toggle
+//	POST /api/tune/toggles/revert?id=  the image as opened: the edits that put its
+//	                           own bytes back in the toggle's tables
 func (b *backend) serveTune(w http.ResponseWriter, r *http.Request) {
 	switch r.URL.Path {
 	case "/api/tune/xdf/export":
@@ -65,6 +69,28 @@ func (b *backend) serveTune(w http.ResponseWriter, r *http.Request) {
 	switch r.URL.Path {
 	case "/api/tune/open":
 		reply(w, 200, tuneOpenReply(image))
+	case "/api/tune/toggles":
+		reply(w, 200, event{"toggles": tune.Toggles(image)})
+	case "/api/tune/toggles/apply", "/api/tune/toggles/revert":
+		change := tune.ApplyToggle
+		if r.URL.Path == "/api/tune/toggles/revert" {
+			change = tune.RevertToggle
+		}
+		edits, state, err := change(image, r.URL.Query().Get("id"))
+		var refused tune.ToggleRefused
+		switch {
+		case errors.Is(err, tune.ErrNoToggle):
+			failure(w, 404, err)
+		case errors.As(err, &refused):
+			failure(w, 409, fmt.Errorf("%s", printable(err.Error())))
+		case err != nil:
+			failure(w, 400, err)
+		default:
+			if edits == nil {
+				edits = []tune.Edit{}
+			}
+			reply(w, 200, event{"edits": edits, "toggle": state})
+		}
 	case "/api/tune/finalize":
 		fixed, err := finalized(image)
 		if err != nil {
@@ -107,6 +133,9 @@ type builtinState struct {
 	Applies    bool             `json:"applies"`
 	Reason     string           `json:"reason,omitempty"`
 	Definition *tune.Definition `json:"definition,omitempty"`
+	// Families fold the definition's related items into one list entry with
+	// dropdowns (tune.Families), by the definition's item IDs.
+	Families []tune.Family `json:"families,omitempty"`
 }
 
 func tuneOpenReply(image []byte) tuneOpened {
@@ -129,7 +158,7 @@ func tuneOpenReply(image []byte) tuneOpened {
 		if err != nil {
 			state.Reason = err.Error()
 		} else {
-			state.Applies, state.Definition = true, &definition
+			state.Applies, state.Definition, state.Families = true, &definition, tune.Families(definition)
 		}
 		out.Builtin = state
 	}

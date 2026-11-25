@@ -1,9 +1,11 @@
 // Tune page: edit a BIN's calibration in the browser. The Go backend lists the
 // maps (/api/tune/open) and corrects the ROM checksums of the edited image
 // (/api/tune/finalize); everything between happens here, on a copy of the
-// file. tunehex.js adds the hex view and tunedefs.js the definitions: mapping
-// new areas and XDF files. Shares app.js's globals ($, api, toast, log,
-// fmtBytes, setWriteImage) and tuneplot.js's tunePlot.
+// file. The built-in definition's families fold related items into one list
+// entry with dropdowns (tuneSetFamilies). tunehex.js adds the hex view and
+// tunedefs.js the definitions (mapping new areas and XDF files) and the
+// calibration toggles. Shares app.js's globals ($, api, toast, log, fmtBytes,
+// setWriteImage) and tuneplot.js's tunePlot.
 
 const tune = {
   name: '',
@@ -29,6 +31,10 @@ const tune = {
   role: null,         // per byte: TUNE_HEAD, TUNE_AXIS or TUNE_DATA
   nextId: 1,          // for the ids of mapped items and loaded files
   removed: new Set(), // ids of base items the user took out of the definition
+  families: [],       // the built-in definition's families, by the ids in info.maps
+  familyOf: new Map(),  // item id -> its family
+  familyPick: new Map(), // family id -> the member last shown
+  flat: false,        // list every member of a family as its own entry
 };
 
 const TUNE_HEAD = 1;
@@ -158,6 +164,7 @@ async function tuneOpen(name, data) {
   tune.base = structuredClone(info.maps);
   tune.defs = { file: '', builtin: false, edited: false };
   tune.removed = new Set();
+  tuneSetFamilies([], new Map());
   tune.undo = [];
   tune.redo = [];
   tune.dirty = false;
@@ -178,6 +185,7 @@ async function tuneOpen(name, data) {
   else if (builtin) log(`tune: built-in definition not applied: ${builtin.reason}`);
   if (!info.savable) log(`tune: Save BIN and Send to Read & Write are off for this image: ${info.saveError}`);
   else if (!info.writable) log(`tune: Send to Read & Write is off for this image: ${info.writeError}`);
+  tuneToggles.opened();
   return true;
 }
 
@@ -188,7 +196,7 @@ function tuneSetMaps(maps, select) {
   tune.info.maps = maps;
   tuneIndex();
   tuneRecount();
-  $('tunepick').replaceChildren(...maps.map((m) => new Option(m.name, m.id)));
+  tunePickerOptions();
   const open = tune.map && tune.map.id;
   const m = maps.find((x) => x.id === select) || maps.find((x) => x.id === open) || maps.find((x) => x.origin !== 'scan') || maps[0];
   if (m) {
@@ -216,53 +224,246 @@ function tuneSetMaps(maps, select) {
   }
 }
 
+// ---- families -------------------------------------------------------------------
+
+// tuneSetFamilies installs the built-in definition's families. ids maps the
+// definition's item ids to the ones its items got when it was applied; an
+// item that did not fit the image has none and leaves its family.
+function tuneSetFamilies(families, ids) {
+  tune.families = [];
+  tune.familyOf = new Map();
+  tune.familyPick = new Map();
+  for (const f of families || []) {
+    const members = f.members.filter((x) => ids.has(x.id)).map((x) => ({ ...x, id: ids.get(x.id) }));
+    if (members.length < 2) continue;
+    const family = { ...f, members };
+    tune.families.push(family);
+    for (const x of members) tune.familyOf.set(x.id, family);
+  }
+  for (const box of document.querySelectorAll('[data-tuneflat]')) box.closest('label').hidden = !tune.families.length;
+}
+
+const tuneById = (id) => tune.info.maps.find((x) => x.id === id);
+const tuneMember = (m) => m && tune.familyOf.get(m.id)?.members.find((x) => x.id === m.id);
+// tuneFolded reports an item the list shows as part of its family entry.
+const tuneFolded = (m) => !tune.flat && m.origin === 'xdf' && tune.familyOf.has(m.id);
+
+// tuneFamilyTarget is the member a dropdown change lands on: the one with
+// option o on dimension d that keeps most of the other values, earlier
+// dimensions first.
+function tuneFamilyTarget(members, values, d, o) {
+  let best = null;
+  let score = -1;
+  for (const x of members) {
+    if (x.values[d] !== o) continue;
+    let s = 0;
+    x.values.forEach((v, e) => { if (e !== d && v === values[e]) s += 2 ** (values.length - e); });
+    if (s > score) [best, score] = [x, s];
+  }
+  return best;
+}
+
+// tuneRenderFamily shows a dropdown per dimension of the open item's family.
+function tuneRenderFamily(m) {
+  const box = $('tunefamily');
+  const f = tune.familyOf.get(m.id);
+  box.hidden = !f;
+  if (!f) {
+    box.replaceChildren();
+    return;
+  }
+  tune.familyPick.set(f.id, m.id);
+  const me = tuneMember(m);
+  const present = new Set(tune.info.maps.map((x) => x.id));
+  const members = f.members.filter((x) => present.has(x.id));
+  const focused = [...box.querySelectorAll('select')].indexOf(document.activeElement);
+  const name = document.createElement('span');
+  // The family's name is in the list entry; a narrow header leaves it out to keep the dropdowns on one line.
+  name.className = 'hidden text-xs font-semibold uppercase tracking-wider text-base-content/45 xl:inline';
+  name.textContent = f.name;
+  name.title = f.note;
+  box.replaceChildren(name, ...f.dims.map((dim, d) => {
+    const wrap = document.createElement('label');
+    wrap.className = 'flex items-center gap-1.5 text-sm';
+    const label = document.createElement('span');
+    label.className = 'text-base-content/60';
+    label.textContent = dim.name;
+    const pick = document.createElement('select');
+    pick.className = 'select select-xs w-auto';
+    pick.setAttribute('aria-label', dim.name);
+    dim.options.forEach((option, o) => {
+      const target = tuneFamilyTarget(members, me.values, d, o);
+      // An option that does not go with the other values shows which of them it changes.
+      const conflicts = target ? f.dims.map((_, e) => (e !== d && target.values[e] !== me.values[e] ? f.dims[e].options[me.values[e]] : '')).filter(Boolean) : [];
+      const opt = new Option(conflicts.length ? `${option} (not in ${conflicts.join(' · ')})` : option, String(o));
+      opt.disabled = !target;
+      pick.append(opt);
+    });
+    pick.value = String(me.values[d]);
+    pick.addEventListener('change', () => {
+      const target = tuneFamilyTarget(members, me.values, d, +pick.value);
+      if (target) tuneSelect(target.id);
+    });
+    wrap.append(label, pick);
+    return wrap;
+  }));
+  if (focused >= 0) box.querySelectorAll('select')[focused]?.focus();
+}
+
+// tuneOverlay lists the curves an overlay plot of m draws: the members of its
+// family that share m's values on the dimensions the overlay does not vary.
+function tuneOverlay(m) {
+  const f = m && tune.familyOf.get(m.id);
+  if (!f || !f.overlay || !f.overlay.length) return null;
+  const me = tuneMember(m);
+  const series = [];
+  for (const x of f.members) {
+    if (!f.dims.every((_, d) => f.overlay.includes(d) || x.values[d] === me.values[d])) continue;
+    const item = tuneById(x.id);
+    if (item && item.kind === 'table' && item.y.count === 1 && !item.z) series.push({ member: x, map: item });
+  }
+  return series.length > 1 && series.some((s) => s.map === m) ? { family: f, series } : null;
+}
+
+// tuneOverlayData is the overlay plot of m's family lines.
+function tuneOverlayData(m, o) {
+  return {
+    mode: 'overlay',
+    groups: Math.max(...o.series.map((s) => s.member.group || 0)) + 1,
+    series: o.series.map(({ member, map }) => ({
+      id: map.id,
+      name: o.family.overlay.map((d) => o.family.dims[d].options[member.values[d]]).join(' '),
+      group: member.group || 0,
+      dashed: !!member.dashed,
+      active: map.id === m.id,
+      n: map.x.count,
+      x: (c) => tuneAxis(map.x, c),
+      y: (c) => tuneShown(map, tune.dv, tuneCell(map, 0, 0, c)),
+      changed: (c) => tuneDiffers(map, tuneCell(map, 0, 0, c)),
+    })),
+    xName: tuneLabel(m.x, 'X'),
+    zName: tuneLabel(m.data, 'Value'),
+    xLabel: (v) => tuneFmt(v, m.x),
+    zLabel: (v) => tuneFmt(v, m.data),
+    selected: (c) => tuneSelected(0, c),
+  };
+}
+
+// tuneSetFlat lists every family member as its own entry, or folds them again.
+function tuneSetFlat(flat) {
+  tune.flat = flat;
+  try { localStorage.setItem('yotaflash.tune.flat', flat ? '1' : ''); } catch { /* a convenience only */ }
+  for (const box of document.querySelectorAll('[data-tuneflat]')) box.checked = flat;
+  if (!tune.info) return;
+  tunePickerOptions();
+  tuneRenderList();
+}
+
+// tunePickerOptions fills the narrow-screen map picker: a family is one option.
+function tunePickerOptions() {
+  const options = [];
+  const done = new Set();
+  for (const m of tune.info.maps) {
+    const f = tuneFolded(m) && tune.familyOf.get(m.id);
+    if (!f) options.push(new Option(m.name, m.id));
+    else if (!done.has(f)) {
+      done.add(f);
+      options.push(new Option(`${f.name} (${tune.info.maps.filter((x) => tuneFolded(x) && tune.familyOf.get(x.id) === f).length})`, `f:${f.id}`));
+    }
+  }
+  $('tunepick').replaceChildren(...options);
+  if (tune.map) $('tunepick').value = tuneFolded(tune.map) ? `f:${tune.familyOf.get(tune.map.id).id}` : tune.map.id;
+}
+
+// tuneShowFamily opens the member of a family shown last, or its first.
+function tuneShowFamily(f, among) {
+  const pick = tune.familyPick.get(f.id);
+  const target = among.find((x) => x.id === pick) || among[0];
+  if (target) tuneSelect(target.id);
+}
+
 // ---- the map list ----------------------------------------------------------------
 
 function tuneRenderList() {
   const q = $('tunesearch').value.trim().toLowerCase();
   const show = (m) => !q || m.name.toLowerCase().includes(q) || tuneHex(m.address).toLowerCase().includes(q);
+  const entry = (title, sub, active, changed, onClick, plain) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `flex w-full items-center gap-2 rounded-field px-2 py-1.5 text-left text-sm hover:bg-base-content/10 ${active ? 'bg-primary/20 text-base-content' : 'text-base-content/75'}`;
+    const label = document.createElement('span');
+    label.className = 'min-w-0 flex-1';
+    const title2 = document.createElement('span');
+    // A built-in item's name runs to about 60 characters: two lines keep its gear or [tag] in view.
+    title2.className = plain ? 'block truncate font-mono text-xs' : 'block line-clamp-2 font-medium wrap-break-word';
+    title2.textContent = title;
+    label.append(title2);
+    if (sub) {
+      const line = document.createElement('span');
+      line.className = 'block truncate font-mono text-[0.7rem] text-base-content/45';
+      line.textContent = sub;
+      label.append(line);
+    }
+    b.append(label);
+    if (changed) {
+      const dot = document.createElement('span');
+      dot.className = 'badge badge-warning badge-xs shrink-0 font-mono';
+      dot.textContent = changed;
+      dot.title = `${changed} cell${changed === 1 ? '' : 's'} changed`;
+      b.append(dot);
+    }
+    b.addEventListener('click', onClick);
+    if (active) b.setAttribute('aria-current', 'true');
+    return b;
+  };
+  const item = (m) => {
+    const b = entry(m.name, m.origin !== 'scan' ? `${tuneHex(m.address)} · ${tuneDims(m)}` : '', tune.map && tune.map.id === m.id,
+      tune.changed.get(m.id), () => tuneSelect(m.id), m.origin === 'scan');
+    b.title = m.category ? `${m.name} · ${m.category}` : m.name;
+    return b;
+  };
+  // A family entry stands where its first member would, and lists the members
+  // that match the search; clicking it opens the one shown last.
+  const family = (f, members) => {
+    const hits = q && !f.name.toLowerCase().includes(q) ? members.filter(show) : members;
+    if (!hits.length) return null;
+    const me = tuneMember(tune.map);
+    const active = !!me && tune.familyOf.get(tune.map.id) === f;
+    const sub = active ? f.dims.map((dim, d) => dim.options[me.values[d]]).join(' · ')
+      : hits.length < members.length ? `${hits.length} of ${members.length} match` : `${members.length} items · ${f.dims.map((dim) => dim.name).join(' × ')}`;
+    const changed = members.reduce((n, x) => n + (tune.changed.get(x.id) || 0), 0);
+    const b = entry(f.name, sub, active, changed, () => tuneShowFamily(f, hits));
+    b.title = f.note;
+    b.dataset.family = f.id;
+    return { node: b, count: hits.length };
+  };
   const group = (title, maps) => {
-    const out = [];
-    if (!maps.length) return out;
+    const nodes = [];
+    let count = 0;
+    const done = new Set();
+    for (const m of maps) {
+      const f = tuneFolded(m) && tune.familyOf.get(m.id);
+      if (!f) {
+        if (show(m)) {
+          nodes.push(item(m));
+          count++;
+        }
+      } else if (!done.has(f)) {
+        done.add(f);
+        const shown = family(f, maps.filter((x) => tuneFolded(x) && tune.familyOf.get(x.id) === f));
+        if (shown) {
+          nodes.push(shown.node);
+          count += shown.count;
+        }
+      }
+    }
+    if (!nodes.length) return [];
     const head = document.createElement('div');
     head.className = 'px-2 pb-1 pt-3 text-[0.7rem] font-semibold uppercase tracking-wider text-base-content/45';
-    head.textContent = `${title} · ${maps.length}`;
-    out.push(head);
-    for (const m of maps) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      const active = tune.map && tune.map.id === m.id;
-      b.className = `flex w-full items-center gap-2 rounded-field px-2 py-1.5 text-left text-sm hover:bg-base-content/10 ${active ? 'bg-primary/20 text-base-content' : 'text-base-content/75'}`;
-      b.title = m.category ? `${m.name} · ${m.category}` : m.name;
-      const label = document.createElement('span');
-      label.className = 'min-w-0 flex-1';
-      const title2 = document.createElement('span');
-      // A built-in item's name runs to about 60 characters: two lines keep its gear or [tag] in view.
-      title2.className = m.origin !== 'scan' ? 'block line-clamp-2 font-medium wrap-break-word' : 'block truncate font-mono text-xs';
-      title2.textContent = m.name;
-      label.append(title2);
-      if (m.origin !== 'scan') {
-        const sub = document.createElement('span');
-        sub.className = 'block truncate font-mono text-[0.7rem] text-base-content/45';
-        sub.textContent = `${tuneHex(m.address)} · ${tuneDims(m)}`;
-        label.append(sub);
-      }
-      b.append(label);
-      const n = tune.changed.get(m.id);
-      if (n) {
-        const dot = document.createElement('span');
-        dot.className = 'badge badge-warning badge-xs shrink-0 font-mono';
-        dot.textContent = n;
-        dot.title = `${n} cell${n === 1 ? '' : 's'} changed`;
-        b.append(dot);
-      }
-      b.addEventListener('click', () => tuneSelect(m.id));
-      if (active) b.setAttribute('aria-current', 'true');
-      out.push(b);
-    }
-    return out;
+    head.textContent = `${title} · ${count}`;
+    return [head, ...nodes];
   };
-  const maps = tune.info ? tune.info.maps.filter(show) : [];
+  const maps = tune.info ? tune.info.maps : [];
   const nodes = [
     ...group(tune.defs.builtin ? 'Built-in definition' : 'Loaded XDF', maps.filter((m) => m.origin === 'xdf')),
     ...group('Custom', maps.filter((m) => m.origin === 'user')),
@@ -276,7 +477,7 @@ function tuneRenderList() {
     nodes.push(none);
   }
   $('tunelist').replaceChildren(...nodes);
-  if (tune.map) $('tunepick').value = tune.map.id;
+  if (tune.map) $('tunepick').value = tuneFolded(tune.map) ? `f:${tune.familyOf.get(tune.map.id).id}` : tune.map.id;
 }
 
 // ---- one map ------------------------------------------------------------------------
@@ -327,6 +528,7 @@ function tuneSelect(id, plane = 0) {
       if (focused) pick.focus();
     }
   }
+  tuneRenderFamily(m);
 
   // A step that suits the values: 25 rpm, or about 1% of a raw map's range.
   const [lo, hi] = tuneRange();
@@ -343,10 +545,13 @@ function tuneSelect(id, plane = 0) {
   $('tuneall').hidden = single;
   $('tunesmooth').hidden = single;
 
-  // Curves suit a map of a few rows; a surface suits the rest.
+  // Curves suit a map of a few rows; a surface suits the rest. A family's
+  // overlay stays on while it moves from one of the family's curves to another.
   const flat = m.y.count < 2 || m.x.count < 2;
-  tune.plotMode = m.y.count <= 4 ? 'curves' : '3d';
+  const overlay = !!tuneOverlay(m);
+  tune.plotMode = tune.plotMode === 'overlay' && overlay ? 'overlay' : m.y.count <= 4 ? 'curves' : '3d';
   document.querySelector('input[name=tuneplotmode][value="3d"]').disabled = flat;
+  document.querySelector('input[name=tuneplotmode][value="overlay"]').hidden = !overlay;
   document.querySelector(`input[name=tuneplotmode][value="${tune.plotMode}"]`).checked = true;
   $('tuneview').hidden = tune.plotMode !== '3d';
   tunePlot.setHover(null);
@@ -521,6 +726,13 @@ function tuneDraw() {
   tuneFrame = requestAnimationFrame(() => {
     const m = tune.map;
     if (!m || $('tunework').hidden || $('tunemapview').hidden || $('tuneplotpane').hidden) return;
+    const overlay = tune.plotMode === 'overlay' && tuneOverlay(m);
+    if (overlay) {
+      tunePlot.draw($('tuneplot'), tuneOverlayData(m, overlay));
+      const dashed = overlay.series.some((x) => x.member.dashed);
+      $('tuneplothint').textContent = `${dashed ? 'Dashed: a downshift or OFF line · ' : ''}click a point to open its line and cell`;
+      return;
+    }
     const value = (r, c) => tuneShown(m, tune.dv, tuneCell(m, tune.plane, r, c));
     tunePlot.draw($('tuneplot'), {
       mode: tune.plotMode,
@@ -620,6 +832,7 @@ function tuneAfterEdit() {
   tuneRenderList();
   tuneUpdateBar();
   tuneHexView.paint();
+  tuneToggles.edited();
 }
 
 // tuneStep replays the newest undo (dir -1) or redo (dir +1) entry, showing
@@ -676,6 +889,10 @@ function tuneUpdateBar() {
   if (!builtin) parts.push(`${none}.`);
   else if (!builtin.applies) parts.push(`Built-in definition not applied: ${builtin.reason}.`);
   else if (!tune.defs.builtin) parts.push(`Built-in definition ${builtin.file} not in use.`);
+  if (tune.families.length) {
+    const folded = tune.families.reduce((n, f) => n + f.members.length, 0);
+    parts.push(`${tune.families.length} families fold ${folded} of its items into one entry each, with dropdowns; List every item shows them one by one.`);
+  }
   if (custom) parts.push(`${custom} custom.`);
   parts.push(`${found} found by structure.`);
   if (tune.defs.edited) parts.push('Edited: download the XDF to keep the changes.');
@@ -809,9 +1026,10 @@ function tuneSelectAll() {
     }
     const hit = tunePlot.pick(...at(e));
     tunePlot.setHover(hit);
-    $('tunehover').textContent = hit
-      ? `${tuneLabel(m.x, 'X')} ${tuneFmt(tuneAxis(m.x, hit.c), m.x)} · ${tuneLabel(m.y, 'Y')} ${tuneFmt(tuneAxis(m.y, hit.r), m.y)} · ${tune.cells[hit.r][hit.c].textContent}${tuneUnit(m.data)}`
-      : '';
+    const line = hit && hit.id && tuneById(hit.id);
+    $('tunehover').textContent = !hit ? ''
+      : line ? `${line.name} · ${tuneFmt(tuneAxis(line.x, hit.c), line.x)}${tuneUnit(line.x)} · ${tuneText(line, tuneShown(line, tune.dv, tuneCell(line, 0, 0, hit.c)))}${tuneUnit(line.data)}`
+        : `${tuneLabel(m.x, 'X')} ${tuneFmt(tuneAxis(m.x, hit.c), m.x)} · ${tuneLabel(m.y, 'Y')} ${tuneFmt(tuneAxis(m.y, hit.r), m.y)} · ${tune.cells[hit.r][hit.c].textContent}${tuneUnit(m.data)}`;
     tuneDraw();
   });
   canvas.addEventListener('pointerup', (e) => {
@@ -819,7 +1037,11 @@ function tuneSelectAll() {
     down = null;
     if (moved || !tune.map) return;
     const hit = tunePlot.pick(...at(e));
-    if (hit) tunePick(hit.r, hit.c, e.shiftKey, e.metaKey || e.ctrlKey);
+    if (!hit) return;
+    // A point on another line of an overlay opens that line.
+    const other = hit.id && hit.id !== tune.map.id;
+    if (other) tuneSelect(hit.id);
+    tunePick(hit.r, hit.c, e.shiftKey && !other, (e.metaKey || e.ctrlKey) && !other);
   });
   canvas.addEventListener('pointerleave', () => {
     tunePlot.setHover(null);
@@ -928,7 +1150,14 @@ $('tuneview').addEventListener('click', () => {
   tuneDraw();
 });
 $('tunesearch').addEventListener('input', tuneRenderList);
-$('tunepick').addEventListener('change', () => tuneSelect($('tunepick').value));
+$('tunepick').addEventListener('change', () => {
+  const value = $('tunepick').value;
+  const f = value.startsWith('f:') && tune.families.find((x) => x.id === value.slice(2));
+  if (f) tuneShowFamily(f, tune.info.maps.filter((m) => tuneFolded(m) && tune.familyOf.get(m.id) === f));
+  else tuneSelect(value);
+});
+for (const box of document.querySelectorAll('[data-tuneflat]')) box.addEventListener('change', () => tuneSetFlat(box.checked));
+try { tuneSetFlat(localStorage.getItem('yotaflash.tune.flat') === '1'); } catch { /* a convenience only */ }
 $('tuneinc').addEventListener('click', () => tuneEdit((v) => v + tuneNumber('tunestep')));
 $('tunedec').addEventListener('click', () => tuneEdit((v) => v - tuneNumber('tunestep')));
 $('tunepctup').addEventListener('click', () => tuneEdit((v) => v * (1 + tuneNumber('tunepct') / 100)));
