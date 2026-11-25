@@ -3,16 +3,19 @@ package webui
 import (
 	"bytes"
 	"encoding/binary"
+	"encoding/hex"
 	"encoding/json"
 	"net/url"
 	"os"
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/bachajon/YotaFlash/internal/ecu"
+	"github.com/bachajon/YotaFlash/internal/firmware"
 	"github.com/bachajon/YotaFlash/internal/tune"
 )
 
@@ -133,6 +136,7 @@ type tuneOpenedReply struct {
 		Items               int
 		Applies             bool
 		Definition          *tune.Definition
+		Families            []tune.Family
 	}
 }
 
@@ -205,6 +209,21 @@ func TestTuneOpenReportsTheBuiltinDefinition(t *testing.T) {
 	}
 	if !reflect.DeepEqual(*b.Definition, imported) || b.Title != imported.Title || len(imported.Maps) != 334 {
 		t.Fatal("the built-in definition differs from the imported file")
+	}
+	// Its families name the definition's items by ID.
+	if !reflect.DeepEqual(b.Families, tune.Families(imported)) || len(b.Families) != 9 {
+		t.Fatalf("%d families", len(b.Families))
+	}
+	ids := map[string]bool{}
+	for _, m := range b.Definition.Maps {
+		ids[m.ID] = true
+	}
+	for _, f := range b.Families {
+		for _, member := range f.Members {
+			if !ids[member.ID] {
+				t.Fatalf("%s names %s, which the definition lacks", f.ID, member.ID)
+			}
+		}
 	}
 
 	// A calibration without a bundled file reports none.
@@ -321,4 +340,155 @@ func TestIntegrationTuneStockImages(t *testing.T) {
 	if checked == 0 {
 		t.Fatal("no image in YOTAFLASH_TUNE_IMAGES has a built-in definition")
 	}
+}
+
+// bank1 writes made-up words into the ten bank-1 shift lines of a synthetic
+// image: the stock side, or the new values in the five lines 04C21 changes.
+func bank1(t *testing.T, image []byte, calibration string, changed bool) {
+	t.Helper()
+	d, err := tune.BuiltinFor(calibration).Definition()
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := 0
+	for _, m := range d.Maps {
+		line, ok := strings.CutPrefix(m.Name, "Bank 1 ECT PWR: ")
+		if !ok {
+			continue
+		}
+		lines++
+		bump := 0
+		if changed && slices.Contains([]string{"3-4 upshift", "4-5 upshift", "4-3 downshift", "5-4 downshift", "6-5 downshift"}, line) {
+			bump = 300
+		}
+		for i := range m.X.Count {
+			binary.LittleEndian.PutUint16(image[m.X.Offset+2*i:], uint16(512*(i+lines)+bump))
+			binary.LittleEndian.PutUint16(image[m.Data.Offset+2*i:], uint16(2000+40*i+100*lines+bump))
+		}
+	}
+	if lines != 10 {
+		t.Fatalf("%s: %d bank-1 lines", calibration, lines)
+	}
+}
+
+// tunePackage writes a synthetic image as a Toyota update package.
+func tunePackage(t *testing.T, dir, file string, image []byte) {
+	t.Helper()
+	payload, err := firmware.EncodeCUWPayload(image)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cid := strings.ReplaceAll(firmware.Calibration(image)[:11], "-", "") + "00"
+	manifest := "[Vehicle]\nContactType=P5-CAN\n[CPU01]\nNewCID=" + cid + "\nCPUType=86\nNumberOfTargets=1\n1_TargetCalibration=8966304B3100\n"
+	data, err := firmware.BuildCUW(firmware.CUW{Metadata: []byte(manifest), Attachments: []firmware.Attachment{{Name: "engine", Payload: payload}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, file), data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+type tuneToggle struct {
+	ID, Name, State, Reason string
+	Items                   []struct {
+		Title, State string
+		Runs         [][2]int
+	}
+}
+
+func tuneToggles(t *testing.T, h *backend, image []byte) map[string]tuneToggle {
+	t.Helper()
+	var reply struct{ Toggles []tuneToggle }
+	if err := json.Unmarshal(call(t, h, "POST", "/api/tune/toggles", string(image), h.token, 200).Body.Bytes(), &reply); err != nil {
+		t.Fatal(err)
+	}
+	out := map[string]tuneToggle{}
+	for _, toggle := range reply.Toggles {
+		out[toggle.ID] = toggle
+	}
+	return out
+}
+
+// tuneEdits posts to apply or revert and writes the edits it returns into a copy of onto.
+func tuneEdits(t *testing.T, h *backend, path string, body, onto []byte) ([]byte, tuneToggle) {
+	t.Helper()
+	var reply struct {
+		Edits  []tune.Edit
+		Toggle tuneToggle
+	}
+	if err := json.Unmarshal(call(t, h, "POST", path, string(body), h.token, 200).Body.Bytes(), &reply); err != nil {
+		t.Fatal(err)
+	}
+	out := bytes.Clone(onto)
+	for _, e := range reply.Edits {
+		b, err := hex.DecodeString(e.Hex)
+		if err != nil {
+			t.Fatal(err)
+		}
+		copy(out[e.Offset:], b)
+	}
+	return out, reply.Toggle
+}
+
+// The toggle endpoints read the packages in YOTAFLASH_CUW_DIR, apply and
+// revert with edits for the page, and refuse what does not match.
+func TestTuneToggleEndpoints(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("YOTAFLASH_CUW_DIR", dir)
+	h := testBackend()
+	image := headerImage(t, "89663-04B31-")
+	bank1(t, image, "89663-04B31-", false)
+
+	// Without the packages both toggles are unavailable, and say where they looked.
+	missing := tuneToggles(t, h, image)
+	for id, toggle := range missing {
+		if toggle.State != "unavailable" || !strings.Contains(toggle.Reason, "is not in YOTAFLASH_CUW_DIR "+dir) || len(toggle.Items) == 0 {
+			t.Fatalf("%s without packages: %+v", id, toggle)
+		}
+	}
+	for _, p := range []struct{ file, calibration string }{
+		{"T-0022-20 - 04B33.cuw", "89663-04B33-"}, {"T-0011-21 - 04C21.cuw", "89663-04C21-"}, {"T-0012-21 - 04B82.cuw", "89663-04B82-"},
+	} {
+		pkg := headerImage(t, p.calibration)
+		bank1(t, pkg, p.calibration, p.calibration == "89663-04C21-")
+		if p.calibration == "89663-04B33-" { // made-up TSB values
+			for _, item := range missing["tsb-0092-20"].Items {
+				for _, r := range item.Runs {
+					copy(pkg[r[0]:r[0]+r[1]], bytes.Repeat([]byte{0x5a}, r[1]))
+				}
+			}
+		}
+		tunePackage(t, dir, p.file, pkg)
+	}
+	toggles := tuneToggles(t, h, image)
+	// The synthetic tables are not 04B31's, so the TSB toggle refuses them.
+	if a := toggles["tsb-0092-20"]; a.State != "incompatible" || !strings.HasSuffix(a.Reason, " and 13 more hold neither the stock values nor the toggle's") {
+		t.Fatalf("toggle A: %+v", a)
+	}
+	if b := toggles["pwr-2021"]; b.State != "stock" || len(b.Items) != 10 || b.Name != "Toyota 2021 gear-holding ECT PWR schedule" {
+		t.Fatalf("toggle B: %+v", b)
+	}
+	applied, after := tuneEdits(t, h, "/api/tune/toggles/apply?id=pwr-2021", image, image)
+	if after.State != "applied" || bytes.Equal(applied, image) || tuneToggles(t, h, applied)["pwr-2021"].State != "applied" {
+		t.Fatalf("after apply: %+v", after)
+	}
+	reverted, back := tuneEdits(t, h, "/api/tune/toggles/revert?id=pwr-2021", image, applied)
+	if back.State != "stock" || !bytes.Equal(reverted, image) {
+		t.Fatalf("after revert: %+v", back)
+	}
+	// The applied image saves with corrected checksums.
+	saved := call(t, h, "POST", "/api/tune/finalize", string(applied), h.token, 200).Body.Bytes()
+	if !bytes.Equal(saved[:0x3080], applied[:0x3080]) || !bytes.Equal(saved[0x3088:], applied[0x3088:]) {
+		t.Fatal("Save changed more than the checksums")
+	}
+
+	rec := call(t, h, "POST", "/api/tune/toggles/apply?id=tsb-0092-20", string(image), h.token, 409)
+	if !strings.Contains(rec.Body.String(), "Toyota T-SB-0092-20 drivability values is incompatible on this image: ") {
+		t.Fatalf("toggle A apply: %s", rec.Body.String())
+	}
+	call(t, h, "POST", "/api/tune/toggles/apply?id=nothing", string(image), h.token, 404)
+	call(t, h, "POST", "/api/tune/toggles/revert?id=pwr-2021", string(headerImage(t, "89663-04C21-")), h.token, 409)
+	call(t, h, "POST", "/api/tune/toggles", string(image), "wrong", 403)
+	call(t, h, "POST", "/api/tune/toggles", "", h.token, 400)
 }

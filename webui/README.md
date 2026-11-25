@@ -9,7 +9,8 @@ go run ./cmd/yotaflash -web
 Open the loopback URL printed by the server. The device menu (top right) starts
 on **Virtual ECU**, which exercises identification, the read-only diagnostic
 console, and a complete 2 MiB dump without hardware. The virtual ECU models the
-read path at the CAN frame boundary and serves a deterministic synthetic image.
+read path at the CAN frame boundary and presents the active
+[vehicle profile](#virtual-ecu), by default a deterministic synthetic image.
 
 Opening the menu lists every USB serial port without opening any, greyed out
 until a scan. **Scan** then asks each port for an SLCAN version (`V`), enables
@@ -44,7 +45,7 @@ Dumps are named like PCMflash's reads, `<calibration ID>_<part number>-<date>-<t
 
 The server binds to loopback, prints the URL to open, and gates API calls with
 a per-launch token. Use `-port` to choose the listening port. The side menu
-holds four pages:
+holds five pages:
 
 - **Read & Write ECU**: identification, read, write and recovery, and a CAN
   logger with the live messages (reassembled, without flow control or
@@ -59,6 +60,99 @@ holds four pages:
   a can-utils log (`(time) can0 ID#DATA`) that SavvyCAN imports. It holds the
   adapter while it runs and stops when no page has polled it for 15 s.
 - **Tune**: edits the calibration maps of a BIN (see below).
+- **Virtual ECU**: the vehicle profile `sim://` presents, and a listener that
+  serves it to other tools (see below).
+
+### Virtual ECU
+
+The **Virtual ECU** page chooses the vehicle `sim://` presents and serves it
+to other tools over the network.
+
+#### Profiles
+
+A profile is a vehicle: a name, the VIN (DID `F190` and OBD `09 02`; blank
+reports an unprogrammed spare), the hardware ID (DID `0105`, framed like the
+truck's `04L01`), notes, the modules besides the engine ECM (the transmission
+core on `0x701`, the central gateway on `0x750`), its trouble codes, whether
+the write path plays along, and a calibration per module:
+
+- **Synthetic**: for the engine, the deterministic 2 MiB image stamped
+  `89663-04B82-` with demo maps and valid ROM checksums; for the transmission
+  core, the bench capture's ID `896650410100` with no flash to read.
+- **BIN file**: a 1.5 or 2 MiB engine BIN, or a 1.25 MiB transmission BIN,
+  such as a dump of your own ECM.
+- **Toyota CUW package** and its engine or transmission attachment, decoded
+  offline by `internal/firmware`.
+
+What a tool reads comes from the images: the calibration IDs (`F181`, OBD
+`09 04`), the CVN (OBD `09 06`, the little-endian word at `0x3084`), the
+flash size and the reads themselves. Trouble codes are the bench 04B82 ECM's
+capture, none, or a list of UDS codes (`P0171-00`), reported confirmed with
+the MIL on and as stored and pending OBD codes.
+
+| Built-in profile | Engine | Transmission | Gateway |
+| --- | --- | --- | --- |
+| Synthetic demo (the default) | synthetic `89663-04B82-` | synthetic | no |
+| 2019 Tacoma AT after T-SB-0092-20 | `89663-04B33-` from `T-0022-20 - 04B33.cuw` | `89665-04072-` from the same package | yes |
+| 2020 Tacoma AT | `89663-04B82-` from `T-0012-21 - 04B82.cuw` | `89665-04101-` from the same package | yes |
+| Your own BIN | a BIN you choose | synthetic | no |
+
+The synthetic demo is `sim://` as it always was: VIN `3TMCZ5AN6LM000001`,
+hardware `SIM01` and the bench trouble codes. The CUW profiles read their
+packages from the CUW directory: `YOTAFLASH_CUW_DIR`, else `cuw/` in the
+working directory, else `cuw/` next to the executable. A relative path in any
+profile is looked up in the working directory, then in the CUW directory.
+Read ECU on the 2020 profile returns SHA-256
+`1c94b7b624a3690a03018d4a64dddcf34edbee1a5cfcff0cbe22955db9845e0a`, the same
+as the bench 04B82 ECM's readback (see [Bench verification](#bench-verification)).
+
+Built-in profiles stay as shipped; edit one and save it under a new name.
+Saved profiles and the active profile's name are kept in
+`virtual-ecu/profiles.json` in the state directory (see
+[Write and recovery](#write-and-recovery)). **Use for sim://** makes a profile
+the one `sim://` presents everywhere: Read IDs, Read ECU, Trouble codes, the
+CAN Console, the bus monitor, a virtual write and Open in Tune. Switching
+starts the vehicle again from the profile's images and codes, so earlier
+virtual writes and clears are dropped. It is refused while a read, write or
+bus monitor runs, or while the listener serves.
+
+A profile with a gateway makes the virtual write unlock it first (`27 51` to
+`0x750`, address byte `5F`), as the writer does on the truck. A profile whose
+write path does not play along refuses the arm (`7F 31 22`), so a virtual
+write stops before anything is erased.
+
+#### Listener
+
+The listener serves the active profile the way a WiCAN does, so Techstream,
+PCMflash, Toyota's CUW tool or YotaFlash itself can be pointed at it: the
+WiCAN J2534 server (default port 6809) or SLCAN over TCP (3333). It binds
+`0.0.0.0` by default so a Windows PC on the network can reach it; the card
+lists every address it answers on. Engine, transmission core, OBD and
+gateway answer; the programming session, SecurityAccess, the gateway unlock,
+the arm with the bench ECM's abort latch, and the native loader play along,
+and a completed write becomes `sim://`'s flash. **Power cycle** cold-boots
+the virtual vehicle and clears the latch.
+
+The live capture shows every CAN frame and each reassembled request and reply
+with its service, NRC text or native loader reading, and the state changes.
+Each session is also written to `virtual-ecu/captures/` in the state
+directory; **Download capture** saves it. The same listener runs without the
+web UI as `yotaflash -blackbox`. The protocol, the modeled sequence and the
+capture format are in [Running other tools against the Virtual
+ECU](../docs/blackbox-re.md).
+
+The page's requests carry the per-launch token like the rest of the API:
+
+| Request | Purpose |
+| --- | --- |
+| `GET /api/vecu/profiles` | every profile, what a tool reads from it or why it is unusable, the active one |
+| `GET /api/vecu/profile?name=` | one profile |
+| `POST /api/vecu/profile/save` | `{profile, replace}`: save, renaming a saved profile when `replace` names it |
+| `POST /api/vecu/profile/delete` | `{name}` |
+| `POST /api/vecu/profile/activate` | `{name}`: the profile `sim://` presents |
+| `POST /api/vecu/listener/start` | `{mode, bind, port}` |
+| `POST /api/vecu/listener/stop` and `/powercycle` | |
+| `GET /api/vecu/listener/status`, `/log?since=`, `/download` | state, capture lines after a sequence number, the session file |
 
 ### Trouble codes
 
@@ -87,6 +181,8 @@ recognized calibration gets its built-in definition (see below). Use
 **Definitions** to apply or download the built-in XDF, download the working
 XDF, load an XDF alongside found maps, or reset to the model base. **Edit
 definition** changes an item’s layout and display without editing the BIN.
+**Toggles** applies Toyota's own calibration updates to a build that lacks
+them (see below).
 
 Switch to **Hex** to inspect bytes. Enter a hex offset in **Go to** and select
 a range with the mouse or Shift and the arrow keys. **Map selection** opens the
@@ -172,14 +268,107 @@ address:
   coolant curves, which the built-in XDFs define.
 
 The editor and plots run in the browser; the Go backend finds the maps and
-checks the built-in definition (`POST /api/tune/open`), corrects the checksums
-and, for an engine image, applies the writer's offline checks
-(`POST /api/tune/finalize`), and serves a bundled XDF by its file name
+checks the built-in definition and its families (`POST /api/tune/open`),
+corrects the checksums and, for an engine image, applies the writer's offline
+checks (`POST /api/tune/finalize`), and serves a bundled XDF by its file name
 (`GET /api/tune/xdf/builtin?file=`). The plots are drawn on a canvas with no
 library, since the page loads only its own files. The virtual ECU's image
 carries three synthetic demo maps (an after-start enrichment map with made-up
 values, a 16×12 surface and a two-plane map), so the whole loop can be tried
 without a file: Read ECU, Open in Tune, edit, Send to Read & Write, write.
+
+#### Families
+
+The built-in engine definitions group related items into families, and the
+map list shows each family as one entry with a dropdown per dimension instead
+of its members one by one. A member is an ordinary item: edits, undo, Save BIN
+and **Download XDF** treat it as before, and the members need not sit a fixed
+number of bytes apart. **List every item** under the search box (**Every
+item** beside the picker on a narrow screen) lists the members on their own.
+Searching shows a family when its name or a member matches, and the entry then
+opens a matching member. The families, found by item titles:
+
+| Family | Dropdowns | Items |
+| --- | --- | --- |
+| Shift banks | bank (0 to 9 and the dormant override set) × shift line | 110 |
+| Lock-up full (schedule 2) | set × gear × ON/OFF; the gear-hold set has no 6th | 48 |
+| Lock-up flex (schedule 1) | set × gear × ON/OFF; the S-limit set has no 6th | 34 |
+| Torque maps | gear × map A (lock-up engaged) or B (converter open); one map per gear on the manuals | 10, or 5 |
+| Pedal response | table B (normal) or A (ECT PWR) × gear R, N-P, 1st to 6th; pedal curve per gear on the manuals | 16, or 6 |
+| Cruise upshift hold | gear 1st to 5th (04B81/04B82/04B83 and 04C21 only) | 5 |
+| Spark MBT | AFR 12.0 or 14.6 plane | 2 |
+| Knock-limit spark | pair × map | 4 |
+| Knock-event spark change | set 0 to 2 | 3 |
+
+A dropdown option that does not go with the others says which value it would
+change, as `6th (not in Gear-hold)`. Items that fit no family stay in the
+list; the TCM definitions have no families. For a family of curves (shift
+lines, lock-up lines, pedal curves, cruise hold), **Overlay** beside 3D surface
+and Curves plots the shown member with the lines that share its other values:
+a shift bank's ten lines, an upshift and the downshift between the same gears
+in one color with the downshift dashed, or a lock-up set's ON and OFF lines.
+Clicking a point of another line opens that line and selects the cell.
+`TestFamiliesResolveInEveryEngineXDF` checks every bundled engine XDF: each
+family resolves with no item in two, and only the two lock-up gaps above are
+missing.
+
+#### Calibration toggles
+
+**Toggles** lists named calibration changes with their state for the open
+image: stock, applied, partly applied, incompatible or unavailable, with the
+reason. **Apply** writes the new values and **Revert** puts back the opened
+file's own bytes in the toggle's tables. Each is one entry on the undo stack,
+the changed cells are marked as for any edit, and **Save BIN** corrects the
+checksums. A toggle names its tables by title in the build's built-in XDF and
+checks every one before it writes: a table must hold its stock values or the
+toggle's. Another build, a layout that fails the built-in XDF's check, or a
+table that holds neither (an edited cell, a custom tune) is refused, and the
+state names the tables.
+
+| Toggle | Builds | Tables | New values | Stock values |
+| --- | --- | --- | --- | --- |
+| Toyota T-SB-0092-20 drivability values | 04B31 | 6 normal-mode pedal response curves, the 5-6 upshift of banks 0, 2, 8 and 9, 6 lift-off coast 5-6 structures | 04B33 in `T-0022-20 - 04B33.cuw` | SHA-256 per table of the stock 04B31 image |
+| Toyota 2021 gear-holding ECT PWR schedule | 04B31, 04B33, 04B81, 04B82, 04B83 | the ten bank-1 (ECT PWR) shift lines; five change | 04C21 in `T-0011-21 - 04C21.cuw` | 04B33 in `T-0022-20 - 04B33.cuw` or 04B82 in `T-0012-21 - 04B82.cuw` |
+
+The T-SB-0092-20 toggle writes the 265 bytes in 16 tables that differ between
+the stock 04B31 and 04B33 images. Both builds have the same code and table
+addresses, so the result equals 04B33 except for the 23 bytes Toyota also
+changed outside the tables, which it leaves alone: the calibration ID blocks at
+`0x1004`, `0x1084` and `0x1FFFE0`, the ID digit at `0x49DC`, the version stamp
+at `0x64881` and the checksum fields at `0x3080`–`0x3087`, which Save BIN
+recomputes. The image keeps its 04B31 ID. There is no TCM toggle: the gearbox
+half of the bulletin (04070 to 04072) moves the tables by 8 bytes and changes
+code, so it is not a change of values at the same addresses; flash Toyota's
+04072 image for it.
+
+The ECT PWR toggle maps each `Bank 1 ECT PWR` line by title from the 04C21 XDF
+to the build's own. 04C21 moves the light-pedal 3-4 upshift from 1525 to 1670
+output rpm (held to 13.5 % demand instead of 10 %), the 4-5 upshift from 2300
+to 2485/2700, and the 4-3, 5-4 and 6-5 downshifts from 720, 1100 and 1600 to
+1370, 2185 and 2700 output rpm; the other five lines equal stock. Bank 1 is
+selected only in ECT PWR mode, while the engine is warm, outside cruise
+control, outside 4L and with ATF below 130 °C, and every key-on starts in
+normal mode, so normal driving does not change. The ten stock bank-1 lines
+are byte-identical in 04B31, 04B33, 04B81, 04B82 and 04B83.
+
+No calibration byte is in the source. The new values, and the stock values
+where a package carries them, are decoded at run time from Toyota's packages
+in the `cuw` folder: `YOTAFLASH_CUW_DIR` if set, else `cuw` in the working
+directory, else `cuw` next to the executable. Each package is decoded once and
+again if the file changes. Without it a toggle is unavailable and says where
+it looked; Revert still works, as it needs only the opened image.
+
+The backend reports the toggles with `POST /api/tune/toggles` (the edited
+image), and `POST /api/tune/toggles/apply?id=` (the edited image) and
+`POST /api/tune/toggles/revert?id=` (the image as opened) return the edits as
+offsets and hex bytes; a refused toggle answers 409 with its reason.
+`TestToggleApplyAndRevert` and `TestToggleRefusals` use synthetic images and
+packages, and `TestTuneToggleEndpoints` writes synthetic CUW files.
+`TestIntegrationTogglePackages` decodes the bundled packages. With
+`YOTAFLASH_TUNE_IMAGES`, `TestTogglesOnStockImages` applies the T-SB-0092-20
+toggle to the stock 04B31 image and compares it with 04B33 byte for byte,
+saves and reverts it, refuses it on every other image, and applies and
+reverts the ECT PWR toggle on all five builds.
 
 `TestScanRealImages` checks the scanner and the definition against real
 calibrations when `YOTAFLASH_TUNE_IMAGES` points at a directory of BINs. With

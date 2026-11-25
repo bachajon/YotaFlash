@@ -20,6 +20,7 @@ import (
 
 	"github.com/bachajon/YotaFlash/internal/ecu"
 	"github.com/bachajon/YotaFlash/internal/firmware"
+	"github.com/bachajon/YotaFlash/internal/vecu"
 	"github.com/bachajon/YotaFlash/webui"
 )
 
@@ -193,7 +194,7 @@ func main() {
 	expected := flag.String("expect-sha256", "", "verify the dump before saving it")
 	selftest := flag.Bool("self-test", false, "verify a virtual flash read without hardware")
 	web := flag.Bool("web", false, "serve the browser UI on loopback")
-	port := flag.Int("port", 8765, "web UI port")
+	port := flag.Int("port", 8765, "web UI port; with -blackbox, the listener port (default 6809, or 3333 for slcan)")
 	noBrowser := flag.Bool("no-browser", false, "when serving the UI, do not open a web browser")
 	input := flag.String("image", "", "BIN, native ZV or CUW for offline preparation")
 	correct := flag.Bool("fix-checksum", false, "write a checksum-corrected copy of -image to -out")
@@ -208,7 +209,29 @@ func main() {
 	flag.StringVar(&options.reference, "checksum-reference", "", "trusted original BIN or CUW to derive a destination checksum profile")
 	flag.BoolVar(&options.adlerOnly, "adler-only", false, "with -fix-checksum, preserve the 16-bit field and repair only Adler-32")
 	flag.BoolVar(&options.inspect, "inspect", false, "report image and checksum metadata")
+	blackbox := flag.Bool("blackbox", false, "serve the Virtual ECU to a tool on the network (-mode, -bind, -port, -profile, -log)")
+	mode := flag.String("mode", vecu.ModeJ2534, "with -blackbox: j2534 (WiCAN J2534 over TCP) or slcan (SLCAN over TCP)")
+	bind := flag.String("bind", "0.0.0.0", "with -blackbox: IPv4 address to listen on (0.0.0.0 for every interface)")
+	profile := flag.String("profile", "", "with -blackbox: Virtual ECU profile name (default: the web UI's active profile)")
+	capture := flag.String("log", "", "with -blackbox: capture file (default: a new file in the state directory)")
 	flag.Parse()
+	if *blackbox {
+		listenerPort := 0 // the mode's WiCAN port unless -port is given
+		flag.Visit(func(f *flag.Flag) {
+			if f.Name == "port" {
+				listenerPort = *port
+			}
+		})
+		if *write || *recover || *web || *selftest || *input != "" || *address != "" {
+			fmt.Fprintln(os.Stderr, "-blackbox runs by itself: it serves the virtual ECU and touches no hardware")
+			os.Exit(2)
+		}
+		if err := runBlackbox(*mode, *bind, listenerPort, *profile, *capture); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	if *selftest {
 		if *write || *recover || *web || *input != "" || *address != "" {
 			fmt.Fprintln(os.Stderr, "-self-test runs by itself without hardware")

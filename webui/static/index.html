@@ -31,7 +31,7 @@
           <input id="sim" type="radio" name="device" value="sim://" class="radio radio-sm radio-primary mt-0.5" checked>
           <span>
             <span class="block text-sm font-medium">🧪 Virtual ECU</span>
-            <span class="mt-0.5 block text-xs leading-relaxed text-base-content/55">Built-in simulator. Everything works with no adapter or car.</span>
+            <span class="mt-0.5 block text-xs leading-relaxed text-base-content/55">Built-in simulator. Everything works with no adapter or car. Presents <a href="#/vecu" id="simprofile" class="link">the synthetic demo</a>.</span>
           </span>
         </label>
 
@@ -279,6 +279,170 @@
   </section>
 </main>
 
+<main data-page="vecu" hidden class="mx-auto grid w-full max-w-6xl items-start gap-5 px-4 py-6 sm:px-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+  <section class="card card-border min-w-0 border-base-content/10 bg-base-100">
+    <div class="card-body gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="card-title">
+          <svg class="size-5 text-primary" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 0 1-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 0 1 4.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0 1 12 15a9.065 9.065 0 0 0-6.23-.693L5 14.5m14.8.8 1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0 1 12 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5"/></svg>
+          Vehicle profile
+        </h2>
+        <span id="vactive" class="badge badge-soft badge-primary max-w-full truncate text-xs">sim:// · …</span>
+      </div>
+      <p class="text-sm text-base-content/60">The vehicle the Virtual ECU presents, on <code class="font-mono">sim://</code> and on the listener: its VIN, hardware ID, modules, trouble codes and a calibration per module. Calibration IDs, CVN and flash size come from the images. Writes change memory only.</p>
+      <div class="flex flex-wrap items-end gap-2">
+        <fieldset class="fieldset min-w-0 flex-1 py-0">
+          <legend class="fieldset-legend">Profile</legend>
+          <select id="vprofile" class="select select-sm w-full" aria-label="Profile"></select>
+        </fieldset>
+        <button id="vuse" type="button" class="btn btn-primary btn-sm">Use for sim://</button>
+      </div>
+      <div id="vnote" role="alert" class="alert alert-warning alert-soft text-sm" hidden></div>
+      <div id="videntity" class="rounded-box border border-base-content/10 bg-base-200 p-3 text-sm">
+        <dl id="vidlist" class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1"></dl>
+        <p id="viderror" class="text-sm text-error" hidden></p>
+      </div>
+
+      <form id="vform" class="space-y-3" autocomplete="off">
+        <div class="grid gap-x-3 sm:grid-cols-2">
+          <fieldset class="fieldset min-w-0 py-1">
+            <legend class="fieldset-legend">Name</legend>
+            <input id="vpname" type="text" class="input input-sm w-full" maxlength="64" spellcheck="false">
+          </fieldset>
+          <fieldset class="fieldset min-w-0 py-1">
+            <legend class="fieldset-legend">VIN · 22 F190, OBD 09 02</legend>
+            <input id="vpvin" type="text" class="input input-sm w-full font-mono uppercase" maxlength="17" spellcheck="false" placeholder="blank: not programmed">
+          </fieldset>
+          <fieldset class="fieldset min-w-0 py-1">
+            <legend class="fieldset-legend">Hardware · 22 0105</legend>
+            <input id="vphw" type="text" class="input input-sm w-full font-mono" maxlength="16" spellcheck="false">
+          </fieldset>
+          <fieldset class="fieldset min-w-0 py-1">
+            <legend class="fieldset-legend">Modules</legend>
+            <div class="flex flex-wrap gap-x-4 gap-y-1 pt-1">
+              <label class="flex cursor-pointer items-center gap-2 text-sm"><input id="vptcm" type="checkbox" class="checkbox checkbox-sm checkbox-primary"> Transmission 0x701</label>
+              <label class="flex cursor-pointer items-center gap-2 text-sm"><input id="vpgw" type="checkbox" class="checkbox checkbox-sm checkbox-primary"> Gateway 0x750</label>
+            </div>
+          </fieldset>
+        </div>
+        <label class="flex cursor-pointer items-start gap-2 text-sm"><input id="vpwrite" type="checkbox" class="checkbox checkbox-sm checkbox-primary mt-0.5"> <span>Write path plays along: the arm starts the native loader and a write is decoded and kept in memory. Off: the ECM refuses the arm (<code class="font-mono">7F 31 22</code>).</span></label>
+
+        <div class="grid gap-3 sm:grid-cols-2">
+          <fieldset class="fieldset min-w-0 rounded-box border border-base-content/10 p-3">
+            <legend class="fieldset-legend px-1">Engine calibration</legend>
+            <select id="vpekind" class="select select-sm w-full" aria-label="Engine calibration source">
+              <option value="synthetic">Synthetic (04B82, demo maps)</option>
+              <option value="bin">BIN file</option>
+              <option value="cuw">Toyota CUW package</option>
+            </select>
+            <input id="vpepath" type="text" class="input input-sm w-full font-mono text-xs" list="vcuws" spellcheck="false" placeholder="/path/to/engine.bin" aria-label="Engine file path">
+            <select id="vpeatt" class="select select-sm w-full" aria-label="Engine CUW attachment">
+              <option value="engine">Engine attachment</option>
+              <option value="transmission">Transmission attachment</option>
+            </select>
+          </fieldset>
+          <fieldset id="vptcmbox" class="fieldset min-w-0 rounded-box border border-base-content/10 p-3">
+            <legend class="fieldset-legend px-1">Transmission calibration</legend>
+            <select id="vptkind" class="select select-sm w-full" aria-label="Transmission calibration source">
+              <option value="synthetic">Synthetic (bench ID, no flash)</option>
+              <option value="bin">BIN file</option>
+              <option value="cuw">Toyota CUW package</option>
+            </select>
+            <input id="vptpath" type="text" class="input input-sm w-full font-mono text-xs" list="vcuws" spellcheck="false" placeholder="/path/to/tcm.bin" aria-label="Transmission file path">
+            <select id="vptatt" class="select select-sm w-full" aria-label="Transmission CUW attachment">
+              <option value="transmission">Transmission attachment</option>
+              <option value="engine">Engine attachment</option>
+            </select>
+          </fieldset>
+        </div>
+        <datalist id="vcuws"></datalist>
+        <p id="vpathhint" class="text-xs leading-relaxed text-base-content/50">Paths are on this computer.</p>
+
+        <fieldset class="fieldset min-w-0 py-0">
+          <legend class="fieldset-legend">Trouble codes</legend>
+          <select id="vpcodes" class="select select-sm w-full" aria-label="Trouble codes">
+            <option value="bench">The bench 04B82 ECM's capture</option>
+            <option value="none">None</option>
+            <option value="list">These codes (confirmed, MIL on)</option>
+          </select>
+          <div id="vpcodelists" class="grid gap-2 sm:grid-cols-2">
+            <input id="vpcodese" type="text" class="input input-sm w-full font-mono text-xs" spellcheck="false" placeholder="Engine: P0171-00 P0300-00" aria-label="Engine codes">
+            <input id="vpcodest" type="text" class="input input-sm w-full font-mono text-xs" spellcheck="false" placeholder="Transmission: P0705-00" aria-label="Transmission codes">
+          </div>
+        </fieldset>
+        <fieldset class="fieldset min-w-0 py-0">
+          <legend class="fieldset-legend">Notes</legend>
+          <textarea id="vpnotes" class="textarea textarea-sm h-16 w-full text-xs" maxlength="2000"></textarea>
+        </fieldset>
+        <p id="vperror" class="text-sm text-error" hidden></p>
+        <div class="flex flex-wrap gap-2">
+          <button id="vpsave" type="submit" class="btn btn-soft btn-primary btn-sm">Save</button>
+          <button id="vprevert" type="button" class="btn btn-ghost btn-sm">Revert</button>
+          <button id="vpdelete" type="button" class="btn btn-ghost btn-sm text-error">Delete</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <div class="flex min-w-0 flex-col gap-5">
+    <section class="card card-border border-base-content/10 bg-base-100">
+      <div class="card-body gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="card-title">
+            <svg class="size-5 text-primary" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9.348 14.652a3.75 3.75 0 0 1 0-5.304m5.304 0a3.75 3.75 0 0 1 0 5.304m-7.425 2.121a6.75 6.75 0 0 1 0-9.546m9.546 0a6.75 6.75 0 0 1 0 9.546M5.106 18.894c-3.808-3.807-3.808-9.98 0-13.788m13.788 0c3.808 3.807 3.808 9.98 0 13.788M12 12h.008v.008H12V12Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"/></svg>
+            Listener
+          </h2>
+          <span id="vlstatus" class="badge badge-soft text-xs">stopped</span>
+        </div>
+        <p class="text-sm text-base-content/60">Serves the active profile to another tool over the network, the way a WiCAN does: its J2534 server (Techstream, PCMflash and Toyota's CUW tool through the WiCAN PassThru DLL) or SLCAN over TCP. The engine, transmission core, OBD on <code class="font-mono">0x7DF</code> and the gateway answer, and every frame and message is captured below.</p>
+        <div class="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_6rem]">
+          <fieldset class="fieldset col-span-2 min-w-0 py-0 sm:col-span-1">
+            <legend class="fieldset-legend">Protocol</legend>
+            <select id="vlmode" class="select select-sm w-full">
+              <option value="j2534">WiCAN J2534 over TCP</option>
+              <option value="slcan">SLCAN over TCP</option>
+            </select>
+          </fieldset>
+          <fieldset class="fieldset min-w-0 py-0">
+            <legend class="fieldset-legend">Bind address</legend>
+            <input id="vlbind" type="text" class="input input-sm w-full font-mono" value="0.0.0.0" spellcheck="false">
+          </fieldset>
+          <fieldset class="fieldset min-w-0 py-0">
+            <legend class="fieldset-legend">Port</legend>
+            <input id="vlport" type="number" min="1" max="65535" class="input input-sm w-full font-mono" value="6809">
+          </fieldset>
+        </div>
+        <p class="text-xs text-base-content/50"><span class="font-mono">0.0.0.0</span> accepts tools on the local network (a Windows PC running Techstream or PCMflash); <span class="font-mono">127.0.0.1</span> only on this computer.</p>
+        <div class="flex flex-wrap gap-2">
+          <button id="vlstart" type="button" class="btn btn-primary btn-sm">Start</button>
+          <button id="vlstop" type="button" class="btn btn-soft btn-sm" disabled>Stop</button>
+          <button id="vlcycle" type="button" class="btn btn-soft btn-sm" title="Cold-boot the listener's virtual vehicle: clears sessions, unlocks and the abort latch" disabled>Power cycle</button>
+        </div>
+        <div id="vltargets" class="rounded-box border border-base-content/10 bg-base-200 p-3 text-sm" hidden></div>
+        <div id="vlstate" class="flex flex-wrap gap-1.5" hidden></div>
+        <p id="vlerror" class="text-sm text-error" hidden></p>
+      </div>
+    </section>
+
+    <section class="card card-border border-base-content/10 bg-base-100">
+      <div class="card-body gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="card-title text-base">Live capture</h2>
+          <div class="flex items-center gap-2">
+            <label class="flex cursor-pointer items-center gap-1.5 text-xs text-base-content/60"><input id="vlframes" type="checkbox" class="toggle toggle-xs" checked> CAN frames</label>
+            <button id="vlclear" type="button" class="btn btn-ghost btn-xs">Clear</button>
+            <a id="vldownload" class="btn btn-soft btn-xs">Download capture</a>
+          </div>
+        </div>
+        <p class="text-xs text-base-content/50"><span class="text-info">« request</span> · <span class="text-success">» reply</span> · <span class="text-error">» negative</span> · <span class="text-warning"># state</span> · <span class="text-info/60">tx</span>/<span class="text-success/60">rx</span> CAN frames. Each session is also written to a file in the state directory.</p>
+        <div id="vllog" class="h-[28rem] overflow-y-auto rounded-box border border-base-content/10 bg-base-300 p-3 font-mono text-xs leading-relaxed break-all" aria-live="polite">
+          <div data-vlempty class="text-base-content/40">Start the listener, then point the tool at it.</div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
 <main data-page="console" class="mx-auto grid w-full max-w-6xl gap-5 px-4 py-6 sm:px-6" hidden>
   <section class="card card-border border-base-content/10 bg-base-100">
     <div class="card-body gap-3">
@@ -362,7 +526,7 @@
       <summary class="btn btn-soft btn-sm gap-1.5">Definitions
         <svg class="size-3.5 shrink-0 opacity-60" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
       </summary>
-      <div class="dropdown-content z-30 mt-2 w-80 max-w-[calc(100vw-2rem)] space-y-1 rounded-box border border-base-content/10 bg-base-100 p-2 shadow-xl">
+      <div class="dropdown-content z-30 mt-2 w-80 max-w-[calc(100vw-2rem)] space-y-1 rounded-box max-sm:fixed max-sm:inset-x-4 max-sm:w-auto border border-base-content/10 bg-base-100 p-2 shadow-xl">
         <p id="tunedefsinfo" class="px-2 py-1 text-xs leading-relaxed text-base-content/60">Open a BIN first. A recognized calibration gets its built-in definition, and its model base names the maps YotaFlash recognizes.</p>
         <button id="tunedefsbuiltin" type="button" class="btn btn-ghost btn-sm w-full justify-start" title="Replace the definition with the XDF YotaFlash bundles for this calibration" disabled>Apply the built-in definition</button>
         <button id="tunexdfbuiltin" type="button" class="btn btn-ghost btn-sm w-full justify-start" title="The bundled XDF as shipped, for TunerPro" disabled>Download the built-in XDF</button>
@@ -375,6 +539,16 @@
         <button id="tunedefsreset" type="button" class="btn btn-ghost btn-sm w-full justify-start" title="Drop the built-in or a loaded XDF and your definition edits" disabled>Reset to the model base</button>
       </div>
     </details>
+    <details id="tunetoggles" class="dropdown dropdown-end">
+      <summary class="btn btn-soft btn-sm gap-1.5">Toggles
+        <span id="tunetogglesbadge" class="badge badge-primary badge-xs font-mono" hidden></span>
+        <svg class="size-3.5 shrink-0 opacity-60" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+      </summary>
+      <div class="dropdown-content z-30 mt-2 max-h-[75vh] w-96 max-w-[calc(100vw-2rem)] space-y-2 overflow-y-auto rounded-box max-sm:fixed max-sm:inset-x-4 max-sm:w-auto border border-base-content/10 bg-base-100 p-2 shadow-xl">
+        <p class="px-2 py-1 text-xs leading-relaxed text-base-content/60">Toyota's own calibration changes for this build. Apply writes them as ordinary edits: Undo takes them back and Save BIN corrects the checksums. Revert puts the opened file's bytes back. Every table is checked first, and one that holds neither its stock values nor the new ones is refused. The new values come from Toyota's update packages in the cuw folder.</p>
+        <div id="tunetogglelist" class="space-y-2"><p class="px-2 py-1 text-xs text-base-content/50">Open a BIN first.</p></div>
+      </div>
+    </details>
     <button id="tunesave" type="button" class="btn btn-soft btn-sm" title="Correct the ROM checksums and download the BIN" disabled>Save BIN</button>
     <button id="tunesend" type="button" class="btn btn-error btn-sm" title="Correct the ROM checksums and load the BIN as the write image" disabled>Send to Read &amp; Write</button>
   </div>
@@ -383,7 +557,7 @@
     <div class="max-w-xl text-center">
       <div class="mb-3 flex justify-center"><svg class="size-10 text-primary/70" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-9.75 0h9.75"/></svg></div>
       <h2 class="text-xl font-semibold">Tune a calibration</h2>
-      <p class="mt-2 text-sm leading-relaxed text-base-content/60">Open a 2 MiB or 1.5 MiB engine BIN, or a 1.25 MiB TCM BIN. YotaFlash lists the maps the image describes itself and names the ones its model base knows. A recognized calibration also gets its built-in definition, the Tacoma XDF for that build, once the image's table headers match it. Edit the maps as a table, a 3D surface or curves, browse the bytes in the hex view and map new areas, then download the definition as an XDF. Saving corrects the ROM checksums; Send to Read &amp; Write loads an engine result as the write image.</p>
+      <p class="mt-2 text-sm leading-relaxed text-base-content/60">Open a 2 MiB or 1.5 MiB engine BIN, or a 1.25 MiB TCM BIN. YotaFlash lists the maps the image describes itself and names the ones its model base knows. A recognized calibration also gets its built-in definition, the Tacoma XDF for that build, once the image's table headers match it. Edit the maps as a table, a 3D surface or curves, browse the bytes in the hex view and map new areas, then download the definition as an XDF. Toggles apply Toyota's own calibration updates to a build that lacks them. Saving corrects the ROM checksums; Send to Read &amp; Write loads an engine result as the write image.</p>
       <label for="tunefile" class="btn btn-primary mt-5">Open BIN</label>
       <p class="mt-3 text-xs text-base-content/45">Or drop a BIN anywhere on this page. Without a file: Read ECU on the Virtual ECU, then Open in Tune.</p>
     </div>
@@ -392,11 +566,19 @@
   <div id="tunework" class="flex flex-1 lg:min-h-0" hidden>
     <aside class="hidden w-72 shrink-0 flex-col border-r border-base-content/10 bg-base-200 md:flex">
       <div class="p-2"><input id="tunesearch" type="search" class="input input-sm w-full" placeholder="Search maps" aria-label="Search maps"></div>
+      <label class="flex cursor-pointer items-center gap-2 px-3 pb-1 text-xs text-base-content/60" title="Show each member of a family as its own entry" hidden>
+        <input type="checkbox" class="checkbox checkbox-xs" data-tuneflat> List every item
+      </label>
       <nav id="tunelist" class="min-h-0 flex-1 overflow-y-auto px-2 pb-2" aria-label="Maps"></nav>
     </aside>
 
     <section class="flex min-w-0 flex-1 flex-col">
-      <select id="tunepick" class="select select-sm m-2 w-auto md:hidden" aria-label="Map"></select>
+      <div class="m-2 flex items-center gap-3 md:hidden">
+        <select id="tunepick" class="select select-sm min-w-0 flex-1" aria-label="Map"></select>
+        <label class="flex shrink-0 cursor-pointer items-center gap-1.5 text-xs text-base-content/60" title="Show each member of a family as its own entry" hidden>
+          <input type="checkbox" class="checkbox checkbox-xs" data-tuneflat> Every item
+        </label>
+      </div>
       <div class="flex flex-1 max-lg:flex-col lg:min-h-0">
         <div id="tunemapview" class="flex min-w-0 flex-1 flex-col">
           <header class="border-b border-base-content/10 px-4 py-3">
@@ -408,6 +590,7 @@
               <button id="tunetohex" type="button" class="btn btn-ghost btn-xs">Show in hex</button>
               <button id="tuneedit" type="button" class="btn btn-ghost btn-xs" title="Name, units, scaling and layout">Edit definition</button>
             </div>
+            <div id="tunefamily" class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1.5" hidden></div>
             <p id="tunenote" class="mt-1 line-clamp-3 max-w-5xl text-sm leading-relaxed wrap-break-word text-base-content/60"></p>
             <button id="tunenotemore" type="button" class="link link-hover text-xs text-base-content/55" aria-controls="tunenote" aria-expanded="false" hidden>More</button>
             <div id="tuneplanes" class="mt-2 flex flex-wrap gap-1" hidden></div>
@@ -452,6 +635,7 @@
                 <div class="join shrink-0" role="radiogroup" aria-label="Plot">
                   <input type="radio" name="tuneplotmode" value="3d" class="join-item btn btn-xs" aria-label="3D surface" checked>
                   <input type="radio" name="tuneplotmode" value="curves" class="join-item btn btn-xs" aria-label="Curves">
+                  <input type="radio" name="tuneplotmode" value="overlay" class="join-item btn btn-xs" aria-label="Overlay" title="The family's lines together, such as a shift bank's up and down lines" hidden>
                 </div>
                 <button id="tuneview" type="button" class="btn btn-ghost btn-xs">Reset view</button>
                 <span id="tunehover" class="min-w-0 flex-1 truncate text-right font-mono text-xs text-base-content/60"></span>
@@ -527,6 +711,9 @@
       <li><a href="#/tune" data-nav="tune">
         <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-9.75 0h9.75"/></svg>
         Tune</a></li>
+      <li><a href="#/vecu" data-nav="vecu">
+        <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 0 1-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 0 1 4.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0 1 12 15a9.065 9.065 0 0 0-6.23-.693L5 14.5m14.8.8 1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0 1 12 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5"/></svg>
+        Virtual ECU</a></li>
     </ul>
   </nav>
 </div>
@@ -597,6 +784,7 @@
 
 <script src="/static/app.js"></script>
 <script src="/static/console.js"></script>
+<script src="/static/vecu.js"></script>
 <script src="/static/dtc.js"></script>
 <script src="/static/tuneplot.js"></script>
 <script src="/static/tune.js"></script>
