@@ -137,8 +137,10 @@ type Change struct {
 // transmission first, logs in with the installed calibration's password,
 // erases code flash, streams the CUW's own records unchanged and has the
 // loader verify the whole stream a second time (17). The TCM ends with 65,
-// and reprogramming ends with 80 on 0x720. A part whose module already runs
-// its destination is skipped. Each part is journaled like ProgramBIN, so
+// and reprogramming ends with 80 on 0x720. Every part is written, including
+// one whose module already runs its destination (a reflash, which needs the
+// installed metadata to match the destination's exactly). Each part is
+// journaled like ProgramBIN, so
 // ProgramBIN recovers an interrupted one from its destination; stage, if
 // set, receives each part before its erase so a caller can keep that
 // destination for recovery. confirm receives the changes, after the installed
@@ -176,15 +178,8 @@ func (b programmingBus) programCUW(adapter, journal string, update CUWUpdate, co
 		if err != nil {
 			return fmt.Errorf("installed %s preflight: %w", part.Module.Label(), err)
 		}
-		if installed.calibration() == part.Plan.Calibration {
-			report("skip_" + part.Module.Name)
-			continue
-		}
 		steps = append(steps, cuwStep{part, installed})
 		changes = append(changes, Change{part.Module.Name, part.Plan, installed.calibration()})
-	}
-	if len(steps) == 0 {
-		return errors.New("every module already runs the CUW's destination calibration")
 	}
 	if err := confirm(changes); err != nil {
 		return err
@@ -261,24 +256,22 @@ func (b programmingBus) updatePart(adapter, journal string, step cuwStep, last b
 	return nil
 }
 
-// installedSource reads the core's metadata, requires its loader layout to
-// match the destination, and requires a calibration the CUW lists as a source
-// unless the update is a downgrade (open_flasher.py's rule) or the core
-// already runs the destination, which the caller skips.
+// installedSource reads the core's metadata and checks it against the
+// destination (writeBlocker: identical metadata for the same calibration, the
+// same loader layout otherwise). Another calibration must be one the CUW lists
+// as a source unless the update is a downgrade (open_flasher.py's rule); the
+// destination's own calibration is reflashed.
 func (b programmingBus) installedSource(part CUWPart) (metadata, error) {
 	installed, err := b.readInstalled(len(part.Image.Data))
 	if err != nil {
 		return metadata{}, err
 	}
-	from, to := installed.calibration(), part.Plan.Calibration
-	if from == to {
-		return installed, nil
-	}
 	if err = writeBlocker(installed, part.Image.Data); err != nil {
 		return metadata{}, err
 	}
+	from, to := installed.calibration(), part.Plan.Calibration
 	cid := strings.ReplaceAll(from[:11], "-", "") + "00"
-	if !IsDowngrade(from, to) && !slices.Contains(part.Image.Target.Sources, cid) {
+	if from != to && !IsDowngrade(from, to) && !slices.Contains(part.Image.Target.Sources, cid) {
 		return metadata{}, fmt.Errorf("installed calibration %q is not one this CUW updates (%s)", from, strings.Join(part.Sources(), ", "))
 	}
 	return installed, nil

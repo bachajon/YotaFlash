@@ -26,9 +26,16 @@ func describeImage(image firmware.Image, profile firmware.Profile, profileErr er
 		actual, err := firmware.Calculate(image.Data, profile)
 		if err == nil && stored == actual {
 			status = "match"
+			if !firmware.Verified(image.Data) {
+				status = "match (unverified calibration, self-checked)"
+			}
 		} else {
 			status = "mismatch"
 		}
+	} else if _, err := firmware.SelfCheck(image.Data); err == nil {
+		status = "match (unverified calibration, self-checked)"
+	} else if _, err := firmware.Rule(image.Data); err == nil {
+		status = "mismatch"
 	}
 	fmt.Printf("%s: %s / %s / %#x bytes / %s / ROM checksums %s\n", image.Name, image.Calibration, image.Module, len(image.Data), image.Format, status)
 	if target := image.Target; target != nil {
@@ -55,6 +62,14 @@ func prepare(input, output, record string, correct bool, options imageOptions) e
 		return err
 	}
 	profile, profileErr := firmware.Lookup(image.Data)
+	switch {
+	case profileErr == nil:
+	case !correct:
+		// An unlisted calibration is planned and reported on its own checksums.
+		profile, profileErr = firmware.SelfCheck(image.Data)
+	default:
+		profileErr = fmt.Errorf("%s is not a verified calibration; pass -checksum-reference with its unedited image", image.Calibration)
+	}
 	if options.stock != "" {
 		sources, err := firmware.LoadImages(options.stock)
 		if err != nil {

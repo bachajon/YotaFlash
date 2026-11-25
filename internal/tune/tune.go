@@ -20,6 +20,7 @@
 package tune
 
 import (
+	"bytes"
 	"cmp"
 	"crypto/sha256"
 	"encoding/binary"
@@ -404,9 +405,13 @@ type Summary struct {
 	Calibration string `json:"calibration"`
 	Bytes       int    `json:"bytes"`
 	SHA256      string `json:"sha256"`
-	// Checksums is "ok", "stale" (Finalize will correct them), or "unknown"
-	// when the calibration has no checksum profile and cannot be finalized.
+	// Checksums is "ok" (the stored checksums confirm the module's rule),
+	// "stale" (a rule applies but the stored values differ; Finalize corrects
+	// them), or "unknown" (no rule for this part number and size).
 	Checksums string `json:"checksums"`
+	// Verified marks a calibration whose rule was confirmed on stock images;
+	// any other is trusted on its own checksums (firmware.SelfCheck).
+	Verified bool `json:"verified"`
 	// Profile is the model profile whose definitions named the maps, or nil
 	// when the calibration belongs to none.
 	Profile *Profile `json:"profile"`
@@ -421,25 +426,38 @@ func Describe(image []byte) Summary {
 	if s.Maps == nil {
 		s.Maps = []Map{}
 	}
-	if profile, err := firmware.Lookup(image); err == nil {
-		stored, err1 := firmware.Stored(image)
-		expected, err2 := firmware.Calculate(image, profile)
-		if err1 == nil && err2 == nil {
-			s.Checksums = "stale"
-			if stored == expected {
-				s.Checksums = "ok"
-			}
+	s.Verified = firmware.Verified(image)
+	if _, err := firmware.Rule(image); err == nil {
+		s.Checksums = "stale"
+		if _, err := firmware.SelfCheck(image); err == nil {
+			s.Checksums = "ok"
 		}
 	}
 	return s
 }
 
 // Finalize returns a copy of an edited image with its ROM checksums corrected,
-// ready for the writer's offline checks.
-func Finalize(image []byte) ([]byte, error) {
+// ready for the writer's offline checks. The rule is the verified profile of
+// its calibration or, for any other, the one reference confirms: the image as
+// opened, of the same calibration and size, whose own checksums satisfy it.
+func Finalize(image, reference []byte) ([]byte, error) {
 	profile, err := firmware.Lookup(image)
 	if err != nil {
-		return nil, err
+		if _, err := firmware.Rule(image); err != nil {
+			return nil, err
+		}
+		if reference == nil {
+			return nil, fmt.Errorf("%s is not a verified calibration; open its unedited image so its own checksums confirm the rule", firmware.Calibration(image))
+		}
+		if firmware.Calibration(reference) != firmware.Calibration(image) || len(reference) != len(image) {
+			return nil, fmt.Errorf("the checksum reference must be the same calibration and size")
+		}
+		if !bytes.Equal(image[0x3082:0x3084], reference[0x3082:0x3084]) {
+			return nil, fmt.Errorf("the edit changes the uncharacterized field at 0x3082")
+		}
+		if profile, err = firmware.SelfCheck(reference); err != nil {
+			return nil, fmt.Errorf("%s is not a verified calibration and the opened image does not confirm its rule: %w", firmware.Calibration(image), err)
+		}
 	}
 	return firmware.Fix(image, profile)
 }

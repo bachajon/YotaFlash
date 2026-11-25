@@ -296,19 +296,37 @@ func TestIntegrationCUWUpdatesTransmissionThenEngine(t *testing.T) {
 	}
 }
 
-func TestIntegrationCUWSkipsAnUpdatedTCM(t *testing.T) {
-	update, v, engine, _ := twoPartBench(t, "89665-04014-")
-	var notes []string
+// A module that already runs its destination is reflashed, not skipped; its
+// metadata must match the destination's exactly.
+func TestIntegrationCUWReflashesAnUpdatedTCM(t *testing.T) {
+	update, v, engine, tcm := twoPartBench(t, "89665-04014-")
 	var confirmed []Change
 	err := ProgramCUW(context.Background(), v, "virtual", filepath.Join(t.TempDir(), "r.json"), update, func(changes []Change) error {
 		confirmed = changes
 		return nil
-	}, nil, func(phase string) { notes = append(notes, phase) }, nil)
+	}, nil, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(confirmed) != 1 || confirmed[0].Module != "engine" || notes[0] != "skip_transmission" || !bytes.Equal(v.image, engine) || v.tcm.loggedIn {
-		t.Fatalf("confirmed %+v, notes %v", confirmed, notes)
+	if len(confirmed) != 2 || confirmed[0].Module != "transmission" || confirmed[0].Installed != "89665-04014-" ||
+		!bytes.Equal(v.Gearbox(), tcm) || !bytes.Equal(v.image, engine) || v.tcm.stage != 14 {
+		t.Fatalf("confirmed %+v, TCM loader stage %d", confirmed, v.tcm.stage)
+	}
+
+	update, v, _, tcm = twoPartBench(t, "89665-04014-")
+	other := bytes.Clone(tcm)
+	for _, off := range []int{0x1004, tcmSize - 32} {
+		other[off] ^= 0xff // the same calibration with another password
+	}
+	if err := v.SetTransmission(other, tcm); err != nil {
+		t.Fatal(err)
+	}
+	err = ProgramCUW(context.Background(), v, "virtual", filepath.Join(t.TempDir(), "r.json"), update, func([]Change) error {
+		t.Fatal("must refuse before asking for confirmation")
+		return nil
+	}, nil, nil, nil)
+	if err == nil || !strings.Contains(err.Error(), "installed ECM metadata differs from the same-calibration target") {
+		t.Fatalf("got %v", err)
 	}
 }
 

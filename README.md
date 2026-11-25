@@ -43,7 +43,7 @@ See the [compatibility guide](docs/compatibility.md) for scope and evidence.
 |--------|-------|
 | **Reading** | ✅ Working, multi-platform, validated byte-for-byte on the reference ECU |
 | **Writing** | ✅ Stock and modified 04B83 writes and 04B82 downgrade and restore verified on the Tacoma bench. 04B82 interrupted-write recovery verified over OBD for the full-erase case (partial-write recovery is conditional — see [Writing and recovery](#writing-and-recovery)). The Go CLI supports same-calibration 04B82/04B83 writes and recovery on the virtual ECM. |
-| **Checksumming** | ✅ Offline BIN/CUW preparation for the calibration profiles in the tested corpus |
+| **Checksumming** | ✅ Offline BIN/CUW preparation; any image whose stored checksums satisfy its module's rule is writable, and the tested corpus is marked verified |
 
 ### Reading ✅
 Read flash from the local browser UI or the command line. The Go backend supports USB

@@ -93,13 +93,17 @@ func describe(image []byte, source string) ModuleInfo {
 		c := image[0x3084:0x3088]
 		info.CVN = fmt.Sprintf("%02X%02X%02X%02X", c[3], c[2], c[1], c[0])
 	}
-	info.Checksums = "match"
-	if profile, err := firmware.Lookup(image); err != nil {
-		info.Checksums = "unknown calibration: not checked"
-	} else if stored, err := firmware.Stored(image); err != nil {
-		info.Checksums = err.Error()
-	} else if actual, err := firmware.Calculate(image, profile); err != nil || actual != stored {
-		info.Checksums = "differ"
+	switch _, err := firmware.SelfCheck(image); {
+	case err == nil && firmware.Verified(image):
+		info.Checksums = "match"
+	case err == nil:
+		info.Checksums = "match (unverified calibration, self-checked)"
+	default:
+		if _, err := firmware.Rule(image); err != nil {
+			info.Checksums = "no checksum rule for this part number and size"
+		} else {
+			info.Checksums = "differ"
+		}
 	}
 	return info
 }

@@ -874,7 +874,8 @@ function tuneUpdateBar() {
   const named = maps.filter((m) => m.origin === 'profile').length;
   const builtin = info.builtin;
   const inUse = tune.defs.builtin ? `built-in ${tune.defs.file}` : tune.defs.file ? `loaded ${tune.defs.file}` : '';
-  const checks = { ok: 'checksums valid', stale: 'checksums need correcting (Save does it)', unknown: 'no checksum profile: cannot be saved for writing' }[info.checksums];
+  const checks = { ok: info.verified ? 'checksums valid' : 'checksums valid (self-checked, unverified calibration)',
+    stale: 'checksums need correcting (Save does it)', unknown: 'no checksum rule for this part number and size' }[info.checksums];
   // The checksum state comes before the file name, which the Definitions menu also gives.
   const line = [info.calibration, fmtBytes(info.bytes), `${maps.length} item${maps.length === 1 ? '' : 's'}`, checks, inUse].filter(Boolean).join(' · ');
   $('tuneinfo').textContent = line;
@@ -1067,8 +1068,13 @@ document.querySelectorAll('input[name=tuneplotmode]').forEach((radio) => radio.a
 // ---- saving ----------------------------------------------------------------------------
 
 // tuneFinalize asks the backend for the edited image with correct ROM checksums.
+// The image as opened goes along: for a calibration outside the verified list,
+// its own checksums confirm the rule.
 async function tuneFinalize() {
-  const res = await api('/api/tune/finalize', { method: 'POST', body: tune.buf, headers: { 'Content-Type': 'application/octet-stream' } });
+  const body = new Uint8Array(tune.buf.length * 2);
+  body.set(tune.buf);
+  body.set(tune.orig, tune.buf.length);
+  const res = await api('/api/tune/finalize?reference=opened', { method: 'POST', body, headers: { 'Content-Type': 'application/octet-stream' } });
   if (!res.ok) {
     const problem = await res.json().catch(() => ({}));
     throw new Error(problem.error || `the server answered ${res.status}`);

@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"fmt"
+	"strings"
 	"testing"
 )
 
@@ -123,5 +124,60 @@ func TestChecksumProfilesAndFinalizers(t *testing.T) {
 				t.Fatalf("correction was not idempotent: %v", err)
 			}
 		})
+	}
+}
+
+// An image outside the verified list is writable when its own checksums
+// confirm its module's rule, and only then.
+func TestSelfCheckTrustsConsistentUnlistedImages(t *testing.T) {
+	for _, tc := range []struct {
+		calibration string
+		size        int
+		u16         bool
+	}{
+		{"89663-04B03-", 0x180000, true},
+		{"89663-0E123-", 0x200000, true},
+		{"89665-04013-", 0x140000, false},
+	} {
+		image := make([]byte, tc.size)
+		copy(image[0x100c:], tc.calibration+"     ")
+		image[0x50000] = 0x5a
+		if Verified(image) {
+			t.Fatalf("%s should not be in the verified list", tc.calibration)
+		}
+		if _, err := PlanWrite(image); err == nil {
+			t.Fatalf("%s: planned an image with zero checksums", tc.calibration)
+		}
+		rule, err := Rule(image)
+		if err != nil || rule != (Profile{tc.size, tc.u16}) {
+			t.Fatalf("%s: rule %+v, %v", tc.calibration, rule, err)
+		}
+		fixed, err := Fix(image, rule)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, err := SelfCheck(fixed); err != nil || got != rule {
+			t.Fatalf("%s: self-check %+v, %v", tc.calibration, got, err)
+		}
+		if plan, err := PlanWrite(fixed); err != nil || plan.Calibration != tc.calibration {
+			t.Fatalf("%s: plan %+v, %v", tc.calibration, plan, err)
+		}
+		edited := bytes.Clone(fixed)
+		edited[0x60000] ^= 1
+		if _, err := SelfCheck(edited); err == nil || !strings.Contains(err.Error(), "Adler-32") {
+			t.Fatalf("%s: accepted a stale image: %v", tc.calibration, err)
+		}
+		aux := bytes.Clone(fixed)
+		aux[0x3082] = 1
+		if fixedAux, err := Fix(aux, rule); err != nil {
+			t.Fatal(err)
+		} else if _, err := SelfCheck(fixedAux); err == nil || !strings.Contains(err.Error(), "uncharacterized") {
+			t.Fatalf("%s: accepted a nonzero 0x3082 field: %v", tc.calibration, err)
+		}
+	}
+	other := make([]byte, 0x180000)
+	copy(other[0x100c:], "89661-04L50-     ")
+	if _, err := Rule(other); err == nil {
+		t.Fatal("a part number outside 89663-/89665- has no rule")
 	}
 }
