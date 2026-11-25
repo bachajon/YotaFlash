@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"hash/adler32"
+	"strings"
 )
 
 // EngineWordSum is the 16-bit little-endian word sum, modulo 65536, of every
@@ -20,6 +21,9 @@ type Profile struct {
 	UsesU16 bool
 }
 
+// profiles are the calibrations whose rule was confirmed on stock images (13
+// Tacoma engine and 5 TCM). They are not a gate: SelfCheck accepts any image
+// that satisfies its module's rule, and the list marks the verified ones.
 var profiles = map[string]Profile{
 	"89663-04A61-":  {0x200000, true},
 	"89663-04A71-":  {0x200000, true},
@@ -53,11 +57,68 @@ func Calibration(image []byte) string {
 	return string(bytes.TrimRight(image[0x100c:0x101d], " "))
 }
 
+// Lookup is the verified profile of an image's calibration.
 func Lookup(image []byte) (Profile, error) {
 	id := Calibration(image)
 	profile, ok := profiles[id]
 	if !ok || profile.Size != len(image) {
 		return Profile{}, fmt.Errorf("unknown ROM checksum profile for %q (%#x bytes)", id, len(image))
+	}
+	return profile, nil
+}
+
+// Verified reports a calibration in the verified profile list.
+func Verified(image []byte) bool {
+	_, err := Lookup(image)
+	return err == nil
+}
+
+// Rule is the checksum rule of an image's module, from its calibration's part
+// number and its size: an engine image (89663-, 1.5 or 2 MiB) balances its
+// word sum to EngineWordSum; a TCM image (89665-, 1.25 MiB) keeps the u16 at
+// zero. A verified calibration's profile takes precedence.
+func Rule(image []byte) (Profile, error) {
+	if profile, err := Lookup(image); err == nil {
+		return profile, nil
+	}
+	cal := Calibration(image)
+	switch {
+	case strings.HasPrefix(cal, "89663-") && (len(image) == 0x180000 || len(image) == 0x200000):
+		return Profile{Size: len(image), UsesU16: true}, nil
+	case strings.HasPrefix(cal, "89665-") && len(image) == 0x140000:
+		return Profile{Size: len(image)}, nil
+	}
+	return Profile{}, fmt.Errorf("no ROM checksum rule for %q (%#x bytes)", cal, len(image))
+}
+
+// SelfCheck confirms an image's rule from its own stored checksums: they must
+// be exactly what its module's rule computes, with the uncharacterized field
+// at 0x3082 (and a TCM's u16) at zero. Every unedited read, decoded CUW and
+// finalized tune passes, whatever the model or year; a damaged image, or one
+// whose calibration uses another rule, does not.
+func SelfCheck(image []byte) (Profile, error) {
+	profile, err := Rule(image)
+	if err != nil {
+		return Profile{}, err
+	}
+	stored, err := Stored(image)
+	if err != nil {
+		return Profile{}, err
+	}
+	actual, err := Calculate(image, profile)
+	if err != nil {
+		return Profile{}, err
+	}
+	cal := Calibration(image)
+	switch {
+	case actual == stored && Verified(image):
+		return profile, nil
+	case actual.U32 != stored.U32:
+		return Profile{}, fmt.Errorf("%s: the stored Adler-32 %08X is not the image's %08X; correct the checksums (Tune's Save BIN) first", cal, stored.U32, actual.U32)
+	case image[0x3082] != 0 || image[0x3083] != 0 || !profile.UsesU16 && stored.U16 != 0:
+		return Profile{}, fmt.Errorf("%s uses an uncharacterized nonzero checksum field", cal)
+	case actual.U16 != stored.U16:
+		return Profile{}, fmt.Errorf("%s: the word sum is %#06x, not %#06x; correct the checksums (Tune's Save BIN) first", cal, WordSum(image), EngineWordSum)
 	}
 	return profile, nil
 }

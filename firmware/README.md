@@ -16,9 +16,13 @@ go build ./cmd/yotaflash
 
 Use `-calibration` to select an exact ID, including the trailing hyphen when present.
 `cuw decode` writes each attachment's plaintext bytes as stored in the package. The
-firmware preparation command writes a corrected copy using the
-[known profiles](../internal/firmware/checksum.go) or a trusted original with the same
-calibration. The reference must have valid stored checksums. For an unknown profile,
+firmware preparation command writes a corrected copy using the rule of the image's
+module: an engine image (`89663-`, 1.5 or 2 MiB) stores Adler-32 at `0x3084` and
+balances its 16-bit word sum to `0xAA55` with the word at `0x3080`; a TCM image (`89665-`,
+1.25 MiB) stores Adler-32 and keeps that word at zero. The
+[verified calibrations](../internal/firmware/checksum.go) are corrected directly. Any
+other calibration takes `-checksum-reference`, a trusted original with the same
+calibration whose own stored checksums must satisfy the rule. Without one,
 `-fix-checksum -adler-only` updates the Adler-32 field while preserving the 16-bit field.
 On an edited engine image this leaves the 16-bit word sum different from `0xAA55`, so the
 balancing word at `0x3080` still has to be set (see [checksum findings](../docs/checksum-findings.md)).
@@ -36,7 +40,8 @@ Rebuild a container or replace an attachment using its 1-based index:
 Replacement retains the manifest and verifies the resulting embedded IDs against it.
 Prepare the replacement BIN's ROM checksums separately. Rebuilding recalculates
 container CRCs. These commands run offline. The Go bench writer accepts a prepared
-plaintext BIN and applies its own calibration and live ECM checks. Its current
-write scope is supported checksum profiles for 1.5 and 2 MiB engine images,
-including compatible calibration changes. See the
+plaintext BIN and applies its own calibration and live ECM checks. It writes any
+1.5 or 2 MiB engine image or 1.25 MiB TCM image whose stored checksums satisfy its
+module's rule, verified calibration or not, including compatible calibration changes;
+`-inspect` reports an unlisted one as "match (unverified calibration, self-checked)". See the
 [bench write and recovery commands](../webui/README.md#bench-write-and-recovery).

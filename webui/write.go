@@ -43,8 +43,6 @@ var phaseText = map[string]string{
 	"finalizing":          "Finalizing",
 	"module_transmission": "Updating the transmission (TCM) on its loader (0x003/0x004)",
 	"module_engine":       "Updating the engine ECM on its loader (0x001/0x002)",
-	"skip_transmission":   "The transmission already runs the update's calibration; skipping it",
-	"skip_engine":         "The engine already runs the update's calibration; skipping it",
 }
 
 type answer struct {
@@ -166,7 +164,7 @@ func (b *backend) serveWritePost(w http.ResponseWriter, r *http.Request) {
 				var parts []event
 				for _, p := range update.Parts {
 					parts = append(parts, event{"module": p.Module.Name, "label": p.Module.Label(), "calibration": p.Plan.Calibration,
-						"sources": p.Sources(), "sha256": p.Plan.SHA256, "bytes": p.Plan.Bytes})
+						"sources": p.Sources(), "sha256": p.Plan.SHA256, "bytes": p.Plan.Bytes, "verified": firmware.Verified(p.Image.Data)})
 				}
 				result["ok"], result["parts"] = true, parts
 			}
@@ -177,6 +175,7 @@ func (b *backend) serveWritePost(w http.ResponseWriter, r *http.Request) {
 		if m, err := ecu.ModuleOf(image); err == nil {
 			result["module"], result["label"] = m.Name, m.Label()
 		}
+		result["verified"] = firmware.Verified(image)
 		if _, err := ecu.CheckProgrammable(image); err != nil {
 			result["ok"], result["error"] = false, printable(err.Error())
 		} else {

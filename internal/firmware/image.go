@@ -196,34 +196,12 @@ func SelectImage(images []Image, module, calibration string) (Image, error) {
 	return selected[0], nil
 }
 
-// ReferenceProfile derives a checksum profile only from an explicitly supplied trusted original.
-// An unlisted engine original must already balance to EngineWordSum.
+// ReferenceProfile derives a checksum profile from a trusted original: its
+// stored checksums must confirm its module's rule (SelfCheck).
 func ReferenceProfile(original Image) (Profile, error) {
-	stored, err := Stored(original.Data)
+	profile, err := SelfCheck(original.Data)
 	if err != nil {
-		return Profile{}, err
-	}
-	if known, err := Lookup(original.Data); err == nil {
-		actual, err := Calculate(original.Data, known)
-		if err != nil || actual != stored {
-			return Profile{}, fmt.Errorf("reference ROM checksum differs from known profile")
-		}
-		return known, nil
-	}
-	profile := Profile{Size: len(original.Data), UsesU16: original.Module == "engine"}
-	actual, err := Calculate(original.Data, profile)
-	if err != nil {
-		return Profile{}, err
-	}
-	if actual.U32 != stored.U32 {
-		return Profile{}, fmt.Errorf("reference Adler-32 does not match; use a stock image")
-	}
-	if original.Data[0x3082] != 0 || original.Data[0x3083] != 0 || !profile.UsesU16 && stored.U16 != 0 {
-		return Profile{}, fmt.Errorf("reference uses an uncharacterized nonzero checksum field")
-	}
-	if actual.U16 != stored.U16 {
-		return Profile{}, fmt.Errorf("reference word sum is %#06x, not %#06x; its 16-bit checksum is uncharacterized",
-			WordSum(original.Data), EngineWordSum)
+		return Profile{}, fmt.Errorf("checksum reference: %w", err)
 	}
 	return profile, nil
 }

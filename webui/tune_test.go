@@ -91,12 +91,12 @@ func TestTuneEndpointsAreOfflineAndGated(t *testing.T) {
 	}
 	call(t, h, "POST", "/api/tune/finalize", string(stock), h.token, 200)
 
-	// An image without a checksum profile cannot be finalized; opening it still lists nothing.
+	// An image without a checksum rule cannot be finalized; opening it still lists nothing.
 	junk := bytes.Repeat([]byte{0xff}, 0x8000)
 	if s := openTune(t, h, junk); s.Checksums != "unknown" || len(s.Maps) != 0 {
 		t.Fatalf("junk = %+v", s)
 	}
-	if rec := call(t, h, "POST", "/api/tune/finalize", string(junk), h.token, 400); !strings.Contains(rec.Body.String(), "checksum profile") {
+	if rec := call(t, h, "POST", "/api/tune/finalize", string(junk), h.token, 400); !strings.Contains(rec.Body.String(), "no ROM checksum rule") {
 		t.Fatalf("finalizing junk: %s", rec.Body.String())
 	}
 }
@@ -488,4 +488,42 @@ func TestTuneToggleEndpoints(t *testing.T) {
 	call(t, h, "POST", "/api/tune/toggles/revert?id=pwr-2021", string(headerImage(t, "89663-04C21-")), h.token, 409)
 	call(t, h, "POST", "/api/tune/toggles", string(image), "wrong", 403)
 	call(t, h, "POST", "/api/tune/toggles", "", h.token, 400)
+}
+
+// A calibration outside the verified list opens, saves and writes on its own
+// checksums: Save BIN sends the opened image as the rule's reference.
+func TestTuneAndWriteTrustSelfCheckedCalibrations(t *testing.T) {
+	h := writeBackend(t)
+	opened := make([]byte, 0x180000)
+	copy(opened[0x1000:], ecu.VirtualMetadata("89663-04B03-"))
+	copy(opened[len(opened)-36:], opened[0x1000:0x1024])
+	opened, err := firmware.Fix(opened, firmware.Profile{Size: len(opened), UsesU16: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if o := openTuneReply(t, h, opened); o.Checksums != "ok" || o.Verified || !o.Savable || !o.Writable {
+		t.Fatalf("opened: checksums %s, verified %v, savable %v %q, writable %v", o.Checksums, o.Verified, o.Savable, o.SaveError, o.Writable)
+	}
+	var check struct {
+		OK, Verified bool
+		Error        string
+	}
+	json.Unmarshal(call(t, h, "POST", "/api/write/check", string(opened), h.token, 200).Body.Bytes(), &check)
+	if !check.OK || check.Verified {
+		t.Fatalf("write check: %+v", check)
+	}
+	edited := bytes.Clone(opened)
+	edited[0x50000] = 0x42
+	if o := openTuneReply(t, h, edited); o.Checksums != "stale" || o.Savable {
+		t.Fatalf("an edited image of an unlisted calibration cannot vouch for itself: %s, savable %v", o.Checksums, o.Savable)
+	}
+	call(t, h, "POST", "/api/tune/finalize", string(edited), h.token, 400)
+	saved := call(t, h, "POST", "/api/tune/finalize?reference=opened", string(edited)+string(opened), h.token, 200).Body.Bytes()
+	if len(saved) != len(opened) || saved[0x50000] != 0x42 {
+		t.Fatal("the saved tune lost the edit")
+	}
+	json.Unmarshal(call(t, h, "POST", "/api/write/check", string(saved), h.token, 200).Body.Bytes(), &check)
+	if !check.OK {
+		t.Fatalf("the saved tune is not writable: %s", check.Error)
+	}
 }

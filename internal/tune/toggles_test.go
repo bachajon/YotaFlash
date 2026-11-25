@@ -521,7 +521,7 @@ func TestTogglesOnStockImages(t *testing.T) {
 	if firmware.Calibration(applied) != "89663-04B31-" {
 		t.Fatal("toggle A changed the calibration ID")
 	}
-	saved, err := Finalize(applied)
+	saved, err := Finalize(applied, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -588,5 +588,38 @@ func TestTogglesOnStockImages(t *testing.T) {
 			t.Errorf("%s: toggle B revert: %s %v", image.name, st.State, err)
 		}
 		t.Logf("%s: toggle B writes %d runs", image.name, len(edits))
+	}
+}
+
+// An unlisted calibration is finalized with the rule its opened image confirms.
+func TestFinalizeTakesTheRuleFromTheOpenedImage(t *testing.T) {
+	opened := make([]byte, 0x180000)
+	copy(opened[0x1000:], []byte{0, 0, 0, 0, 1, 2, 3, 4, 0x9e, 0x5d, 0x12, 0x3a})
+	copy(opened[0x100c:], "89663-04B03-     ")
+	copy(opened[len(opened)-36:], opened[0x1000:0x1024])
+	opened, err := firmware.Fix(opened, firmware.Profile{Size: len(opened), UsesU16: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s := Describe(opened); s.Checksums != "ok" || s.Verified {
+		t.Fatalf("opened: %+v", s)
+	}
+	edited := bytes.Clone(opened)
+	edited[0x50000] = 0x42
+	if s := Describe(edited); s.Checksums != "stale" {
+		t.Fatalf("edited: %s", s.Checksums)
+	}
+	if _, err := Finalize(edited, nil); err == nil || !strings.Contains(err.Error(), "not a verified calibration") {
+		t.Fatalf("finalized an unlisted calibration with no reference: %v", err)
+	}
+	if _, err := Finalize(edited, edited); err == nil {
+		t.Fatal("an edited image cannot vouch for its own rule")
+	}
+	saved, err := Finalize(edited, opened)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := firmware.PlanWrite(saved); err != nil || saved[0x50000] != 0x42 {
+		t.Fatalf("saved tune is not writable: %v", err)
 	}
 }

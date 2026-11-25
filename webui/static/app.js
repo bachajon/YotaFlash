@@ -649,11 +649,11 @@ async function setWriteImage(name, data) {
     $('wstatus').className = r.ok ? 'font-medium text-success' : 'font-medium text-error';
     $('wcal').textContent = wcuw
       ? ['CUW', fmtBytes(r.bytes || data.byteLength)].join(' · ')
-      : [MODULE_LABEL[r.module], r.calibration, fmtBytes(r.bytes || data.byteLength)].filter(Boolean).join(' · ');
+      : [MODULE_LABEL[r.module], r.calibration, fmtBytes(r.bytes || data.byteLength), r.ok && !r.verified && 'self-checked'].filter(Boolean).join(' · ');
     // A CUW lists each module it updates, in Toyota's order; a two-part one can be applied in part.
     $('wparts').replaceChildren(...parts.map((p) => {
       const li = document.createElement('li');
-      li.textContent = `${MODULE_LABEL[p.module] || p.module}: ${(p.sources || []).join(' or ')} → ${p.calibration}`;
+      li.textContent = `${MODULE_LABEL[p.module] || p.module}: ${(p.sources || []).join(' or ')} → ${p.calibration}${p.verified ? '' : ' (self-checked)'}`;
       return li;
     }));
     $('wparts').hidden = !parts.length;

@@ -213,8 +213,12 @@ corner to select the whole grid. Hold Command (macOS) or Ctrl to add a
 cell, row, or column to the current selection. **Smooth** averages each selected cell with
 its selected neighbors in one pass. Undo and redo cover every edit. **Save BIN** downloads the
 image with its ROM checksums corrected, past the writer's offline checks.
-**Send to Read & Write** loads that corrected image as the write image; engine
-and TCM images both go to the writer. For an image that fails those checks both
+The rule comes from the image's module. For a calibration outside the verified
+list, Save BIN sends the image as opened along with the edit, and the opened
+image's own checksums must satisfy the rule; an image opened already edited
+cannot vouch for itself. The info line says "self-checked, unverified
+calibration" for such an image. **Send to Read & Write** loads that corrected
+image as the write image; engine and TCM images both go to the writer. For an image that fails those checks both
 buttons are off, with the reason in their tooltip. Nothing is written to an ECU
 from this page.
 
@@ -281,8 +285,9 @@ address:
 
 The editor and plots run in the browser; the Go backend finds the maps and
 checks the built-in definition and its families (`POST /api/tune/open`),
-corrects the checksums and, for an engine image, applies the writer's offline
-checks (`POST /api/tune/finalize`), and serves a bundled XDF by its file name
+corrects the checksums and applies the writer's offline checks
+(`POST /api/tune/finalize`, with `?reference=opened` when the body is the edited
+image followed by the image as opened), and serves a bundled XDF by its file name
 (`GET /api/tune/xdf/builtin?file=`). The plots are drawn on a canvas with no
 library, since the page loads only its own files. The virtual ECU's image
 carries three synthetic demo maps (an after-start enrichment map with made-up
@@ -397,7 +402,9 @@ checkout.
 Writes from the **Read & Write ECU** card use the same Go code and gates as
 the CLI writer. Any checksum-correct 1.5 or 2 MiB engine BIN or 1.25 MiB TCM
 BIN can be written, including a calibration change or a downgrade. The BIN's
-calibration picks the module: an `89665-` image goes to the TCM.
+calibration picks the module: an `89665-` image goes to the TCM. Checksum-correct
+means the stored checksums satisfy the module's rule; a calibration outside the
+verified list is accepted on that alone and shown as "self-checked".
 
 - The engine is read on `0x700` and programmed through its loader on
   `0x001/0x002`. The TCM is read on `0x701` and programmed through its loader
@@ -446,8 +453,9 @@ ECMs: 04B81 to 04B82 on November 19, 2026, and T-0034-18 (TCM 04013 to 04014,
 then engine 04B03 to 04B04) through Techstream on November 25. Both cores are
 armed once, the TCM is updated first and ends with `65`, then the engine, and
 `80` on `0x720` ends reprogramming. The report lists each part; **Update**
-applies both (Toyota's order), the engine only or the TCM only. A module that
-already runs its destination is skipped.
+applies both (Toyota's order), the engine only or the TCM only. Every chosen
+part is written, even when its module already runs the destination: that is a
+reflash, and the installed metadata must match the destination's exactly.
 
 - The installed calibration must be one the CUW lists as a source, read from
   each core's mirrored metadata before anything is erased.

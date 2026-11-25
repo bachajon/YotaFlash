@@ -14,8 +14,10 @@ type Plan struct {
 	Finalizer   [5]byte
 }
 
+// PlanWrite plans a write of an image whose stored checksums confirm its rule
+// (SelfCheck).
 func PlanWrite(image []byte) (Plan, error) {
-	profile, err := Lookup(image)
+	profile, err := SelfCheck(image)
 	if err != nil {
 		return Plan{}, err
 	}

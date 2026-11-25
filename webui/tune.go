@@ -91,7 +91,17 @@ func (b *backend) serveTune(w http.ResponseWriter, r *http.Request) {
 			reply(w, 200, event{"edits": edits, "toggle": state})
 		}
 	case "/api/tune/finalize":
-		fixed, err := finalized(image)
+		// With ?reference=opened the body is the edited image followed by the
+		// image as opened, of the same size.
+		var reference []byte
+		if r.URL.Query().Get("reference") == "opened" {
+			if len(image)%2 != 0 {
+				failure(w, 400, errors.New("the edited and opened images differ in size"))
+				return
+			}
+			image, reference = image[:len(image)/2], image[len(image)/2:]
+		}
+		fixed, err := finalized(image, reference)
 		if err != nil {
 			failure(w, 400, fmt.Errorf("%s", printable(err.Error())))
 			return
@@ -141,7 +151,8 @@ func tuneOpenReply(image []byte) tuneOpened {
 	calibration := firmware.Calibration(image)
 	out := tuneOpened{Summary: tune.Describe(image), Savable: true, Writable: true}
 	out.Calibration = printable(out.Calibration)
-	if _, err := finalized(image); err != nil {
+	// The image as opened is its own checksum reference.
+	if _, err := finalized(image, image); err != nil {
 		out.Savable, out.SaveError = false, printable(err.Error())
 		out.Writable, out.WriteError = false, out.SaveError
 	}
@@ -164,9 +175,10 @@ func tuneOpenReply(image []byte) tuneOpened {
 
 // finalized is what Save BIN downloads: the image with its ROM checksums
 // corrected and past the offline gates the writer applies, so a saved engine
-// or TCM tune is writable.
-func finalized(image []byte) ([]byte, error) {
-	fixed, err := tune.Finalize(image)
+// or TCM tune is writable. reference, the image as opened, confirms the rule
+// of a calibration outside the verified list.
+func finalized(image, reference []byte) ([]byte, error) {
+	fixed, err := tune.Finalize(image, reference)
 	if err == nil {
 		_, err = ecu.CheckProgrammable(fixed)
 	}
