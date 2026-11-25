@@ -23,7 +23,7 @@ See the [compatibility guide](docs/compatibility.md) for scope and evidence.
 
 | Years | Make / Model | Engine | Read | Write | CVN |
 | --- | --- | --- | :-: | :-: | :-: |
-| 2016–2023 | Toyota Tacoma | 3.5 V6 (2GR-FKS) | 🟢 | 🟢 04B82/04B83 bench | 🟢 |
+| 2016–2023 | Toyota Tacoma | 3.5 V6 (2GR-FKS) | 🟢 | 🟢 04B82/04B83, 04B03/04B04 + TCM bench | 🟢 |
 | 2017–2023 | Toyota Highlander | 3.5 V6 (2GR-FKS) | 🟡 | 🟡 | 🟡 |
 | 2017–2020 | Toyota Sienna | 3.5 V6 (2GR-FKS) | 🟡 | 🟡 | 🟡 |
 | 2016–2022 | Toyota Avalon | 3.5 V6 (2GR-FKS) | 🟡 | 🟡 | 🟡 |
@@ -35,6 +35,15 @@ See the [compatibility guide](docs/compatibility.md) for scope and evidence.
 | 2015–2022 | Lexus NX/RX/IS/GS/RC 200t–300 | 2.0T (8AR-FTS) | 🟠 | 🟠 | 🟠 |
 | 2015–2019 | Toyota Corolla / Auris | 1.2T (8NR-FTS) | 🟠 | 🟠 | 🟠 |
 | 2015–2019 | Toyota Camry (China) | 2.0 (6AR-FSE) | 🟠 | 🟠 | 🟠 |
+
+Tacoma write results on hardware:
+
+- **2020 bench ECM, 2 MiB.** The Tacoma reference writer verified 04B83 writes, 04B83 → 04B82
+  and back, and interrupted-write recovery. YotaFlash applied the T-0023-20 CUW (04B82 → 04B81).
+- **2017 bench ECM, 1.5 MiB, hardware 89661-04K53, with its TCM.** On November 25, 2026,
+  YotaFlash wrote the stock 04B03 BIN over 04B04, then applied the T-0034-18 CUW: the TCM
+  rewritten at 89665-04014, then the engine 04B03 → 04B04. Cold-boot reads of the engine and
+  the TCM matched the CUW's images byte for byte.
 
 
 > ⚠️ **Scope.** This is for research and for tuning your **own** vehicle, for off-road /
@@ -48,7 +57,7 @@ See the [compatibility guide](docs/compatibility.md) for scope and evidence.
 | Pillar | State |
 |--------|-------|
 | **Reading** | ✅ Working, multi-platform, validated byte-for-byte on the reference ECU |
-| **Writing** | ✅ Stock and modified 04B83 writes and 04B82 downgrade and restore verified on the Tacoma bench. 04B82 interrupted-write recovery verified over OBD for the full-erase case (partial-write recovery is conditional — see [Writing and recovery](#writing-and-recovery)). The Go CLI supports same-calibration 04B82/04B83 writes and recovery on the virtual ECM. |
+| **Writing** | ✅ Stock and modified 04B83 writes and 04B82 downgrade and restore verified on the Tacoma bench. 04B82 interrupted-write recovery verified over OBD for the full-erase case (partial-write recovery is conditional — see [Writing and recovery](#writing-and-recovery)). YotaFlash wrote a 2017 1.5 MiB ECM and its TCM: a 04B03 BIN downgrade and the T-0034-18 CUW update, with byte-exact readbacks. |
 | **Checksumming** | ✅ Offline BIN/CUW preparation; any image whose stored checksums satisfy its module's rule is writable, and the tested corpus is marked verified |
 
 ### Reading ✅
@@ -81,7 +90,10 @@ YotaFlash's Go writer supports checksum-correct 1.5 and 2 MiB engine BINs and
 dump the engine or the TCM.
 Geometry and wire encoding come from the target and the loader's memory map;
 recovery requires the same recorded map. Go validation uses virtual ECUs,
-including 1.5 MiB 04B04. Physical validation of these Go paths is pending.
+including 1.5 MiB 04B04. On hardware it has applied the T-0023-20 CUW to the
+2 MiB bench ECM and, on the 2017 1.5 MiB bench ECM, written a 04B03 BIN and the
+T-0034-18 CUW to both the TCM and the engine, each read back byte for byte. Go
+recovery has run only against the simulator.
 See the [Go bench commands](webui/README.md#bench-write-and-recovery) and
 [write findings](docs/write-findings.md).
 
