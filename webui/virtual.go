@@ -125,6 +125,21 @@ func (b *backend) currentVirtualImage() []byte {
 	return b.simFlash
 }
 
+// syncVirtual takes the rehearsal ECM's flash after a completed virtual
+// write: the engine's and, when it has one, the TCM's.
+func (b *backend) syncVirtual() {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.sim == nil {
+		return
+	}
+	b.vehicleLocked()
+	b.simFlash = bytes.Clone(b.sim.Engine())
+	if gearbox := b.sim.Gearbox(); gearbox != nil {
+		b.simGearbox = bytes.Clone(gearbox)
+	}
+}
+
 func (b *backend) setVirtualImage(image []byte) {
 	b.mu.Lock()
 	defer b.mu.Unlock()

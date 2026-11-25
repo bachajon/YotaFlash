@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/bachajon/YotaFlash/internal/ecu"
@@ -31,14 +32,19 @@ const (
 
 var errNotAwaiting = errors.New("this run is not waiting for confirmation")
 
-// phaseText labels the journal phases ProgramEngine reports.
+// phaseText labels the journal phases ProgramBIN and ProgramCUW report, and a
+// CUW update's module notes.
 var phaseText = map[string]string{
-	"header_started":   "Writing the header record",
-	"header_committed": "Header committed",
-	"flash_started":    "Erasing and programming flash",
-	"flash_committed":  "Flash committed",
-	"verifying":        "Loader verifying the written flash (17)",
-	"finalizing":       "Finalizing",
+	"header_started":      "Writing the header record",
+	"header_committed":    "Header committed",
+	"flash_started":       "Erasing and programming flash",
+	"flash_committed":     "Flash committed",
+	"verifying":           "Loader verifying the written flash (17)",
+	"finalizing":          "Finalizing",
+	"module_transmission": "Updating the transmission (TCM) on its loader (0x003/0x004)",
+	"module_engine":       "Updating the engine ECM on its loader (0x001/0x002)",
+	"skip_transmission":   "The transmission already runs the update's calibration; skipping it",
+	"skip_engine":         "The engine already runs the update's calibration; skipping it",
 }
 
 type answer struct {
@@ -70,7 +76,7 @@ type pendingWrite struct {
 
 func defaultStateDir() string { return vecu.StateDir() }
 
-// pendingFiles are the recovery journal (owned by ecu.ProgramEngine), the exact
+// pendingFiles are the recovery journal (owned by ecu.ProgramBIN), the exact
 // target image, and the record naming the adapter the write went through.
 func (b *backend) pendingFiles() (journal, target, record string) {
 	dir := filepath.Join(b.state, "pending")
@@ -157,12 +163,20 @@ func (b *backend) serveWritePost(w http.ResponseWriter, r *http.Request) {
 			if update, err := ecu.CheckCUW(image); err != nil {
 				result["ok"], result["error"] = false, printable(err.Error())
 			} else {
-				result["ok"], result["calibration"], result["sources"], result["sha256"] = true, update.Plan.Calibration, update.Sources(), update.Plan.SHA256
+				var parts []event
+				for _, p := range update.Parts {
+					parts = append(parts, event{"module": p.Module.Name, "label": p.Module.Label(), "calibration": p.Plan.Calibration,
+						"sources": p.Sources(), "sha256": p.Plan.SHA256, "bytes": p.Plan.Bytes})
+				}
+				result["ok"], result["parts"] = true, parts
 			}
 			reply(w, 200, result)
 			return
 		}
 		result := event{"kind": "bin", "bytes": len(image), "sha256": fmt.Sprintf("%x", sha256.Sum256(image)), "calibration": printable(firmware.Calibration(image))}
+		if m, err := ecu.ModuleOf(image); err == nil {
+			result["module"], result["label"] = m.Name, m.Label()
+		}
 		if _, err := ecu.CheckProgrammable(image); err != nil {
 			result["ok"], result["error"] = false, printable(err.Error())
 		} else {
@@ -177,12 +191,18 @@ func (b *backend) serveWritePost(w http.ResponseWriter, r *http.Request) {
 		}
 		var update *ecu.CUWUpdate
 		if firmware.IsCUW(image) {
+			// module picks one part of a two-part update; "" applies every part.
 			checked, err := ecu.CheckCUW(image)
+			if err == nil {
+				checked, err = checked.Select(query.Get("module"))
+			}
 			if err != nil {
 				failure(w, 400, err)
 				return
 			}
-			update, image = &checked, checked.Image.Data // the decoded destination is staged for recovery
+			// The first part's decoded destination is staged for recovery; each
+			// part restages its own before its erase.
+			update, image = &checked, checked.Parts[0].Image.Data
 		}
 		b.startProgram(w, query.Get("transport"), image, false, update)
 	case "/api/recover":
@@ -251,7 +271,7 @@ func (b *backend) startProgram(w http.ResponseWriter, transport string, image []
 		failure(w, 500, err)
 		return
 	}
-	_, targetPath, recordPath := b.pendingFiles()
+	_, targetPath, _ := b.pendingFiles()
 	phrase := writePhrase
 	if recover {
 		if pending == nil {
@@ -278,7 +298,7 @@ func (b *backend) startProgram(w http.ResponseWriter, transport string, image []
 		}
 		plan, err := ecu.CheckProgrammable(image)
 		if update != nil {
-			plan, err = update.Plan, nil
+			plan, err = update.Parts[0].Plan, nil
 		}
 		if err != nil {
 			failure(w, 400, err)
@@ -286,16 +306,8 @@ func (b *backend) startProgram(w http.ResponseWriter, transport string, image []
 		}
 		// Stage the exact target before any bus traffic, so recovery never has to
 		// ask for the file again.
-		record, _ := json.Marshal(pendingWrite{Transport: transport, Calibration: plan.Calibration, SHA256: plan.SHA256,
-			Started: time.Now().UTC().Format(time.RFC3339)})
-		if err = os.MkdirAll(filepath.Dir(targetPath), 0o700); err == nil {
-			err = writeDurable(targetPath, image)
-		}
-		if err == nil {
-			err = writeDurable(recordPath, record)
-		}
-		if err != nil {
-			failure(w, 500, fmt.Errorf("stage target for recovery: %w", err))
+		if err = b.stage(transport, plan, image); err != nil {
+			failure(w, 500, err)
 			return
 		}
 	}
@@ -308,6 +320,33 @@ func (b *backend) startProgram(w http.ResponseWriter, transport string, image []
 	started = true
 	go b.runProgram(ctx, job, transport, image, update)
 	reply(w, 202, event{"job": job.id})
+}
+
+// stage keeps a write's exact target and the record naming its adapter, for
+// recovery. A rehearsal's virtual ECM follows the staged target, so it is the
+// one a recovery finds.
+func (b *backend) stage(transport string, plan firmware.Plan, image []byte) error {
+	_, targetPath, recordPath := b.pendingFiles()
+	record, _ := json.Marshal(pendingWrite{Transport: transport, Calibration: plan.Calibration, SHA256: plan.SHA256,
+		Started: time.Now().UTC().Format(time.RFC3339)})
+	err := os.MkdirAll(filepath.Dir(targetPath), 0o700)
+	if err == nil {
+		err = writeDurable(targetPath, image)
+	}
+	if err == nil {
+		err = writeDurable(recordPath, record)
+	}
+	if err != nil {
+		return fmt.Errorf("stage target for recovery: %w", err)
+	}
+	if transport == "sim://" {
+		b.mu.Lock()
+		if b.sim != nil {
+			b.simSHA = plan.SHA256
+		}
+		b.mu.Unlock()
+	}
+	return nil
 }
 
 // writeDurable replaces path atomically with data, flushed to disk.
@@ -362,13 +401,21 @@ func (b *backend) runProgram(ctx context.Context, job *writeJob, transport strin
 			b.pace(transport, phase)
 		}
 		if update != nil {
-			err = ecu.ProgramCUW(ctx, link, transport, journal, *update, confirm, phase, b.programmed(job, transport))
+			confirmChanges := func(changes []ecu.Change) error {
+				err := job.confirmChanges(ctx, changes)
+				if err == nil {
+					b.pace(transport, "arming")
+				}
+				return err
+			}
+			stage := func(part ecu.CUWPart) error { return b.stage(transport, part.Plan, part.Image.Data) }
+			err = ecu.ProgramCUW(ctx, link, transport, journal, *update, confirmChanges, stage, phase, b.programmed(job, transport))
 		} else {
-			err = ecu.ProgramEngine(ctx, link, transport, journal, image, job.recover, confirm, phase, b.programmed(job, transport))
+			err = ecu.ProgramBIN(ctx, link, transport, journal, image, job.recover, confirm, phase, b.programmed(job, transport))
 		}
 		link.Close()
 	}
-	// ProgramEngine creates the journal just before erase and removes it after
+	// ProgramBIN creates the journal just before erase and removes it after
 	// finalization, so a journal left behind means the ECM needs recovery.
 	_, statErr := os.Stat(journal)
 	interrupted := err != nil && statErr == nil
@@ -381,11 +428,14 @@ func (b *backend) runProgram(ctx context.Context, job *writeJob, transport strin
 		return
 	}
 	if transport == "sim://" {
-		b.setVirtualImage(image) // the virtual bench ECM now holds what was written
+		b.syncVirtual() // the virtual vehicle now holds what was written
 	}
 	msg := "Loader acknowledged finalization. Cold-boot the ECM and compare a full readback to the target."
+	if m, err := ecu.ModuleOf(image); update == nil && err == nil && m.Name == ecu.Transmission.Name {
+		msg = "The TCM loader acknowledged finalization. Cold-boot the ECM, then read the TCM and compare it to the target."
+	}
 	if update != nil {
-		msg = "The loader verified the update and reprogramming ended (80; the loader does not acknowledge it). Cold-boot the ECM, then read IDs and compare a full readback to the CUW's destination."
+		msg = "The loader verified the update and reprogramming ended (80; the loader does not acknowledge it). Cold-boot the ECM, then read IDs and compare a full readback of each updated module to the CUW's destination."
 	}
 	job.publish(event{"type": "done", "msg": msg}, true, nil)
 }
@@ -403,12 +453,33 @@ func (b *backend) programLink(transport string, image []byte, recover bool, upda
 	defer b.mu.Unlock()
 	sum := fmt.Sprintf("%x", sha256.Sum256(image))
 	if !recover || b.sim == nil || b.simSHA != sum {
-		v, err := ecu.NewVirtualProgram(b.currentVirtualImage(), image)
+		// Each core's loader expects its part of the write; a core not written
+		// expects what it runs.
+		engine, gearbox := b.currentVirtualImage(), []byte(nil)
+		switch m, _ := ecu.ModuleOf(image); {
+		case update != nil:
+			if p, ok := update.Part(ecu.Engine.Name); ok {
+				engine = p.Image.Data
+			}
+			if p, ok := update.Part(ecu.Transmission.Name); ok {
+				gearbox = p.Image.Data
+			}
+		case m.Name == ecu.Transmission.Name:
+			gearbox = image
+		default:
+			engine = image
+		}
+		v, err := ecu.NewVirtualProgram(b.currentVirtualImage(), engine)
 		if err != nil {
 			return nil, err
 		}
 		profile := b.vehicleLocked().Profile
 		v.SetIdentity(b.simIdentityLocked())
+		if gearbox != nil && b.simGearbox != nil {
+			if err := v.SetTransmission(b.simGearbox, gearbox); err != nil {
+				return nil, err
+			}
+		}
 		v.Faults = b.simFaults
 		v.Gateway, v.NoWrite = profile.Modules.Gateway, !profile.Write
 		b.sim, b.simSHA = v, sum
@@ -453,16 +524,47 @@ func (b *backend) programmed(job *writeJob, transport string) func(done, total i
 }
 
 // confirm publishes the verified plan and waits for the typed phrase.
-// ProgramEngine calls it after the installed-ECM preflight and before arming.
+// ProgramBIN calls it after the installed-ECM preflight and before arming.
 // installed is the calibration the running ECU reported; its loader layout
 // already matched the target when this is asked.
 func (j *writeJob) confirm(ctx context.Context, plan firmware.Plan, installed string) error {
+	ev := j.change(ecu.Change{Module: moduleOf(plan), Plan: plan, Installed: installed})
+	return j.ask(ctx, ev)
+}
+
+// confirmChanges asks for a CUW update's changes, one per module, in order.
+// The first change also fills the single-target fields.
+func (j *writeJob) confirmChanges(ctx context.Context, changes []ecu.Change) error {
+	var list []event
+	for _, c := range changes {
+		list = append(list, j.change(c))
+	}
+	ev := j.change(changes[0])
+	ev["changes"] = list
+	return j.ask(ctx, ev)
+}
+
+// change describes one module's change for the confirmation.
+func (j *writeJob) change(c ecu.Change) event {
+	return event{"type": "confirm", "module": c.Module, "calibration": c.Plan.Calibration, "sha256": c.Plan.SHA256, "bytes": c.Plan.Bytes,
+		"adapter": j.transport, "phrase": j.phrase, "recover": j.recover, "cuw": j.cuw, "from": c.Installed,
+		"downgrade": ecu.IsDowngrade(c.Installed, c.Plan.Calibration)}
+}
+
+// moduleOf names the module a plan's calibration belongs to.
+func moduleOf(plan firmware.Plan) string {
+	if strings.HasPrefix(plan.Calibration, "89665-") {
+		return ecu.Transmission.Name
+	}
+	return ecu.Engine.Name
+}
+
+// ask publishes a confirmation request and waits for the typed phrase.
+func (j *writeJob) ask(ctx context.Context, ev event) error {
 	j.mu.Lock()
 	j.awaiting, j.askedAt = true, time.Now()
 	j.mu.Unlock()
-	j.publish(event{"type": "confirm", "calibration": plan.Calibration, "sha256": plan.SHA256, "bytes": plan.Bytes,
-		"adapter": j.transport, "phrase": j.phrase, "recover": j.recover, "cuw": j.cuw, "from": installed,
-		"downgrade": ecu.IsDowngrade(installed, plan.Calibration)}, false, nil)
+	j.publish(ev, false, nil)
 	timer := time.NewTimer(confirmWindow)
 	defer timer.Stop()
 	select {

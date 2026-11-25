@@ -57,6 +57,20 @@ func loadRecovery(path string, expected recoveryRecord) (recoveryRecord, error) 
 	return record, nil
 }
 
+// JournalTarget is the destination an interrupted write's journal records,
+// so a caller can pick the matching image (a CUW's TCM or engine part).
+func JournalTarget(path string) (firmware.Plan, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return firmware.Plan{}, err
+	}
+	var record recoveryRecord
+	if err := json.Unmarshal(data, &record); err != nil {
+		return firmware.Plan{}, err
+	}
+	return record.Target, nil
+}
+
 func saveRecovery(path string, record recoveryRecord, create bool) error {
 	file, err := os.CreateTemp(filepath.Dir(path), ".yotaflash-recovery-*")
 	if err != nil {
@@ -84,29 +98,59 @@ func saveRecovery(path string, record recoveryRecord, create bool) error {
 }
 
 // CheckProgrammable applies the writer's offline gates to a target image: a
-// 1.5 or 2 MiB engine BIN with mirrored metadata and matching ROM checksums. The
-// installed ECM is compared with it live, before arming. ProgramEngine runs
-// exactly these checks before any bus traffic, so callers can pre-validate with it.
+// 1.5 or 2 MiB engine BIN or a 1.25 MiB transmission (TCM) BIN with mirrored
+// metadata and matching ROM checksums. The installed core is compared with it
+// live, before arming. ProgramBIN runs exactly these checks before any bus
+// traffic, so callers can pre-validate with it.
 func CheckProgrammable(image []byte) (firmware.Plan, error) {
-	if !supportedEngineSize(len(image)) || metadataOf(image).layout() == nil {
-		return firmware.Plan{}, fmt.Errorf("programming requires a 1.5 or 2 MiB engine BIN with mirrored metadata")
+	if !supportedFlashSize(len(image)) || len(image) < 0x3088 || metadataOf(image).layout() == nil {
+		return firmware.Plan{}, fmt.Errorf("programming requires a 1.5 or 2 MiB engine BIN or a 1.25 MiB transmission BIN with mirrored metadata")
 	}
-	if cal := firmware.Calibration(image); !engineCalibration.MatchString(cal) {
-		return firmware.Plan{}, fmt.Errorf("not an engine calibration: %q", cal)
+	if _, err := ModuleOf(image); err != nil {
+		return firmware.Plan{}, err
 	}
 	return firmware.PlanWrite(image)
 }
 
-// ProgramEngine writes a checksum-correct 1.5 or 2 MiB engine target on the bench
-// loader profile: the same calibration, another one, or a downgrade, as long
-// as the running ECU's loader layout matches. It logs in with the installed
-// calibration's password. Recovery restarts the identical journaled target
-// from erase. confirm receives the target plan and the installed calibration;
-// progress receives each journal phase; programmed, if non-nil, receives the
-// image bytes programmed so far after each flash page commits.
-func ProgramEngine(ctx context.Context, link Link, adapter, journal string, image []byte, recover bool, confirm func(plan firmware.Plan, installed string) error, progress func(string), programmed func(done, total int)) error {
+// ProgramBIN writes a checksum-correct BIN to the core it belongs to: a 1.5 or
+// 2 MiB engine image through the engine loader (0x001/0x002), or a 1.25 MiB
+// TCM image through the transmission loader (0x003/0x004). The target may be
+// the same calibration, another one, or a downgrade, as long as the running
+// core's loader layout matches. It logs in with the installed calibration's
+// password. Recovery restarts the identical journaled target from erase.
+// confirm receives the target plan and the installed calibration; progress
+// receives each journal phase; programmed, if non-nil, receives the image
+// bytes programmed so far after each flash page commits.
+func ProgramBIN(ctx context.Context, link Link, adapter, journal string, image []byte, recover bool, confirm func(plan firmware.Plan, installed string) error, progress func(string), programmed func(done, total int)) error {
 	b := programmingBus{ctx: ctx, link: link, programmed: programmed, fast: simulated(link)}
 	return b.program(adapter, journal, image, recover, confirm, progress)
+}
+
+// applicationBoots watches a recovery boot through window and reports whether
+// the core's application runs (it must be armed again) or it stays in its
+// loader, as a blank core does. The engine application announces itself on
+// 0x1C4; the TCM's is asked on its diagnostic pair, which its loader ignores.
+func (b programmingBus) applicationBoots(window time.Duration) (bool, error) {
+	if b.core().Name == Engine.Name {
+		err := b.requireQuiet(window)
+		if errors.Is(err, errApplicationRunning) {
+			return true, nil
+		}
+		return false, err
+	}
+	deadline := time.Now().Add(window)
+	for {
+		_, err := b.diagnostic(b.core().diag.tx, []byte{0x10, 1}, 500*time.Millisecond)
+		var refused *refusedError
+		switch {
+		case err == nil, errors.As(err, &refused):
+			return true, nil
+		case !errors.Is(err, os.ErrDeadlineExceeded):
+			return false, err
+		case b.fast || !time.Now().Before(deadline):
+			return false, b.ctx.Err()
+		}
+	}
 }
 
 // simulated reports the in-process programming simulator, looking through
@@ -131,6 +175,9 @@ func (b programmingBus) program(adapter, journal string, image []byte, recover b
 	if err != nil {
 		return err
 	}
+	if b.module, err = ModuleOf(image); err != nil {
+		return err
+	}
 	record := recoveryRecord{Version: 3, Adapter: adapter, Target: target}
 	if recover {
 		record, err = loadRecovery(journal, record)
@@ -148,11 +195,9 @@ func (b programmingBus) program(adapter, journal string, image []byte, recover b
 	}
 	needsArm := !recover
 	if recover {
-		err = b.requireQuiet(8 * time.Second)
-		if err != nil && !errors.Is(err, errApplicationRunning) {
+		if needsArm, err = b.applicationBoots(8 * time.Second); err != nil {
 			return fmt.Errorf("recovery boot: %w", err)
 		}
-		needsArm = errors.Is(err, errApplicationRunning)
 	}
 	source := metadata{header: record.Source, footer: record.Source}
 	var passwords [][]byte
@@ -163,7 +208,7 @@ func (b programmingBus) program(adapter, journal string, image []byte, recover b
 			err = writeBlocker(source, image)
 		}
 		if err != nil {
-			return fmt.Errorf("installed ECM preflight: %w", err)
+			return fmt.Errorf("installed %s preflight: %w", b.core().Label(), err)
 		}
 		record.Source = source.header
 		passwords, allowed = [][]byte{source.password()}, []string{source.calibration()}

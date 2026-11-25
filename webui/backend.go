@@ -105,6 +105,7 @@ type backend struct {
 type input struct {
 	Transport string
 	Size      string
+	Module    string // read: engine (default) or transmission
 	Hex       string
 	Target    string   // console: engine (default), transmission or obd
 	Codes     []string // DTCs to clear, e.g. P0171-00
@@ -318,9 +319,13 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.URL.Path == "/api/read" {
 		size, ok := sizes[in.Size]
+		module, err := ecu.ModuleNamed(in.Module)
 		if !ok {
+			err = errors.New("unknown flash size")
+		}
+		if err != nil {
 			b.adapter.Unlock()
-			failure(w, 400, errors.New("unknown flash size"))
+			failure(w, 400, err)
 			return
 		}
 		ctx, cancel := context.WithCancel(context.Background())
@@ -328,7 +333,7 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		b.mu.Lock()
 		b.latest = job
 		b.mu.Unlock()
-		go b.runRead(ctx, job, in.Transport, size)
+		go b.runRead(ctx, job, in.Transport, size, module)
 		reply(w, 202, event{"job": job.id})
 		return
 	}
@@ -481,23 +486,28 @@ func replyDevices(w http.ResponseWriter, devices []ecu.Device) {
 	reply(w, 200, event{"devices": devices, "j2534": runtime.GOOS == "windows"})
 }
 
-func (b *backend) runRead(ctx context.Context, job *readJob, transport string, size int) {
+// runRead dumps one module's flash: the engine ECM's or the transmission
+// controller's.
+func (b *backend) runRead(ctx context.Context, job *readJob, transport string, size int, module ecu.Module) {
 	defer b.adapter.Unlock()
 	defer job.cancel()
 	job.publish(event{"type": "log", "msg": "Connecting to " + transport}, false, nil)
+	if module.Name != ecu.Engine.Name {
+		job.publish(event{"type": "log", "msg": "Reading the " + module.Label()}, false, nil)
+	}
 	link, err := b.connect(transport, "read")
 	var result []byte
 	var name string
 	if err == nil {
 		if size == 0 {
-			size, err = ecu.DetectFlashSize(ctx, link)
+			size, err = ecu.DetectModuleSize(ctx, link, module)
 			if err == nil {
 				job.publish(event{"type": "log", "msg": fmt.Sprintf("Detected flash size: %d bytes", size)}, false, nil)
 			}
 		}
 		if err == nil {
 			var shown throttle
-			result, err = ecu.Dump(ctx, link, 0, size, func(done, total int, rate float64) {
+			result, err = ecu.DumpModule(ctx, link, module, 0, size, 250, func(done, total int, rate float64) {
 				if shown.due(done, total) {
 					job.publish(event{"type": "progress", "done": done, "total": total,
 						"pct": math.Round(float64(done)*1000/float64(total)) / 10, "rate": math.Round(rate*10) / 10}, false, nil)
@@ -505,7 +515,7 @@ func (b *backend) runRead(ctx context.Context, job *readJob, transport string, s
 			})
 		}
 		if err == nil {
-			name = dumpName(calibrationIDs(ctx, link), partNumber(result), time.Now())
+			name = dumpName(calibrationIDsOf(ctx, link, module.Name), partNumber(result), time.Now())
 		}
 		link.Close()
 	}
@@ -544,11 +554,16 @@ func isAlnum(r rune) bool {
 // first half of "Software" (62 F1 81 01 "8966304B3100" on the 04B31 truck).
 // Several IDs are joined with "_". It returns "" if the ECU does not answer.
 func calibrationIDs(ctx context.Context, link ecu.Link) string {
-	if r, err := ecu.Request(ctx, link, []byte{0x10, 3}); err != nil || len(r) == 0 || r[0] != 0x50 {
+	return calibrationIDsOf(ctx, link, "engine")
+}
+
+// calibrationIDsOf is calibrationIDs for a module ("engine" or "transmission").
+func calibrationIDsOf(ctx context.Context, link ecu.Link, target string) string {
+	if r, err := ecu.RequestTo(ctx, link, target, []byte{0x10, 3}); err != nil || len(r) == 0 || r[0] != 0x50 {
 		return ""
 	}
-	defer ecu.Request(context.Background(), link, []byte{0x10, 1})
-	r, err := ecu.Request(ctx, link, []byte{0x22, 0xf1, 0x81})
+	defer ecu.RequestTo(context.Background(), link, target, []byte{0x10, 1})
+	r, err := ecu.RequestTo(ctx, link, target, []byte{0x22, 0xf1, 0x81})
 	if err != nil {
 		return ""
 	}

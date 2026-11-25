@@ -229,20 +229,29 @@ func Dump(ctx context.Context, link Link, start, end int, progress func(int, int
 }
 
 func DumpBlocks(ctx context.Context, link Link, start, end, block int, progress func(int, int, float64)) ([]byte, error) {
+	return DumpModule(ctx, link, Engine, start, end, block, progress)
+}
+
+// DumpModule reads a module's flash, the engine's on 0x700 or the
+// transmission controller's on 0x701, with 23 15 01 in the extended session.
+func DumpModule(ctx context.Context, link Link, m Module, start, end, block int, progress func(int, int, float64)) ([]byte, error) {
 	if block < 1 || block > 250 {
 		return nil, fmt.Errorf("read block size must be 1–250 bytes")
 	}
 	if start < 0 || end <= start || end > 0x200000 {
 		return nil, fmt.Errorf("invalid flash range")
 	}
-	reply, err := Request(ctx, link, []byte{0x10, 3})
+	request := func(ctx context.Context, payload []byte) ([]byte, error) {
+		return RequestTo(ctx, link, m.Name, payload)
+	}
+	reply, err := request(ctx, []byte{0x10, 3})
 	if err != nil {
 		return nil, fmt.Errorf("enter extended session: %w", err)
 	}
 	if !matches([]byte{0x10, 3}, reply) {
 		return nil, fmt.Errorf("extended session refused: % X", reply)
 	}
-	defer Request(context.Background(), link, []byte{0x10, 1})
+	defer request(context.Background(), []byte{0x10, 1})
 	image := make([]byte, end-start)
 	began := time.Now()
 	for off := start; off < end; {
@@ -250,7 +259,7 @@ func DumpBlocks(ctx context.Context, link Link, start, end, block int, progress 
 		req := []byte{0x23, 0x15, 1, byte(off >> 24), byte(off >> 16), byte(off >> 8), byte(off), byte(size)}
 		var last error
 		for attempt := 0; attempt < 6; attempt++ {
-			reply, last = Request(ctx, link, req)
+			reply, last = request(ctx, req)
 			if ctx.Err() != nil {
 				return nil, ctx.Err()
 			}

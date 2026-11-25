@@ -24,7 +24,8 @@ import (
 	"github.com/bachajon/YotaFlash/webui"
 )
 
-func read(address, output string, start, end, block int, expected string) error {
+// read dumps a module's flash: the engine ECM's (0x700) or the TCM's (0x701).
+func read(address, output string, module ecu.Module, start, end, block int, expected string) error {
 	var digest []byte
 	if expected != "" {
 		var err error
@@ -41,13 +42,13 @@ func read(address, output string, start, end, block int, expected string) error 
 	}
 	defer link.Close()
 	if end == 0 {
-		end, err = ecu.DetectFlashSize(ctx, link)
+		end, err = ecu.DetectModuleSize(ctx, link, module)
 		if err != nil {
 			return err
 		}
-		fmt.Fprintf(os.Stderr, "Detected flash size: %#x bytes\n", end)
+		fmt.Fprintf(os.Stderr, "Detected %s flash size: %#x bytes\n", module.Label(), end)
 	}
-	data, err := ecu.DumpBlocks(ctx, link, start, end, block, func(done, total int, rate float64) {
+	data, err := ecu.DumpModule(ctx, link, module, start, end, block, func(done, total int, rate float64) {
 		fmt.Fprintf(os.Stderr, "\r%d / %d bytes · %.1f KiB/s", done, total, rate)
 	})
 	fmt.Fprintln(os.Stderr)
@@ -118,19 +119,47 @@ func openBrowser(url string) {
 	go cmd.Wait() // reap the launcher without blocking the server
 }
 
-func program(address, input, journal string, recover bool) error {
+// program writes a BIN to the module it belongs to, or applies a CUW update
+// (every part, or the one module names). Recovering a CUW writes the decoded
+// destination of the part its journal names.
+func program(address, input, journal, module string, recover bool) error {
 	image, err := os.ReadFile(input)
 	if err != nil {
 		return err
 	}
-	// A CUW is applied as Toyota's update; recovering one writes its decoded destination.
 	var update *ecu.CUWUpdate
 	if firmware.IsCUW(image) {
 		checked, err := ecu.CheckCUW(image)
+		if err == nil {
+			checked, err = checked.Select(module)
+		}
 		if err != nil {
 			return err
 		}
-		update, image = &checked, checked.Image.Data
+		update, image = &checked, checked.Parts[0].Image.Data
+		if recover {
+			target, err := ecu.JournalTarget(journal)
+			if err != nil {
+				return err
+			}
+			found := false
+			for _, p := range checked.Parts {
+				if p.Plan == target {
+					image, found = p.Image.Data, true
+				}
+			}
+			if !found {
+				return fmt.Errorf("the journal's target %s is not a part of this CUW", target.Calibration)
+			}
+		}
+	} else if module != "" {
+		want, err := ecu.ModuleNamed(module)
+		if err != nil {
+			return err
+		}
+		if m, err := ecu.ModuleOf(image); err == nil && m.Name != want.Name {
+			return fmt.Errorf("%s is a %s image, not %s", firmware.Calibration(image), m.Name, want.Name)
+		}
 	}
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer cancel()
@@ -142,38 +171,53 @@ func program(address, input, journal string, recover bool) error {
 	if recover {
 		fmt.Fprintln(os.Stderr, "Listening for a recovery boot. Power on the isolated bench ECM now if it is off.")
 	}
-	ask := func(plan firmware.Plan, installed string) error {
-		fmt.Fprintf(os.Stderr, "Adapter %s, installed %s, target %s, image SHA-256 %s\n", address, installed, plan.Calibration, plan.SHA256)
+	describe := func(module string, plan firmware.Plan, installed string) {
+		fmt.Fprintf(os.Stderr, "Adapter %s, %s: installed %s, target %s, image SHA-256 %s\n", address, module, installed, plan.Calibration, plan.SHA256)
 		if ecu.IsDowngrade(installed, plan.Calibration) {
 			fmt.Fprintf(os.Stderr, "WARNING: calibration downgrade %s -> %s.\n", installed, plan.Calibration)
 		}
-		phrase := "WRITE THE BENCH ECM"
-		if recover {
-			phrase = "RECOVER THE SAME BENCH ECM"
+	}
+	askChanges := func(changes []ecu.Change) error {
+		for _, c := range changes {
+			describe(c.Module, c.Plan, c.Installed)
 		}
-		fmt.Fprintf(os.Stderr, "Type %q to erase and program the isolated bench ECM: ", phrase)
-		answer, err := bufio.NewReader(os.Stdin).ReadString('\n')
-		if err != nil {
-			return err
-		}
-		if strings.TrimSpace(answer) != phrase {
-			return fmt.Errorf("programming confirmation declined")
-		}
-		return nil
+		return confirmPhrase(recover)
+	}
+	ask := func(plan firmware.Plan, installed string) error {
+		m, _ := ecu.ModuleOf(image)
+		describe(m.Name, plan, installed)
+		return confirmPhrase(recover)
 	}
 	phase := func(phase string) { fmt.Fprintln(os.Stderr, phase) }
 	if update != nil && !recover {
-		if err = ecu.ProgramCUW(ctx, link, address, journal, *update, ask, phase, nil); err != nil {
+		if err = ecu.ProgramCUW(ctx, link, address, journal, *update, askChanges, nil, phase, nil); err != nil {
 			return err
 		}
-		fmt.Println("The loader verified the update and reprogramming ended. Cold boot the ECM and compare a full readback to the CUW's destination.")
+		fmt.Println("The loaders verified the update and reprogramming ended. Cold boot the ECM and compare a full readback of each updated module to the CUW's destination.")
 		return nil
 	}
-	err = ecu.ProgramEngine(ctx, link, address, journal, image, recover, ask, phase, nil)
+	err = ecu.ProgramBIN(ctx, link, address, journal, image, recover, ask, phase, nil)
 	if err != nil {
 		return err
 	}
 	fmt.Println("Loader acknowledged finalization. Cold boot the ECM and compare a full readback to the target.")
+	return nil
+}
+
+// confirmPhrase asks for the typed phrase before an erase.
+func confirmPhrase(recover bool) error {
+	phrase := "WRITE THE BENCH ECM"
+	if recover {
+		phrase = "RECOVER THE SAME BENCH ECM"
+	}
+	fmt.Fprintf(os.Stderr, "Type %q to erase and program the isolated bench ECM: ", phrase)
+	answer, err := bufio.NewReader(os.Stdin).ReadString('\n')
+	if err != nil {
+		return err
+	}
+	if strings.TrimSpace(answer) != phrase {
+		return fmt.Errorf("programming confirmation declined")
+	}
 	return nil
 }
 
@@ -203,7 +247,7 @@ func main() {
 	recover := flag.Bool("recover", false, "restart a journaled write on the same isolated bench ECM")
 	journal := flag.String("journal", "", "path to the interrupted-write journal")
 	options := imageOptions{}
-	flag.StringVar(&options.module, "module", "", "select engine or gearbox attachment")
+	flag.StringVar(&options.module, "module", "", "engine or transmission (gearbox, tcm): the module to read or write, or the CUW attachment to select")
 	flag.StringVar(&options.calibration, "calibration", "", "select exact calibration ID")
 	flag.StringVar(&options.stock, "stock-reference", "", "trusted plaintext BIN to compare against")
 	flag.StringVar(&options.reference, "checksum-reference", "", "trusted original BIN or CUW to derive a destination checksum profile")
@@ -246,18 +290,22 @@ func main() {
 		fmt.Printf("Virtual ECU self-test passed (%d bytes)\n", len(actual))
 		return
 	}
+	// -module selects the module a read or write targets (and a CUW part); the
+	// other image options are offline-only.
+	offline := options
+	offline.module = ""
 	if *write || *recover {
-		if *write == *recover || *input == "" || *address == "" || *journal == "" || *web || *correct || *record != "" || options != (imageOptions{}) {
+		if *write == *recover || *input == "" || *address == "" || *journal == "" || *web || *correct || *record != "" || offline != (imageOptions{}) {
 			fmt.Fprintln(os.Stderr, "use one of -write or -recover with -transport, -image and -journal")
 			os.Exit(2)
 		}
-		if err := program(*address, *input, *journal, *recover); err != nil {
+		if err := program(*address, *input, *journal, options.module, *recover); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
 		return
 	}
-	if (*input != "" && (*web || *address != "")) || (*input == "" && (*correct || *record != "" || options != (imageOptions{}))) || (*correct && *record != "") || (options.adlerOnly && !*correct) || (options.inspect && (*correct || *record != "")) {
+	if (*input != "" && (*web || *address != "")) || (*input == "" && (*correct || *record != "" || offline != (imageOptions{}))) || (*correct && *record != "") || (options.adlerOnly && !*correct) || (options.inspect && (*correct || *record != "")) {
 		fmt.Fprintln(os.Stderr, "choose one mode: ECU read, -web, or offline -image inspection, correction, or plan comparison")
 		os.Exit(2)
 	}
@@ -270,13 +318,22 @@ func main() {
 		// rather than guessing a WiCAN address and timing out.
 		err = serve(*port, *address, !*noBrowser)
 	} else {
+		module, merr := ecu.ModuleNamed(options.module)
+		sized := false
+		flag.Visit(func(f *flag.Flag) { sized = sized || f.Name == "size" })
+		if !sized && module.Name == ecu.Transmission.Name {
+			*size = "1.28M" // the TCM has one flash size
+		}
 		if *end == 0 {
 			*end = map[string]int{"1.28M": 0x140000, "1.5M": 0x180000, "2M": 0x200000}[*size]
 		}
-		if *end == 0 && *size != "auto" {
+		switch {
+		case merr != nil:
+			err = merr
+		case *end == 0 && *size != "auto":
 			err = fmt.Errorf("unsupported flash size %q", *size)
-		} else {
-			err = read(*address, *output, *start, *end, *block, *expected)
+		default:
+			err = read(*address, *output, module, *start, *end, *block, *expected)
 		}
 	}
 	if err != nil {

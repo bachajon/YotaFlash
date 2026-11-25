@@ -857,8 +857,8 @@ function tuneUpdateBar() {
   $('tuneundo').disabled = tune.undo.length === 0;
   $('tuneredo').disabled = tune.redo.length === 0;
   const info = tune.info;
-  // Save BIN applies the writer's offline checks to an engine image; the writer
-  // programs engine ECMs only, so a TCM image can be saved but not sent.
+  // Save BIN applies the writer's offline checks to the image; an engine or TCM
+  // image that passes them can be sent to the writer.
   const savable = !!info && info.savable;
   const sendable = savable && info.writable;
   $('tunesave').disabled = !savable;

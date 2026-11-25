@@ -24,6 +24,11 @@ executable's bitness. USB serial runs SLCAN at 2 Mbaud. **Network address** is
 the fallback for WiFi: `tcp://host:3333` for SLCAN or `j2534://host:6809` for
 the WiCAN raw-CAN server. Starting with `-transport` preselects that device.
 
+**Read ECU** reads the module chosen beside it: **Engine** (`0x700`, 1.5 or
+2 MiB) or **TCM** (`0x701`, 1.25 MiB). Both use `23 15 01` in the extended
+session; a TCM dump is named from the TCM's own `F181` and `0x100C`, for
+example `896650407000_89665-04070-A-….bin`.
+
 **Read ECU** and **Start write** first read the ECU identity into the identity
 card. The card also decodes the vehicle offline, with nothing looked up
 online: the model year from VIN position 10 (position 7 picks the 30-year
@@ -199,12 +204,11 @@ Revert buttons. Click a row or column header to select it, or the top-left
 corner to select the whole grid. Hold Command (macOS) or Ctrl to add a
 cell, row, or column to the current selection. **Smooth** averages each selected cell with
 its selected neighbors in one pass. Undo and redo cover every edit. **Save BIN** downloads the
-image with its ROM checksums corrected; an engine image must also pass the
-writer's offline checks. **Send to Read & Write** loads that corrected image as
-the write image. For an engine image that fails those checks both buttons are
-off, with the reason in their tooltip. The writer programs engine ECMs only, so
-Send is off for a TCM image, which **Save BIN** still corrects. Nothing is
-written to an ECU from this page.
+image with its ROM checksums corrected, past the writer's offline checks.
+**Send to Read & Write** loads that corrected image as the write image; engine
+and TCM images both go to the writer. For an image that fails those checks both
+buttons are off, with the reason in their tooltip. Nothing is written to an ECU
+from this page.
 
 #### Built-in definitions
 
@@ -383,8 +387,24 @@ checkout.
 ### Write and recovery
 
 Writes from the **Read & Write ECU** card use the same Go code and gates as
-the CLI writer. Any checksum-correct 1.5 or 2 MiB engine BIN can be written,
-including a calibration change or a downgrade:
+the CLI writer. Any checksum-correct 1.5 or 2 MiB engine BIN or 1.25 MiB TCM
+BIN can be written, including a calibration change or a downgrade. The BIN's
+calibration picks the module: an `89665-` image goes to the TCM.
+
+- The engine is read on `0x700` and programmed through its loader on
+  `0x001/0x002`. The TCM is read on `0x701` and programmed through its loader
+  on `0x003/0x004`, with the TCM login (`20 07 03 00 04 00`, `01 00`, then the
+  installed TCM calibration's password). The arm is the same for both: both
+  cores are armed, as PCMflash and Toyota's tool do, and the core being
+  written must answer.
+- The TCM write is the engine's PCMflash-style write (`05`, header record,
+  flash, `55` finalizer). The finalizer formula matches PCMflash's TCM write
+  (`55 21 5E 39 A5` for 04070-A).
+- A blank TCM boots into its loader and does not answer on `0x701`; recovery
+  watches for that and logs in without arming. TCM recovery has only run
+  against the simulator.
+
+The steps:
 
 1. Choosing a file runs the writer's offline checks (size, mirrored metadata,
    ROM checksums) and shows the result.
@@ -413,23 +433,32 @@ cold-boot it when prompted.
 ### CUW updates
 
 The write picker also takes a Toyota calibration update (`.cuw`). YotaFlash
-applies its engine attachment the way Toyota's CUW tool did on the bench ECM
-(04B81 to 04B82, November 19, 2026); the gearbox attachment is skipped.
+applies its TCM and engine attachments the way Toyota's tool did on the bench
+ECMs: 04B81 to 04B82 on November 19, 2026, and T-0034-18 (TCM 04013 to 04014,
+then engine 04B03 to 04B04) through Techstream on November 25. Both cores are
+armed once, the TCM is updated first and ends with `65`, then the engine, and
+`80` on `0x720` ends reprogramming. The report lists each part; **Update**
+applies both (Toyota's order), the engine only or the TCM only. A module that
+already runs its destination is skipped.
 
 - The installed calibration must be one the CUW lists as a source, read from
-  the ECM's mirrored metadata before anything is erased.
+  each core's mirrored metadata before anything is erased.
 - The login uses the installed calibration's password. The CUW's own records
   are sent unchanged, then the loader verifies the whole stream a second time
   (`17`), and `80` on `0x720` ends reprogramming. There is no header record
   and no `55` finalizer.
 - The running ECU's loader layout must match the destination, and its
   calibration must be a listed source unless the update is a downgrade.
-- The decoded destination is staged like a BIN, so an interrupted update is
-  recovered with the BIN writer.
+- Each part's decoded destination is staged like a BIN before its erase, so an
+  update interrupted in either part is recovered with the BIN writer.
 
 Against the November 19 J2534 log, everything this writer sends from the login
 to `80` (3,124 messages, status polls excluded) matches Toyota's byte for
-byte; see `TestCUWReplayMatchesToyotaCapture`. It has not yet run on hardware.
+byte; see `TestCUWReplayMatchesToyotaCapture`. Against the November 25
+Techstream log of T-0034-18, all 4,180 messages to the TCM and engine loaders
+match, including the TCM's `65` and the final `80`; see
+`TestCUWReplayMatchesTechstreamWithTCM` (`YOTAFLASH_TCM_REPLAY`). YotaFlash
+has not yet run either update on hardware.
 
 With **Virtual ECU** selected, reads, writes and recovery run against a
 simulated bench ECM that keeps what you write, so a readback shows it. Its
@@ -500,8 +529,15 @@ go run ./cmd/yotaflash -recover -transport serial:///dev/cu.wchusbserialDEVICE -
 ```
 
 `-write` also takes a CUW (`-image update.cuw`) and applies it as described in
-[CUW updates](#cuw-updates); `-recover` with the same CUW recovers an
-interrupted update by writing its decoded destination.
+[CUW updates](#cuw-updates); `-module engine` or `-module transmission`
+applies one part. `-recover` with the same CUW recovers an interrupted update
+by writing the decoded destination of the part the journal names. A TCM BIN
+(`-image tcm.bin`) is written to the TCM, and `-module transmission` on a read
+dumps the TCM:
+
+```sh
+go run ./cmd/yotaflash -transport serial:///dev/cu.wchusbserialDEVICE -module transmission -out tcm.bin
+```
 
 Both operations require typed confirmation. If a write stops after erase
 begins, preserve the journal and exact target BIN, cold-boot the same isolated

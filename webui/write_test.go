@@ -330,12 +330,16 @@ func TestIntegrationVirtualCUWUpdate(t *testing.T) {
 	h := writeBackend(t)
 	data := cuwFixture(t)
 	var check struct {
-		OK                bool
-		Kind, Calibration string
-		Sources           []string
+		OK    bool
+		Kind  string
+		Parts []struct {
+			Module, Calibration string
+			Sources             []string
+		}
 	}
 	json.Unmarshal(call(t, h, "POST", "/api/write/check", string(data), h.token, 200).Body.Bytes(), &check)
-	if !check.OK || check.Kind != "cuw" || check.Calibration != "89663-04B82-" || strings.Join(check.Sources, ",") != "89663-04B80-,89663-04B81-" {
+	if !check.OK || check.Kind != "cuw" || len(check.Parts) != 1 || check.Parts[0].Module != "engine" ||
+		check.Parts[0].Calibration != "89663-04B82-" || strings.Join(check.Parts[0].Sources, ",") != "89663-04B80-,89663-04B81-" {
 		t.Fatalf("check = %+v", check)
 	}
 	// The bench plan: downgrade the 04B82 virtual ECM with a 04B81 BIN, then update it with the CUW.

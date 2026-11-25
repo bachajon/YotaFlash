@@ -250,18 +250,16 @@ func TestTuneOpenReportsWhatSaveRefuses(t *testing.T) {
 	}
 }
 
-// Every calibration with a built-in XDF saves: an engine image passes the
-// writer's offline checks, and a TCM image, which the writer does not program,
-// gets its checksums corrected and says it cannot be sent.
+// Every calibration with a built-in XDF saves and, engine or TCM, passes the
+// writer's offline checks once its checksums are corrected.
 func TestTuneSavesEveryBuiltinCalibration(t *testing.T) {
 	h := testBackend()
 	for _, b := range tune.Builtins() {
 		for _, calibration := range b.Calibrations() {
 			image := headerImage(t, calibration)
 			opened := openTuneReply(t, h, image)
-			tcm := strings.HasPrefix(calibration, "89665-")
 			if opened.Builtin == nil || !opened.Builtin.Applies || opened.Checksums != "stale" || !opened.Savable || opened.SaveError != "" ||
-				opened.Writable == tcm || tcm != (opened.WriteError == "the writer programs engine ECMs only, and this is a TCM image") {
+				!opened.Writable || opened.WriteError != "" {
 				t.Fatalf("%s: %+v, checksums %s, savable %v %q, writable %v %q", calibration, opened.Builtin, opened.Checksums,
 					opened.Savable, opened.SaveError, opened.Writable, opened.WriteError)
 			}
@@ -271,7 +269,7 @@ func TestTuneSavesEveryBuiltinCalibration(t *testing.T) {
 			}
 			var check struct{ OK bool }
 			json.Unmarshal(call(t, h, "POST", "/api/write/check", string(saved), h.token, 200).Body.Bytes(), &check)
-			if check.OK == tcm {
+			if !check.OK {
 				t.Fatalf("%s: the write check says %v", calibration, check.OK)
 			}
 		}
@@ -303,7 +301,7 @@ func TestTuneBuiltinXDFDownload(t *testing.T) {
 
 // TestIntegrationTuneStockImages opens every stock image in
 // YOTAFLASH_TUNE_IMAGES: it gets its built-in definition, and Save BIN returns
-// it unchanged, writable for an engine image.
+// it unchanged, writable (engine and TCM images alike).
 func TestIntegrationTuneStockImages(t *testing.T) {
 	dir := os.Getenv("YOTAFLASH_TUNE_IMAGES")
 	if dir == "" {
@@ -325,8 +323,7 @@ func TestIntegrationTuneStockImages(t *testing.T) {
 		}
 		checked++
 		b := opened.Builtin
-		tcm := strings.HasPrefix(opened.Calibration, "89665-")
-		if !b.Applies || b.Definition == nil || len(b.Definition.Maps) != b.Items || opened.Checksums != "ok" || !opened.Savable || opened.Writable == tcm {
+		if !b.Applies || b.Definition == nil || len(b.Definition.Maps) != b.Items || opened.Checksums != "ok" || !opened.Savable || !opened.Writable {
 			t.Errorf("%s: applies %v (%s), %d items, checksums %s, savable %v %q, writable %v %q", name, b.Applies, b.Reason, b.Items,
 				opened.Checksums, opened.Savable, opened.SaveError, opened.Writable, opened.WriteError)
 			continue

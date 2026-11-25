@@ -43,7 +43,7 @@ func TestIntegrationProgramChangesCalibration(t *testing.T) {
 			}
 			path := filepath.Join(t.TempDir(), "recovery.json")
 			var from string
-			err = ProgramEngine(context.Background(), v, "virtual", path, target, false, func(_ firmware.Plan, installed string) error {
+			err = ProgramBIN(context.Background(), v, "virtual", path, target, false, func(_ firmware.Plan, installed string) error {
 				from = installed
 				return nil
 			}, nil, nil)
@@ -64,7 +64,7 @@ func TestIntegrationProgramRejectsOtherLoaderLayout(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = ProgramEngine(context.Background(), v, "virtual", filepath.Join(t.TempDir(), "recovery.json"), target, false, func(firmware.Plan, string) error {
+	err = ProgramBIN(context.Background(), v, "virtual", filepath.Join(t.TempDir(), "recovery.json"), target, false, func(firmware.Plan, string) error {
 		t.Fatal("the loader layout must match before confirmation")
 		return nil
 	}, nil, nil)
@@ -93,7 +93,7 @@ func TestIntegrationCalibrationChangeRecoversAfterErase(t *testing.T) {
 		t.Fatalf("journal = %+v, %v", record, err)
 	}
 	v.PowerCycle()
-	if err := ProgramEngine(ctx, v, "virtual", path, target, true, approve, nil, nil); err != nil {
+	if err := ProgramBIN(ctx, v, "virtual", path, target, true, approve, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	assertProgrammed(t, v, path, target)
@@ -122,7 +122,7 @@ func TestIntegrationRecoversVersionOneJournal(t *testing.T) {
 		t.Fatal(err)
 	}
 	v.PowerCycle()
-	if err := ProgramEngine(ctx, v, "virtual", path, target, true, approve, nil, nil); err != nil {
+	if err := ProgramBIN(ctx, v, "virtual", path, target, true, approve, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	assertProgrammed(t, v, path, target)

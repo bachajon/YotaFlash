@@ -22,9 +22,10 @@ func TestIntegrationWebWrite04B04(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	engine, _ := update.Part("engine")
 	h := writeBackend(t)
-	h.setVirtualImage(update.Image.Data)
-	target := bytes.Clone(update.Image.Data)
+	h.setVirtualImage(engine.Image.Data)
+	target := bytes.Clone(engine.Image.Data)
 	target[0x40000] ^= 1
 	profile, err := firmware.Lookup(target)
 	if err != nil {
@@ -36,14 +37,17 @@ func TestIntegrationWebWrite04B04(t *testing.T) {
 	}
 	for _, input := range [][]byte{target, data} {
 		var result struct {
-			OK                 bool
-			Calibration, Error string
+			OK                       bool
+			Kind, Calibration, Error string
+			Parts                    []struct{ Module, Calibration string }
 		}
 		response := call(t, h, "POST", "/api/write/check", string(input), h.token, 200)
 		if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
 			t.Fatal(err)
 		}
-		if !result.OK || result.Calibration != "89663-04B04-" {
+		bin := result.Kind == "bin" && result.Calibration == "89663-04B04-"
+		cuw := result.Kind == "cuw" && len(result.Parts) == 2 && result.Parts[0].Calibration == "89665-04014-" && result.Parts[1].Calibration == "89663-04B04-"
+		if !result.OK || !bin && !cuw {
 			t.Fatalf("04B04 check: %+v", result)
 		}
 	}

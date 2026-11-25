@@ -7,7 +7,6 @@ import (
 	"io"
 	"mime"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/bachajon/YotaFlash/internal/ecu"
@@ -145,8 +144,6 @@ func tuneOpenReply(image []byte) tuneOpened {
 	if _, err := finalized(image); err != nil {
 		out.Savable, out.SaveError = false, printable(err.Error())
 		out.Writable, out.WriteError = false, out.SaveError
-	} else if gearbox(image) {
-		out.Writable, out.WriteError = false, "the writer programs engine ECMs only, and this is a TCM image"
 	}
 	if b := tune.BuiltinFor(calibration); b != nil {
 		state := &builtinState{File: b.File()}
@@ -165,16 +162,12 @@ func tuneOpenReply(image []byte) tuneOpened {
 	return out
 }
 
-// gearbox reports a transmission (89665-) calibration.
-func gearbox(image []byte) bool { return strings.HasPrefix(firmware.Calibration(image), "89665-") }
-
 // finalized is what Save BIN downloads: the image with its ROM checksums
-// corrected and, for an engine image, past the offline gates the writer
-// applies, so a saved engine tune is writable. The writer does not program the
-// TCM: its tune is only corrected.
+// corrected and past the offline gates the writer applies, so a saved engine
+// or TCM tune is writable.
 func finalized(image []byte) ([]byte, error) {
 	fixed, err := tune.Finalize(image)
-	if err == nil && !gearbox(fixed) {
+	if err == nil {
 		_, err = ecu.CheckProgrammable(fixed)
 	}
 	return fixed, err

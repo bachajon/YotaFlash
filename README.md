@@ -65,8 +65,10 @@ application instead of the loader, which becomes unreachable over CAN and needs 
 hardware serial-boot mode to recover. See
 [write findings](docs/write-findings.md#interrupted-write-recovery-is-conditional).
 
-YotaFlash's Go writer supports checksum-correct 1.5 and 2 MiB engine BINs,
-compatible calibration changes, CPU 87/86 CUW updates, and journaled recovery.
+YotaFlash's Go writer supports checksum-correct 1.5 and 2 MiB engine BINs and
+1.25 MiB TCM BINs, compatible calibration changes, CUW updates of the TCM (CPU
+89) and engine (CPU 87/86) in Toyota's order, and journaled recovery. Reads
+dump the engine or the TCM.
 Geometry and wire encoding come from the target and the loader's memory map;
 recovery requires the same recorded map. Go validation uses virtual ECUs,
 including 1.5 MiB 04B04. Physical validation of these Go paths is pending.
@@ -131,6 +133,7 @@ serve it to Techstream or PCMflash over the network
 go run ./cmd/yotaflash -self-test
 go run ./cmd/yotaflash -transport tcp://192.168.0.10:3333 -size auto -out my_ecu.bin
 go run ./cmd/yotaflash -transport serial:///dev/cu.usbserial10 -size 2M -out my_ecu.bin
+go run ./cmd/yotaflash -transport serial:///dev/cu.usbserial10 -module transmission -out my_tcm.bin
 ```
 
 See the [reader guide](reader/README.md) for manual sizing and Windows PassThru setup.

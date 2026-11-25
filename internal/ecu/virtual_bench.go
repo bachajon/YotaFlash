@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"fmt"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -455,10 +456,16 @@ func (b *VirtualBench) handshake(req []byte) (string, []benchReply) {
 		}
 		return note + " (no gateway answers on the bench)", nil
 	case bytes.Equal(req, []byte{0x80}):
-		if l := b.cores[0].loader; l != nil {
-			return l.end(b), nil
+		var notes []string
+		for _, c := range b.cores {
+			if l := c.loader; l != nil && l.loggedIn && !l.done {
+				notes = append(notes, l.end(b, "end of reprogramming (80)"))
+			}
 		}
-		return "end of reprogramming, but the engine loader is not running", nil
+		if len(notes) == 0 {
+			return "end of reprogramming, but no loader has an update to end", nil
+		}
+		return strings.Join(notes, "; "), nil
 	}
 	return "nothing answers this on 0x720", nil
 }
@@ -589,6 +596,8 @@ func (l *benchLoader) request(b *VirtualBench, req []byte) (string, []benchReply
 		return fmt.Sprintf("verify pass over records 0x%03X-0x%03X (17)", int(req[1])<<8|int(req[2]), int(req[3])<<8|int(req[4])), l.reply(loaderAck)
 	case len(req) == 5 && req[0] == 0x55:
 		return l.finalize(b, req), l.reply(loaderAck)
+	case len(req) == 1 && req[0] == 0x65 && c.name == "transmission":
+		return l.end(b, "end of TCM programming (65)"), l.reply(loaderAck)
 	}
 	return "unknown loader command " + spaced(req[:min(8, len(req))]) + " (acknowledged)", l.reply(loaderAck)
 }
@@ -701,17 +710,18 @@ func (l *benchLoader) finalize(b *VirtualBench, req []byte) string {
 	return fmt.Sprintf("finalizer 55 %08X %s; %s committed in memory", got, verdict, printableCal(image))
 }
 
-// end is Toyota's end of reprogramming (80 on 0x720) after the verify pass.
-func (l *benchLoader) end(b *VirtualBench) string {
+// end is Toyota's end of an update after the verify pass: 65 to the TCM's
+// loader, or 80 on 0x720 for any core still open.
+func (l *benchLoader) end(b *VirtualBench, what string) string {
 	if l.mode != "verify" || l.verified != len(l.written) || len(l.written) == 0 {
-		return "end of reprogramming (80) before a complete verify pass: nothing committed"
+		return what + " before a complete verify pass: nothing committed"
 	}
 	image, err := l.decode()
 	if err != nil {
-		return fmt.Sprintf("end of reprogramming (80), but %v: nothing committed", err)
+		return fmt.Sprintf("%s, but %v: nothing committed", what, err)
 	}
 	l.commit(b, image)
-	return fmt.Sprintf("end of reprogramming (80); %s committed in memory", printableCal(image))
+	return fmt.Sprintf("%s; %s committed in memory", what, printableCal(image))
 }
 
 func (l *benchLoader) commit(b *VirtualBench, image []byte) {

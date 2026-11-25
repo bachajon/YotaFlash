@@ -7,29 +7,44 @@ import (
 	"github.com/bachajon/YotaFlash/internal/firmware"
 )
 
-// VirtualProgram models the bench loader and checks the incoming write against
-// a supplied target. It is a deterministic protocol fixture. It accepts both
-// the PCMflash-derived write (05, header record, flash, 55 finalizer) and
-// Toyota's CUW update (flash, 17 verify pass, 80 on 0x720).
+// VirtualProgram models the bench loaders and checks each incoming write
+// against a supplied target. It is a deterministic protocol fixture. It
+// accepts both the PCMflash-derived write (05, header record, flash, 55
+// finalizer) and Toyota's CUW update (flash, 17 verify pass, 65 for the TCM,
+// 80 on 0x720). The engine core is always modeled; SetTransmission adds the
+// transmission core's loader on 0x003/0x004.
 type VirtualProgram struct {
 	*Virtual
+	programCore // the engine core
 	// Gateway puts a central gateway on 0x750: SecurityAccess 27 51 over
 	// extended addressing (AE 5F) answers on 0x758 and must precede the arm.
 	Gateway bool
 	// NoWrite refuses the arm routine (7F 31 22), for a vehicle profile whose
 	// write path does not play along.
-	NoWrite                           bool
-	gatewayOpen                       bool
+	NoWrite     bool
+	gatewayOpen bool
+	armPulses   int
+	tcm         *programCore // the transmission core, once it has a target
+}
+
+// programCore is one core's diagnostic programming state and native loader.
+type programCore struct {
+	v                                 *VirtualProgram
+	name                              string
+	diag, respond                     uint16 // diagnostic request and reply IDs
+	tx, rx                            uint16 // native loader pair
+	setup, kind                       []byte // login words before the password
+	seed                              [4]byte
 	target                            []byte
 	memoryInfo                        []byte
 	plan                              firmware.Plan
 	header                            []byte
 	pages                             [][]byte
 	loader, blank, unlocked, loggedIn bool
-	loginStep, armPulses              int
+	loginStep                         int
 	stage, record, offset             int
 	waitingCommit                     bool
-	request, reply                    []byte
+	incoming, outgoing                []byte // the request being received; a reply awaiting flow control
 	total                             int
 	sequence                          byte
 	password                          []byte   // the password the loader accepts
@@ -39,16 +54,20 @@ type VirtualProgram struct {
 	written                           [][]byte // CUW records received in the write pass
 }
 
+// tcmMemory is the TCM loader's GetMemoryInfo, as the bench TCM reported it on
+// November 25, 2026: end 0x13FFFF, transformed ZV.
+var tcmMemory = []byte{0, 0, 0, 0x13, 0xff, 0xff, 4, 0x9e, 1}
+
 func NewVirtualProgram(installed, target []byte) (*VirtualProgram, error) {
 	if !supportedEngineSize(len(installed)) || len(target) != len(installed) {
 		return nil, fmt.Errorf("virtual programmer requires same-size 1.5 or 2 MiB images")
 	}
-	plan, err := firmware.PlanWrite(target)
-	if err != nil {
+	v := &VirtualProgram{Virtual: NewVirtual(installed)}
+	v.programCore = programCore{v: v, name: Engine.Name, diag: 0x700, respond: 0x708, tx: 1, rx: 2,
+		setup: Engine.setup, kind: Engine.kind, seed: [4]byte{0x22, 0xbe, 0xb5, 0x6b}}
+	if err := v.programCore.setTarget(target); err != nil {
 		return nil, err
 	}
-	v := &VirtualProgram{Virtual: NewVirtual(installed), target: bytes.Clone(target), plan: plan,
-		password: bytes.Clone(installed[0x1004:0x1008])}
 	info := bytes.Clone(benchMemory)
 	end := len(installed) - 1
 	info[3], info[4], info[5] = byte(end>>16), byte(end>>8), byte(end)
@@ -58,29 +77,83 @@ func NewVirtualProgram(installed, target []byte) (*VirtualProgram, error) {
 	return v, nil
 }
 
+// SetTransmission gives the virtual vehicle a transmission core: its installed
+// flash (which 0x701 then reads) and the target its loader checks a write
+// against. Call it after SetIdentity, which would replace the installed flash.
+func (v *VirtualProgram) SetTransmission(installed, target []byte) error {
+	if len(installed) != tcmSize || len(target) != tcmSize {
+		return fmt.Errorf("the virtual transmission core needs %#x-byte images", tcmSize)
+	}
+	v.id.TCM, v.id.Gearbox = true, bytes.Clone(installed)
+	c := &programCore{v: v, name: Transmission.Name, diag: 0x701, respond: 0x709, tx: 3, rx: 4,
+		setup: Transmission.setup, kind: Transmission.kind, seed: [4]byte{0x9a, 0xf7, 0x82, 0x15}}
+	if err := c.setTarget(target); err != nil {
+		return err
+	}
+	if err := c.setMemoryInfo(tcmMemory); err != nil {
+		return err
+	}
+	v.tcm = c
+	return nil
+}
+
+// Gearbox is the transmission core's current flash, or nil.
+func (v *VirtualProgram) Gearbox() []byte { return v.id.Gearbox }
+
+// Engine is the engine core's current flash.
+func (v *VirtualProgram) Engine() []byte { return v.image }
+
+func (c *programCore) flash() []byte {
+	if c.name == Transmission.Name {
+		return c.v.id.Gearbox
+	}
+	return c.v.image
+}
+
+// setTarget sets the image the loader expects. A target equal to the installed
+// flash (a core that is not being written) needs no checksum profile.
+func (c *programCore) setTarget(target []byte) error {
+	plan, err := firmware.PlanWrite(target)
+	if err != nil && !bytes.Equal(target, c.flash()) {
+		return err
+	}
+	c.target, c.plan, c.password = bytes.Clone(target), plan, bytes.Clone(c.flash()[0x1004:0x1008])
+	return nil
+}
+
 func (*VirtualProgram) simulatedBus() {}
+
+func (v *VirtualProgram) cores() []*programCore {
+	if v.tcm == nil {
+		return []*programCore{&v.programCore}
+	}
+	return []*programCore{&v.programCore, v.tcm}
+}
 
 func (v *VirtualProgram) PowerCycle() {
 	v.queue = nil
 	v.Virtual.reply = nil
 	v.Virtual.request = nil
 	v.extended = false
+	v.tcmExtended = false
 	v.gatewayOpen = false
-	v.loader = v.blank
-	v.loggedIn = false
-	v.unlocked = false
 	v.armPulses = 0
-	v.loginStep = 0
-	v.stage = 0
-	v.waitingCommit = false
-	v.request = nil
-	v.reply = nil
+	for _, c := range v.cores() {
+		c.loader = c.blank
+		c.loggedIn = false
+		c.unlocked = false
+		c.loginStep = 0
+		c.stage = 0
+		c.waitingCommit = false
+		c.incoming = nil
+		c.outgoing = nil
+	}
 	if !v.blank {
 		v.queue = append(v.queue, Frame{ID: 0x1c4, Data: make([]byte, 8)})
 	}
 }
 
-func (v *VirtualProgram) emit(id uint16, p []byte) {
+func (c *programCore) emit(id uint16, p []byte) {
 	var data [8]byte
 	if len(p) <= 7 {
 		data[0] = byte(len(p))
@@ -88,9 +161,9 @@ func (v *VirtualProgram) emit(id uint16, p []byte) {
 	} else {
 		data[0], data[1] = 0x10|byte(len(p)>>8), byte(len(p))
 		copy(data[2:], p)
-		v.reply = p
+		c.outgoing = p
 	}
-	v.queue = append(v.queue, Frame{id, data[:]})
+	c.v.queue = append(c.v.queue, Frame{id, data[:]})
 }
 
 func (v *VirtualProgram) Send(f Frame) error {
@@ -105,205 +178,238 @@ func (v *VirtualProgram) Send(f Frame) error {
 			v.queue = append(v.queue, Frame{0x758, []byte{0x5f, 2, 0x67, 0x51, 0, 0, 0, 0}})
 		}
 		return nil
-	case 0x701:
-		return nil
 	case 0x720:
-		if bytes.Equal(d[:3], []byte{2, 0xa0, 0x27}) && v.unlocked {
+		if bytes.Equal(d[:3], []byte{2, 0xa0, 0x27}) && (v.unlocked || v.tcm != nil && v.tcm.unlocked) {
 			v.armPulses++
 		}
-		if v.loader && v.stage == 13 && !v.waitingCommit && bytes.Equal(d[:2], []byte{1, 0x80}) {
-			copy(v.image, v.target) // Toyota's end of reprogramming
-			v.password = bytes.Clone(v.target[0x1004:0x1008])
-			v.blank = false
-			v.stage = 14
+		if bytes.Equal(d[:2], []byte{1, 0x80}) {
+			for _, c := range v.cores() {
+				if c.loader && c.stage == 13 && !c.waitingCommit {
+					c.commit(14) // Toyota's end of reprogramming
+				}
+			}
 		}
 		return nil
 	case 0x700:
-		if v.loader {
+		return v.diagnostic(&v.programCore, f)
+	case 0x701:
+		if v.tcm == nil {
+			// Without a target the TCM keeps to its application: it reads,
+			// and stays out of the programming session.
+			if v.id.TCM && !programmingRequest(d) {
+				return v.Virtual.Send(f)
+			}
 			return nil
 		}
-		switch {
-		case bytes.Equal(d[:3], []byte{2, 0x10, 2}):
-			v.emit(0x708, []byte{0x50, 2})
-		case bytes.Equal(d[:3], []byte{2, 0x27, 1}):
-			v.emit(0x708, []byte{0x67, 1, 0x22, 0xbe, 0xb5, 0x6b})
-		case bytes.Equal(d[:7], []byte{6, 0x27, 2, 0x22, 0xde, 0xd5, 0x6b}):
-			v.unlocked = true
-			v.emit(0x708, []byte{0x67, 2})
-		case bytes.Equal(d[:5], []byte{4, 0x31, 1, 0x10, 3}) && v.NoWrite:
-			v.emit(0x708, []byte{0x7f, 0x31, 0x22})
-		case bytes.Equal(d[:5], []byte{4, 0x31, 1, 0x10, 3}) && v.armPulses == 3 && (!v.Gateway || v.gatewayOpen):
-			v.loader = true
-		default:
-			return v.Virtual.Send(f)
-		}
-		return nil
-	case 1:
-		if v.loader {
-			return v.nativeFrame(d)
+		return v.diagnostic(v.tcm, f)
+	}
+	for _, c := range v.cores() {
+		if f.ID == c.tx && c.loader {
+			return c.nativeFrame(d)
 		}
 	}
 	return nil
 }
 
-func (v *VirtualProgram) nativeFrame(d []byte) error {
+// programmingRequest reports a single-frame 10 02, 27 or 31 request.
+func programmingRequest(d []byte) bool {
+	return d[0] >= 1 && d[0] <= 7 && (d[1] == 0x10 && d[2] == 2 || d[1] == 0x27 || d[1] == 0x31)
+}
+
+// diagnostic answers a core's programming session, SecurityAccess and arm
+// routine, and passes anything else to its application.
+func (v *VirtualProgram) diagnostic(c *programCore, f Frame) error {
+	if c.loader {
+		return nil
+	}
+	d := f.Data
+	key := []byte{6, 0x27, 2, c.seed[0], c.seed[1] ^ 0x60, c.seed[2] ^ 0x60, c.seed[3]}
+	switch {
+	case bytes.Equal(d[:3], []byte{2, 0x10, 2}):
+		c.emit(c.respond, []byte{0x50, 2})
+	case bytes.Equal(d[:3], []byte{2, 0x27, 1}):
+		c.emit(c.respond, append([]byte{0x67, 1}, c.seed[:]...))
+	case bytes.Equal(d[:7], key):
+		c.unlocked = true
+		c.emit(c.respond, []byte{0x67, 2})
+	case bytes.Equal(d[:5], []byte{4, 0x31, 1, 0x10, 3}) && v.NoWrite:
+		c.emit(c.respond, []byte{0x7f, 0x31, 0x22})
+	case bytes.Equal(d[:5], []byte{4, 0x31, 1, 0x10, 3}) && c.unlocked && v.armPulses == 3 && (!v.Gateway || v.gatewayOpen):
+		c.loader = true
+	default:
+		return v.Virtual.Send(f)
+	}
+	return nil
+}
+
+func (c *programCore) nativeFrame(d []byte) error {
 	switch d[0] >> 4 {
 	case 0:
 		n := int(d[0] & 15)
 		if n == 0 || n > 7 {
 			return fmt.Errorf("invalid loader single frame")
 		}
-		return v.nativeRequest(d[1 : 1+n])
+		return c.nativeRequest(d[1 : 1+n])
 	case 1:
-		v.total = int(d[0]&15)<<8 | int(d[1])
-		if v.total <= 7 || v.total > 1024 {
+		c.total = int(d[0]&15)<<8 | int(d[1])
+		if c.total <= 7 || c.total > 1024 {
 			return fmt.Errorf("invalid loader PDU length")
 		}
-		v.request = append(v.request[:0], d[2:]...)
-		v.sequence = 1
-		v.queue = append(v.queue, Frame{2, []byte{0x30, 8, 0, 0, 0, 0, 0, 0}})
+		c.incoming = append(c.incoming[:0], d[2:]...)
+		c.sequence = 1
+		c.v.queue = append(c.v.queue, Frame{c.rx, []byte{0x30, 8, 0, 0, 0, 0, 0, 0}})
 	case 2:
-		if len(v.request) < 6 || d[0] != 0x20|v.sequence {
+		if len(c.incoming) < 6 || d[0] != 0x20|c.sequence {
 			return fmt.Errorf("out-of-sequence loader frame")
 		}
-		v.request = append(v.request, d[1:]...)
-		if len(v.request) >= v.total {
-			err := v.nativeRequest(v.request[:v.total])
-			v.request = nil
+		c.incoming = append(c.incoming, d[1:]...)
+		if len(c.incoming) >= c.total {
+			err := c.nativeRequest(c.incoming[:c.total])
+			c.incoming = nil
 			return err
 		}
-		if ((len(v.request)-6)/7)%8 == 0 {
-			v.queue = append(v.queue, Frame{2, []byte{0x30, 8, 0, 0, 0, 0, 0, 0}})
+		if ((len(c.incoming)-6)/7)%8 == 0 {
+			c.v.queue = append(c.v.queue, Frame{c.rx, []byte{0x30, 8, 0, 0, 0, 0, 0, 0}})
 		}
-		v.sequence = (v.sequence + 1) & 15
+		c.sequence = (c.sequence + 1) & 15
 	case 3:
-		if v.reply == nil || d[0] != 0x30 || d[1] != 0 {
+		if c.outgoing == nil || d[0] != 0x30 || d[1] != 0 {
 			return fmt.Errorf("unexpected loader flow control")
 		}
-		queued := v.queue
-		v.queue = nil
-		for i, seq := 6, byte(1); i < len(v.reply); i, seq = i+7, (seq+1)&15 {
+		queued := c.v.queue
+		c.v.queue = nil
+		for i, seq := 6, byte(1); i < len(c.outgoing); i, seq = i+7, (seq+1)&15 {
 			data := make([]byte, 8)
 			data[0] = 0x20 | seq
-			copy(data[1:], v.reply[i:min(i+7, len(v.reply))])
-			v.queue = append(v.queue, Frame{2, data})
+			copy(data[1:], c.outgoing[i:min(i+7, len(c.outgoing))])
+			c.v.queue = append(c.v.queue, Frame{c.rx, data})
 		}
-		v.queue = append(v.queue, queued...)
-		v.reply = nil
+		c.v.queue = append(c.v.queue, queued...)
+		c.outgoing = nil
 	default:
 		return fmt.Errorf("invalid loader PCI")
 	}
 	return nil
 }
 
-func (v *VirtualProgram) nativeRequest(p []byte) error {
+// erase blanks the core's flash; a blank core boots into its loader.
+func (c *programCore) erase() {
+	c.blank = true
+	flash := c.flash()
+	for i := range flash {
+		flash[i] = 0xff
+	}
+}
+
+// commit installs the target and moves the loader to stage.
+func (c *programCore) commit(stage int) {
+	copy(c.flash(), c.target)
+	c.password = bytes.Clone(c.target[0x1004:0x1008])
+	c.blank = false
+	c.stage = stage
+}
+
+func (c *programCore) nativeRequest(p []byte) error {
 	ack := []byte{0x3c}
-	if !v.loggedIn {
+	if !c.loggedIn {
 		// The installed calibration's password logs in. Writing the header record
 		// stores the destination's, which a blank loader then expects.
-		setup := [][]byte{{0}, {0}, {0x20, 7, 1, 0, 2, 0}, {7, 0}, v.password}
-		if v.loginStep == len(setup)-1 && !bytes.Equal(p, v.password) {
-			v.loginStep = 0 // a wrong password gets no acknowledgment
+		setup := [][]byte{{0}, {0}, c.setup, c.kind, c.password}
+		if c.loginStep == len(setup)-1 && !bytes.Equal(p, c.password) {
+			c.loginStep = 0 // a wrong password gets no acknowledgment
 			return nil
 		}
-		if !bytes.Equal(p, setup[v.loginStep]) {
-			return fmt.Errorf("unexpected loader login step %d", v.loginStep)
+		if !bytes.Equal(p, setup[c.loginStep]) {
+			return fmt.Errorf("unexpected %s loader login step %d", c.name, c.loginStep)
 		}
-		v.loginStep++
-		if v.loginStep == len(setup) {
-			v.loggedIn = true
+		c.loginStep++
+		if c.loginStep == len(setup) {
+			c.loggedIn = true
 			id := make([]byte, 16)
-			if !v.blank {
-				copy(id, firmware.Calibration(v.image))
+			if !c.blank {
+				copy(id, firmware.Calibration(c.flash()))
 			}
-			v.emit(2, ack)
-			v.emit(2, id)
+			c.emit(c.rx, ack)
+			c.emit(c.rx, id)
 		}
 		return nil
 	}
-	if v.waitingCommit {
+	if c.waitingCommit {
 		if !bytes.Equal(p, []byte{0x50}) {
 			return fmt.Errorf("loader expected commit")
 		}
-		v.emit(2, ack)
-		if v.busy != 0 {
-			v.emit(2, []byte{v.busy})
-			v.busy = 0
+		c.emit(c.rx, ack)
+		if c.busy != 0 {
+			c.emit(c.rx, []byte{c.busy})
+			c.busy = 0
 		} else {
-			v.waitingCommit = false
-			v.emit(2, []byte{0})
+			c.waitingCommit = false
+			c.emit(c.rx, []byte{0})
 		}
-		v.emit(2, ack)
+		c.emit(c.rx, ack)
 		return nil
 	}
 	switch {
-	case v.stage == 0 && len(p) == 1 && (p[0] == 0x3c || p[0] == 5 || p[0] == 0x75):
-	case v.stage == 0 && bytes.Equal(p, []byte{0x76}):
-		v.emit(2, ack)
-		v.emit(2, v.memoryInfo)
-		v.emit(2, ack)
-		v.stage = 1
+	case c.stage == 0 && len(p) == 1 && (p[0] == 0x3c || p[0] == 5 || p[0] == 0x75):
+	case c.stage == 0 && bytes.Equal(p, []byte{0x76}):
+		c.emit(c.rx, ack)
+		c.emit(c.rx, c.memoryInfo)
+		c.emit(c.rx, ack)
+		c.stage = 1
 		return nil
-	case v.stage == 1 && bytes.Equal(p, []byte{5}):
-		v.stage = 2
-	case v.stage == 2 && bytes.Equal(p, v.headerErase()):
-		v.stage, v.offset = 3, 0
-	case v.stage == 4 && bytes.Equal(p, v.rangeCommand(0x42)):
-		v.stage, v.record, v.offset = 5, 0, 0
-		v.blank = true
-		for i := range v.image {
-			v.image[i] = 0xff
+	case c.stage == 1 && bytes.Equal(p, []byte{5}):
+		c.stage = 2
+	case c.stage == 2 && bytes.Equal(p, c.headerErase()):
+		c.stage, c.offset = 3, 0
+	case c.stage == 4 && bytes.Equal(p, c.rangeCommand(0x42)):
+		c.stage, c.record, c.offset = 5, 0, 0
+		c.erase()
+	case c.stage == 3 || c.stage == 5:
+		record := c.header
+		if c.stage == 5 {
+			record = c.pages[c.record]
 		}
-	case v.stage == 3 || v.stage == 5:
-		record := v.header
-		if v.stage == 5 {
-			record = v.pages[v.record]
+		end := min(c.offset+1024, len(record))
+		if !bytes.Equal(p, record[c.offset:end]) {
+			return fmt.Errorf("loader rejected page %d offset %d", c.record, c.offset)
 		}
-		end := min(v.offset+1024, len(record))
-		if !bytes.Equal(p, record[v.offset:end]) {
-			return fmt.Errorf("loader rejected page %d offset %d", v.record, v.offset)
-		}
-		v.offset = end
-		v.waitingCommit = true
+		c.offset = end
+		c.waitingCommit = true
 		if end == len(record) {
-			v.offset = 0
-			if v.stage == 3 {
-				v.stage = 4
-				v.password = bytes.Clone(v.target[0x1004:0x1008])
+			c.offset = 0
+			if c.stage == 3 {
+				c.stage = 4
+				c.password = bytes.Clone(c.target[0x1004:0x1008])
 			} else {
-				v.record++
-				if v.record == len(v.pages) {
-					v.stage = 6
+				c.record++
+				if c.record == len(c.pages) {
+					c.stage = 6
 				}
 			}
 		}
-	case v.stage == 1 && bytes.Equal(p, v.rangeCommand(0x42)): // Toyota: no 05 or header record
-		v.stage, v.record, v.offset, v.written = 10, 0, 0, nil
-		v.blank = true
-		for i := range v.image {
-			v.image[i] = 0xff
-		}
-	case v.stage == 10 || v.stage == 12:
-		if err := v.updatePiece(p); err != nil {
+	case c.stage == 1 && bytes.Equal(p, c.rangeCommand(0x42)): // Toyota: no 05 or header record
+		c.stage, c.record, c.offset, c.written = 10, 0, 0, nil
+		c.erase()
+	case c.stage == 10 || c.stage == 12:
+		if err := c.updatePiece(p); err != nil {
 			return err
 		}
-	case v.stage == 11 && bytes.Equal(p, v.rangeCommand(0x17)):
-		v.stage, v.record, v.offset = 12, 0, 0
-	case v.stage == 6 && bytes.Equal(p, v.plan.Finalizer[:]):
-		copy(v.image, v.target)
-		v.password = bytes.Clone(v.target[0x1004:0x1008])
-		v.blank = false
-		v.stage = 7
+	case c.stage == 11 && bytes.Equal(p, c.rangeCommand(0x17)):
+		c.stage, c.record, c.offset = 12, 0, 0
+	case c.stage == 13 && c.name == Transmission.Name && bytes.Equal(p, []byte{0x65}):
+		c.commit(14) // Toyota closes the TCM's update with 65
+	case c.stage == 6 && bytes.Equal(p, c.plan.Finalizer[:]):
+		c.commit(7)
 	default:
-		return fmt.Errorf("unexpected loader command % X in stage %d", p[:min(8, len(p))], v.stage)
+		return fmt.Errorf("unexpected %s loader command % X in stage %d", c.name, p[:min(8, len(p))], c.stage)
 	}
-	v.emit(2, ack)
+	c.emit(c.rx, ack)
 	return nil
 }
 
 // rangeCommand is Toyota's erase (42) or verify (17) over every flash record.
-func (v *VirtualProgram) rangeCommand(cmd byte) []byte {
-	last := len(v.pages) - 1
+func (c *programCore) rangeCommand(cmd byte) []byte {
+	last := len(c.pages) - 1
 	return []byte{cmd, 0, 0, byte(last >> 8), byte(last), 0xff}
 }
 
@@ -325,67 +431,72 @@ func recordLength(p []byte) int {
 // updatePiece takes one piece of a CUW record. The write pass may use any
 // valid encoding of the target (Toyota's compression differs from ours), so
 // it is checked by decoding; the verify pass must repeat it exactly.
-func (v *VirtualProgram) updatePiece(p []byte) error {
-	if v.stage == 10 {
-		if v.offset == 0 {
-			if v.length = recordLength(p); v.length == 0 {
-				return fmt.Errorf("loader rejected record %d header", v.record)
+func (c *programCore) updatePiece(p []byte) error {
+	if c.stage == 10 {
+		if c.offset == 0 {
+			if c.length = recordLength(p); c.length == 0 {
+				return fmt.Errorf("loader rejected record %d header", c.record)
 			}
-			v.current = nil
-			if v.record == 0 {
-				v.busy = 0x40
+			c.current = nil
+			if c.record == 0 {
+				c.busy = 0x40
 			}
 		}
-		if len(p) != min(1024, v.length-v.offset) {
-			return fmt.Errorf("loader rejected record %d piece at %d", v.record, v.offset)
+		if len(p) != min(1024, c.length-c.offset) {
+			return fmt.Errorf("loader rejected record %d piece at %d", c.record, c.offset)
 		}
-		v.current = append(v.current, p...)
-		v.offset += len(p)
-		if v.offset == v.length {
-			v.written = append(v.written, v.current)
-			v.record, v.offset = v.record+1, 0
-			if v.record == len(v.pages) {
-				image, err := firmware.DecodeNativeImage(bytes.Join(v.written, nil))
-				if err != nil || !bytes.Equal(image, v.target) {
+		c.current = append(c.current, p...)
+		c.offset += len(p)
+		if c.offset == c.length {
+			c.written = append(c.written, c.current)
+			c.record, c.offset = c.record+1, 0
+			if c.record == len(c.pages) {
+				image, err := firmware.DecodeNativeImage(bytes.Join(c.written, nil))
+				if err != nil || !bytes.Equal(image, c.target) {
 					return fmt.Errorf("loader: written records do not decode to the target")
 				}
-				v.stage = 11
+				c.stage = 11
 			}
 		}
 	} else {
-		record := v.written[v.record]
-		end := min(v.offset+1024, len(record))
-		if !bytes.Equal(p, record[v.offset:end]) {
-			return fmt.Errorf("loader verify mismatch in record %d at %d", v.record, v.offset)
+		record := c.written[c.record]
+		end := min(c.offset+1024, len(record))
+		if !bytes.Equal(p, record[c.offset:end]) {
+			return fmt.Errorf("loader verify mismatch in record %d at %d", c.record, c.offset)
 		}
-		v.offset = end
+		c.offset = end
 		if end == len(record) {
-			v.record, v.offset = v.record+1, 0
-			if v.record == len(v.written) {
-				v.stage = 13
-				v.busy = 0x20
+			c.record, c.offset = c.record+1, 0
+			if c.record == len(c.written) {
+				c.stage = 13
+				c.busy = 0x20
 			}
 		}
 	}
-	v.waitingCommit = true
+	c.waitingCommit = true
 	return nil
 }
 
-func (v *VirtualProgram) headerErase() []byte {
-	last := len(v.pages) - 1
+func (c *programCore) headerErase() []byte {
+	last := len(c.pages) - 1
 	return []byte{0x42, byte(last >> 8), byte(last), byte(last >> 8), byte(last), 0xff}
 }
 
-// SetMemoryInfo selects a simulated loader's range and ZV encoding before use.
-// These are protocol fixtures, not evidence of a physical controller's trailer.
+// SetMemoryInfo selects the simulated engine loader's range and ZV encoding
+// before use. These are protocol fixtures, not evidence of a physical
+// controller's trailer.
 func (v *VirtualProgram) SetMemoryInfo(info []byte) error {
-	if v.loader {
+	return v.programCore.setMemoryInfo(info)
+}
+
+func (c *programCore) setMemoryInfo(info []byte) error {
+	if c.loader {
 		return fmt.Errorf("cannot change memory profile while loader is active")
 	}
-	if err := validateMemory(info, len(v.image)); err != nil {
+	if err := validateMemory(info, len(c.flash())); err != nil {
 		return err
 	}
-	v.memoryInfo = bytes.Clone(info)
-	v.header, v.pages = firmware.NativeRecords(v.target, info[7]&0x80 != 0)
+	c.memoryInfo = bytes.Clone(info)
+	c.header, c.pages = firmware.NativeRecords(c.target, info[7]&0x80 != 0)
 	return nil
 }

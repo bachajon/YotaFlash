@@ -138,7 +138,7 @@ func TestIntegrationBenchWritePlaythrough(t *testing.T) {
 	port := b.Connect()
 	journal := filepath.Join(t.TempDir(), "recovery.json")
 	var from string
-	err := ProgramEngine(context.Background(), port, "virtual", journal, target, false, func(_ firmware.Plan, installed string) error {
+	err := ProgramBIN(context.Background(), port, "virtual", journal, target, false, func(_ firmware.Plan, installed string) error {
 		from = installed
 		return nil
 	}, nil, nil)
@@ -171,7 +171,7 @@ func TestIntegrationBenchCUWPlaythrough(t *testing.T) {
 	}
 	b, log := newBench(t, BenchConfig{Engine: sourceFixture(destination, "89663-04B81-"), Identity: DemoIdentity, Write: true})
 	err = ProgramCUW(context.Background(), b.Connect(), "virtual", filepath.Join(t.TempDir(), "recovery.json"), update,
-		func(firmware.Plan, string) error { return nil }, nil, nil)
+		approveChanges, nil, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

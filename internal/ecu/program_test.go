@@ -58,6 +58,14 @@ func (f *failingWriteLink) Send(frame Frame) error {
 
 func approve(firmware.Plan, string) error { return nil }
 
+func approveChanges([]Change) error { return nil }
+
+// enginePart is a CUW update's engine part.
+func enginePart(update CUWUpdate) CUWPart {
+	p, _ := update.Part("engine")
+	return p
+}
+
 func TestIntegrationProgramAndRecoverAfterErase(t *testing.T) {
 	original, target := writeFixture(t, false), writeFixture(t, true)
 	for _, interrupt := range []bool{false, true} {
@@ -96,17 +104,17 @@ func TestIntegrationProgramAndRecoverAfterErase(t *testing.T) {
 					t.Fatalf("journal = %+v, %v", record, err)
 				}
 				v.PowerCycle()
-				if err = ProgramEngine(ctx, v, adapter, path, original, true, approve, nil, nil); err == nil {
+				if err = ProgramBIN(ctx, v, adapter, path, original, true, approve, nil, nil); err == nil {
 					t.Fatal("accepted a different checksum-valid target")
 				}
-				if err = ProgramEngine(ctx, v, "other", path, target, true, approve, nil, nil); err == nil {
+				if err = ProgramBIN(ctx, v, "other", path, target, true, approve, nil, nil); err == nil {
 					t.Fatal("accepted a different adapter")
 				}
-				if err := ProgramEngine(ctx, v, adapter, path, target, true, approve, progress, nil); err != nil {
+				if err := ProgramBIN(ctx, v, adapter, path, target, true, approve, progress, nil); err != nil {
 					t.Fatal(err)
 				}
 			} else {
-				if err := ProgramEngine(ctx, v, adapter, path, target, false, approve, progress, nil); err != nil {
+				if err := ProgramBIN(ctx, v, adapter, path, target, false, approve, progress, nil); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -123,7 +131,7 @@ func TestIntegrationProgramRejectsInstalledIdentityMismatch(t *testing.T) {
 		t.Fatal(err)
 	}
 	path := filepath.Join(t.TempDir(), "recovery.json")
-	err = ProgramEngine(context.Background(), v, "virtual", path, target, false, func(firmware.Plan, string) error {
+	err = ProgramBIN(context.Background(), v, "virtual", path, target, false, func(firmware.Plan, string) error {
 		t.Fatal("must validate installed metadata before asking for confirmation")
 		return nil
 	}, nil, nil)
@@ -191,7 +199,7 @@ func TestIntegrationRecoverWhenApplicationStillBoots(t *testing.T) {
 		{"cancelled before first erase", "header_started", func(v *VirtualProgram, path string) error {
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
-			return ProgramEngine(ctx, v, "virtual", path, target, false, approve, func(phase string) {
+			return ProgramBIN(ctx, v, "virtual", path, target, false, approve, func(phase string) {
 				if phase == "header_started" {
 					cancel()
 				}
@@ -220,7 +228,7 @@ func TestIntegrationRecoverWhenApplicationStillBoots(t *testing.T) {
 				t.Fatalf("recovery record %+v, %v", record, err)
 			}
 			v.PowerCycle()
-			if err := ProgramEngine(context.Background(), v, "virtual", path, target, true, approve, nil, nil); err != nil {
+			if err := ProgramBIN(context.Background(), v, "virtual", path, target, true, approve, nil, nil); err != nil {
 				t.Fatal(err)
 			}
 			assertProgrammed(t, v, path, target)

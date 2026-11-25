@@ -12,19 +12,52 @@ import (
 	"github.com/bachajon/YotaFlash/internal/firmware"
 )
 
-// CUWUpdate is the engine attachment of a Toyota calibration update (CUW).
-type CUWUpdate struct {
-	Image firmware.Image // decoded destination; Image.Target lists the calibrations it updates
-	Plan  firmware.Plan  // the destination, as a recovery would write it
+// CUWPart is one module's attachment of a Toyota calibration update (CUW).
+type CUWPart struct {
+	Module Module
+	Image  firmware.Image // decoded destination; Image.Target lists the calibrations it updates
+	Plan   firmware.Plan  // the destination, as a recovery would write it
 }
 
-// Sources are the calibrations the update applies to, e.g. 89663-04B81-.
-func (u CUWUpdate) Sources() []string {
+// Sources are the calibrations the part applies to, e.g. 89663-04B81-.
+func (p CUWPart) Sources() []string {
 	var out []string
-	for _, cid := range u.Image.Target.Sources {
+	for _, cid := range p.Image.Target.Sources {
 		out = append(out, cidCalibration(cid))
 	}
 	return out
+}
+
+// CUWUpdate is a Toyota calibration update: its parts in the order Toyota's
+// tool programs them, the transmission before the engine.
+type CUWUpdate struct {
+	Parts []CUWPart
+}
+
+// Part returns the update's part for a module ("engine" or "transmission").
+func (u CUWUpdate) Part(module string) (CUWPart, bool) {
+	for _, p := range u.Parts {
+		if p.Module.Name == module {
+			return p, true
+		}
+	}
+	return CUWPart{}, false
+}
+
+// Select keeps one module's part; "" keeps every part.
+func (u CUWUpdate) Select(module string) (CUWUpdate, error) {
+	if module == "" {
+		return u, nil
+	}
+	m, err := ModuleNamed(module)
+	if err != nil {
+		return CUWUpdate{}, err
+	}
+	p, ok := u.Part(m.Name)
+	if !ok {
+		return CUWUpdate{}, fmt.Errorf("the CUW has no %s attachment", m.Name)
+	}
+	return CUWUpdate{Parts: []CUWPart{p}}, nil
 }
 
 // cidCalibration turns a manifest calibration ID (8966304B8100) into the ROM
@@ -36,9 +69,13 @@ func cidCalibration(cid string) string {
 	return cid[:5] + "-" + cid[5:10] + "-" + strings.TrimSuffix(cid[10:], "00")
 }
 
-// CheckCUW selects a CUW's engine attachment and checks that this writer can
-// apply it: a 1.5/2 MiB engine on the P5-CAN CPU 87/86 loader, whose destination the
-// BIN writer can also program, so an interrupted update stays recoverable.
+// cuwCPU is the loader CPU type a P5-CAN CUW names for each flash size.
+var cuwCPU = map[int]string{0x200000: "86", 0x180000: "87", tcmSize: "89"}
+
+// CheckCUW checks that this writer can apply every engine and transmission
+// attachment of a CUW: a 1.5/2 MiB engine on the P5-CAN CPU 87/86 loader or a
+// 1.25 MiB TCM on CPU 89, whose destination the BIN writer can also program,
+// so an interrupted update stays recoverable.
 func CheckCUW(data []byte) (CUWUpdate, error) {
 	container, err := firmware.ParseCUW(data)
 	if err != nil {
@@ -48,44 +85,76 @@ func CheckCUW(data []byte) (CUWUpdate, error) {
 	if err != nil {
 		return CUWUpdate{}, err
 	}
-	var engines []firmware.Image
-	for _, image := range images {
-		if image.Module == "engine" {
-			engines = append(engines, image)
+	var update CUWUpdate
+	for _, m := range []Module{Transmission, Engine} {
+		var found []firmware.Image
+		for _, image := range images {
+			if image.Module == m.Image() {
+				found = append(found, image)
+			}
 		}
+		if len(found) > 1 {
+			return CUWUpdate{}, fmt.Errorf("the CUW has %d %s attachments; at most one is supported", len(found), m.Name)
+		}
+		if len(found) == 0 {
+			continue
+		}
+		image := found[0]
+		cpu := cuwCPU[len(image.Data)]
+		if !m.Sized(len(image.Data)) || image.Target == nil || image.Target.Protocol != "P5-CAN" || image.Target.CPUType != cpu {
+			var protocol, got string
+			if image.Target != nil {
+				protocol, got = image.Target.Protocol, image.Target.CPUType
+			}
+			return CUWUpdate{}, fmt.Errorf("unsupported %s CUW loader %s CPU %s for %#x bytes (requires P5-CAN CPU %s)", m.Name, protocol, got, len(image.Data), cpu)
+		}
+		if len(image.Records) != len(image.Data)/firmware.PageSize {
+			return CUWUpdate{}, fmt.Errorf("the CUW %s attachment has %d records, not %d", m.Name, len(image.Records), len(image.Data)/firmware.PageSize)
+		}
+		plan, err := CheckProgrammable(image.Data)
+		if err != nil {
+			return CUWUpdate{}, fmt.Errorf("CUW %s destination: %w", m.Name, err)
+		}
+		update.Parts = append(update.Parts, CUWPart{Module: m, Image: image, Plan: plan})
 	}
-	if len(engines) != 1 {
-		return CUWUpdate{}, fmt.Errorf("the CUW has %d engine attachments; one is required", len(engines))
+	if len(update.Parts) == 0 {
+		return CUWUpdate{}, errors.New("the CUW has no engine or transmission attachment")
 	}
-	image := engines[0]
-	cpu := map[int]string{0x180000: "87", 0x200000: "86"}[len(image.Data)]
-	if cpu == "" || image.Target.Protocol != "P5-CAN" || image.Target.CPUType != cpu {
-		return CUWUpdate{}, fmt.Errorf("unsupported CUW loader %s CPU %s for %#x bytes (requires P5-CAN CPU %s)", image.Target.Protocol, image.Target.CPUType, len(image.Data), cpu)
-	}
-	if len(image.Records) != len(image.Data)/firmware.PageSize {
-		return CUWUpdate{}, fmt.Errorf("the CUW engine attachment has %d records, not %d", len(image.Records), len(image.Data)/firmware.PageSize)
-	}
-	plan, err := CheckProgrammable(image.Data)
-	if err != nil {
-		return CUWUpdate{}, fmt.Errorf("CUW destination: %w", err)
-	}
-	return CUWUpdate{Image: image, Plan: plan}, nil
+	return update, nil
+}
+
+// Change is one module a CUW update reprograms: its destination plan and the
+// calibration it replaces.
+type Change struct {
+	Module    string
+	Plan      firmware.Plan
+	Installed string
 }
 
 // ProgramCUW applies a calibration update the way Toyota's CUW tool did on the
-// bench ECM (04B81 to 04B82, November 19, 2026): it logs in with the installed
-// calibration's password, erases code flash, streams the CUW's own records
-// unchanged, has the loader verify the whole stream a second time (17), and
-// ends reprogramming with 80 on 0x720. It journals the destination like
-// ProgramEngine, so ProgramEngine recovers an interrupted update. confirm
-// receives the destination plan and the installed calibration.
-func ProgramCUW(ctx context.Context, link Link, adapter, journal string, update CUWUpdate, confirm func(plan firmware.Plan, installed string) error, progress func(string), programmed func(done, total int)) error {
+// bench ECMs (04B81 to 04B82, November 19, 2026; 04B03 to 04B04 and TCM 04013
+// to 04014, November 25): it arms both cores once, then for each part, the
+// transmission first, logs in with the installed calibration's password,
+// erases code flash, streams the CUW's own records unchanged and has the
+// loader verify the whole stream a second time (17). The TCM ends with 65,
+// and reprogramming ends with 80 on 0x720. A part whose module already runs
+// its destination is skipped. Each part is journaled like ProgramBIN, so
+// ProgramBIN recovers an interrupted one from its destination; stage, if
+// set, receives each part before its erase so a caller can keep that
+// destination for recovery. confirm receives the changes, after the installed
+// preflight and before arming.
+func ProgramCUW(ctx context.Context, link Link, adapter, journal string, update CUWUpdate, confirm func([]Change) error, stage func(CUWPart) error, progress func(string), programmed func(done, total int)) error {
 	b := programmingBus{ctx: ctx, link: link, programmed: programmed, fast: simulated(link)}
-	return b.programCUW(adapter, journal, update, confirm, progress)
+	return b.programCUW(adapter, journal, update, confirm, stage, progress)
 }
 
-func (b programmingBus) programCUW(adapter, journal string, update CUWUpdate, confirm func(firmware.Plan, string) error, progress func(string)) error {
-	if adapter == "" || journal == "" || confirm == nil || update.Image.Target == nil {
+type cuwStep struct {
+	part      CUWPart
+	installed metadata
+}
+
+func (b programmingBus) programCUW(adapter, journal string, update CUWUpdate, confirm func([]Change) error, stage func(CUWPart) error, progress func(string)) error {
+	if adapter == "" || journal == "" || confirm == nil || len(update.Parts) == 0 {
 		return fmt.Errorf("adapter, journal, confirmation and a checked CUW are required")
 	}
 	if _, err := os.Stat(journal); !errors.Is(err, os.ErrNotExist) {
@@ -94,27 +163,73 @@ func (b programmingBus) programCUW(adapter, journal string, update CUWUpdate, co
 		}
 		return fmt.Errorf("pending journal exists at %s", journal)
 	}
-	installed, err := b.installedSource(update)
-	if err != nil {
-		return fmt.Errorf("installed ECM preflight: %w", err)
+	report := func(phase string) {
+		if progress != nil {
+			progress(phase)
+		}
 	}
-	if err = confirm(update.Plan, installed.calibration()); err != nil {
+	var steps []cuwStep
+	var changes []Change
+	for _, part := range update.Parts {
+		b.module = part.Module
+		installed, err := b.installedSource(part)
+		if err != nil {
+			return fmt.Errorf("installed %s preflight: %w", part.Module.Label(), err)
+		}
+		if installed.calibration() == part.Plan.Calibration {
+			report("skip_" + part.Module.Name)
+			continue
+		}
+		steps = append(steps, cuwStep{part, installed})
+		changes = append(changes, Change{part.Module.Name, part.Plan, installed.calibration()})
+	}
+	if len(steps) == 0 {
+		return errors.New("every module already runs the CUW's destination calibration")
+	}
+	if err := confirm(changes); err != nil {
 		return err
 	}
-	if err = b.arm(); err != nil {
+	// The arm needs the TCM to answer when the TCM is reprogrammed.
+	b.module = steps[0].part.Module
+	if err := b.arm(); err != nil {
 		return fmt.Errorf("arm loader: %w", err)
 	}
-	if err = b.login(installed.password(), []string{installed.calibration()}); err != nil {
+	for i, step := range steps {
+		b.module = step.part.Module
+		if i > 0 {
+			// Toyota's tool logged in to the engine about 0.5 s after the TCM's 65.
+			if err := b.pause(500 * time.Millisecond); err != nil {
+				return err
+			}
+		}
+		report("module_" + b.module.Name)
+		if stage != nil {
+			if err := stage(step.part); err != nil {
+				return err
+			}
+		}
+		if err := b.updatePart(adapter, journal, step, i == len(steps)-1, report); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// updatePart logs in to one armed core and applies its part. The last part
+// ends reprogramming with 80 on 0x720.
+func (b programmingBus) updatePart(adapter, journal string, step cuwStep, last bool, report func(string)) error {
+	part := step.part
+	if err := b.login(step.installed.password(), []string{step.installed.calibration()}); err != nil {
 		return err
 	}
 	// Toyota acknowledges the loader identity (3C) and asks for the memory map.
-	if err = b.sendPDU(1, 2, []byte{0x3c}, time.Second); err != nil {
+	if err := b.nativeSend([]byte{0x3c}, time.Second); err != nil {
 		return err
 	}
-	if _, err = b.native(400 * time.Millisecond); err != nil && !errors.Is(err, os.ErrDeadlineExceeded) {
+	if _, err := b.native(400 * time.Millisecond); err != nil && !errors.Is(err, os.ErrDeadlineExceeded) {
 		return err
 	}
-	info, err := b.memoryInfo(len(update.Image.Data))
+	info, err := b.memoryInfo(len(part.Image.Data))
 	if err != nil {
 		return err
 	}
@@ -123,58 +238,60 @@ func (b programmingBus) programCUW(adapter, journal string, update CUWUpdate, co
 	if info[7]&0x80 == 0 {
 		return fmt.Errorf("CUW records require a transformed loader; use the decoded BIN for plaintext mode")
 	}
-	record := recoveryRecord{Version: 3, Adapter: adapter, Target: update.Plan, Source: installed.header, MemoryInfo: info}
+	record := recoveryRecord{Version: 3, Adapter: adapter, Target: part.Plan, Source: step.installed.header, MemoryInfo: info}
 	create := true
-	err = b.updateFlash(update.Image.Records, func(phase string) error {
+	err = b.updateFlash(part.Image.Records, last, func(phase string) error {
 		record.Phase = phase
 		if err := saveRecovery(journal, record, create); err != nil {
 			return fmt.Errorf("save recovery journal: %w", err)
 		}
 		create = false
-		if progress != nil {
-			progress(phase)
-		}
+		report(phase)
 		return nil
 	})
 	if err != nil {
 		if !create {
-			return fmt.Errorf("programming interrupted; recovery journal %s: %w", journal, err)
+			return fmt.Errorf("%s programming interrupted; recovery journal %s: %w", part.Module.Name, journal, err)
 		}
 		return err
 	}
 	if err = os.Remove(journal); err != nil {
-		return fmt.Errorf("reprogramming finished; remove stale journal %s: %w", journal, err)
+		return fmt.Errorf("%s reprogrammed; remove stale journal %s: %w", part.Module.Name, journal, err)
 	}
 	return nil
 }
 
-// installedSource reads the running ECU's metadata, requires its loader layout
-// to match the destination, and requires a calibration the CUW lists as a
-// source unless the update is a downgrade (open_flasher.py's rule).
-func (b programmingBus) installedSource(update CUWUpdate) (metadata, error) {
-	installed, err := b.readInstalled(len(update.Image.Data))
-	if err == nil {
-		err = writeBlocker(installed, update.Image.Data)
-	}
+// installedSource reads the core's metadata, requires its loader layout to
+// match the destination, and requires a calibration the CUW lists as a source
+// unless the update is a downgrade (open_flasher.py's rule) or the core
+// already runs the destination, which the caller skips.
+func (b programmingBus) installedSource(part CUWPart) (metadata, error) {
+	installed, err := b.readInstalled(len(part.Image.Data))
 	if err != nil {
 		return metadata{}, err
 	}
-	from, to := installed.calibration(), update.Plan.Calibration
+	from, to := installed.calibration(), part.Plan.Calibration
+	if from == to {
+		return installed, nil
+	}
+	if err = writeBlocker(installed, part.Image.Data); err != nil {
+		return metadata{}, err
+	}
 	cid := strings.ReplaceAll(from[:11], "-", "") + "00"
-	if from != to && !IsDowngrade(from, to) && !slices.Contains(update.Image.Target.Sources, cid) {
-		return metadata{}, fmt.Errorf("installed calibration %q is not one this CUW updates (%s)", from, strings.Join(update.Sources(), ", "))
+	if !IsDowngrade(from, to) && !slices.Contains(part.Image.Target.Sources, cid) {
+		return metadata{}, fmt.Errorf("installed calibration %q is not one this CUW updates (%s)", from, strings.Join(part.Sources(), ", "))
 	}
 	return installed, nil
 }
 
 // updateFlash erases code flash, writes the records, verifies them and ends
-// reprogramming, reporting journal phases before each step.
-func (b programmingBus) updateFlash(records [][]byte, phase func(string) error) error {
-	last := len(records) - 1
+// the core's reprogramming, reporting journal phases before each step.
+func (b programmingBus) updateFlash(records [][]byte, last bool, phase func(string) error) error {
+	final := len(records) - 1
 	if err := phase("flash_started"); err != nil {
 		return err
 	}
-	if err := b.command([]byte{0x42, 0, 0, byte(last >> 8), byte(last), 0xff}, 15*time.Second); err != nil {
+	if err := b.command([]byte{0x42, 0, 0, byte(final >> 8), byte(final), 0xff}, 15*time.Second); err != nil {
 		return fmt.Errorf("flash erase: %w", err)
 	}
 	if err := b.stream(records, 0x40, "write"); err != nil {
@@ -186,7 +303,7 @@ func (b programmingBus) updateFlash(records [][]byte, phase func(string) error) 
 	if err := phase("verifying"); err != nil {
 		return err
 	}
-	if err := b.command([]byte{0x17, 0, 0, byte(last >> 8), byte(last), 0xff}, 15*time.Second); err != nil {
+	if err := b.command([]byte{0x17, 0, 0, byte(final >> 8), byte(final), 0xff}, 15*time.Second); err != nil {
 		return fmt.Errorf("start verify: %w", err)
 	}
 	if err := b.stream(records, 0x20, "verify"); err != nil {
@@ -195,7 +312,16 @@ func (b programmingBus) updateFlash(records [][]byte, phase func(string) error) 
 	if err := phase("finalizing"); err != nil {
 		return err
 	}
-	// Toyota sends 80 to the engine loader on 0x720; no reply was observed.
+	// Toyota closes the TCM's loader with 65, which it acknowledges.
+	if b.core().Name == Transmission.Name {
+		if err := b.command([]byte{0x65}, 5*time.Second); err != nil {
+			return fmt.Errorf("end TCM programming: %w", err)
+		}
+	}
+	if !last {
+		return nil
+	}
+	// Toyota ends reprogramming with 80 on 0x720; no reply was observed.
 	if err := b.send(0x720, []byte{1}, []byte{0x80}); err != nil {
 		return err
 	}
