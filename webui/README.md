@@ -42,6 +42,14 @@ when its make matches the VIN's. Each model generation and facelift has a
 picture in `static/vehicles/` (768 px WebP, transparent background); a
 vehicle without one shows text only.
 
+Select **Read IDs** in **ECU identity**, then select the **Edit VIN** pencil beside the
+reported VIN (or **Not programmed** on a blank ECM). Enter the vehicle’s
+17-character VIN and confirm **Write VIN and clear codes**. The Tacoma procedure clears
+emissions trouble codes and freeze-frame data and resets readiness monitors on responding
+OBD modules. YotaFlash rechecks the current VIN before writing and reads all 17 characters
+back before reporting success. If the connection drops during a write, read the VIN again
+before retrying. You can rehearse this on the Virtual ECU.
+
 Reads detect the flash size from the ECU's mirrored ROM metadata. If
 detection reports no unique match, read with the CLI's `-size` flag instead.
 Dumps are named like PCMflash's reads, `<calibration ID>_<part number>-<date>-<time>.bin`

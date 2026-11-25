@@ -100,6 +100,14 @@
           <div id="vehiclesub" class="mt-0.5 text-xs leading-relaxed text-base-content/55"></div>
         </div>
         <table id="idtable" class="table table-sm" hidden></table>
+        <template id="vinedit-template">
+          <button id="vinedit" type="button" class="btn btn-ghost btn-xs btn-square shrink-0"
+                  aria-label="Edit VIN" title="Edit VIN" aria-haspopup="dialog" aria-controls="vindialog">
+            <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="m16.5 4.5 3 3M4 20l3.75-.75L20 7a2.12 2.12 0 0 0-3-3L4.75 16.25 4 20Z"/>
+            </svg>
+          </button>
+        </template>
       </div>
     </section>
 
@@ -779,6 +787,25 @@
       <button id="wcabort" class="btn btn-ghost btn-sm">Abort</button>
     </div>
   </div>
+</dialog>
+
+<dialog id="vindialog" class="modal" aria-labelledby="vintitle">
+  <form id="vinform" class="modal-box">
+    <h3 id="vintitle" class="text-lg font-semibold">Write engine ECM VIN</h3>
+    <p class="mt-2 text-sm">Current VIN on <span id="vinadapter"></span></p>
+    <p id="vinbefore" class="font-mono"></p>
+    <label class="fieldset mt-4">
+      <span class="fieldset-legend">New VIN</span>
+      <input id="vinnew" class="input w-full font-mono" required minlength="17" maxlength="17"
+        pattern="[A-HJ-NPR-Z0-9]{17}" autocapitalize="characters" autocomplete="off" spellcheck="false"
+        title="17 uppercase letters and digits, excluding I, O and Q">
+    </label>
+    <p class="alert alert-warning alert-soft mt-4 text-sm">This writes the VIN, clears emissions trouble codes and freeze-frame data, and resets readiness monitors on responding OBD modules. Keep the ignition on and engine off.</p>
+    <div class="modal-action">
+      <button type="button" id="vincancel" class="btn btn-ghost btn-sm">Cancel</button>
+      <button type="submit" class="btn btn-error btn-sm">Write VIN and clear codes</button>
+    </div>
+  </form>
 </dialog>
 
 <dialog id="dtcconfirm" class="modal">

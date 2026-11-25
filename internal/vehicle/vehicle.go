@@ -28,7 +28,7 @@ func (i Info) Known() bool { return i.Year != 0 || i.Model != "" || i.Make != ""
 // 89663-04B82 or an ID such as 8966304B8200). Either may be empty.
 func Decode(vin, calibration string) Info {
 	info := Info{VIN: strings.ToUpper(strings.TrimSpace(vin))}
-	if wellFormed(info.VIN) {
+	if WellFormedVIN(info.VIN) {
 		info.CheckDigit = strings.ContainsRune("12345", rune(info.VIN[0])) // North America
 		info.Valid = !info.CheckDigit || checkDigit(info.VIN) == info.VIN[8]
 		info.Year = ModelYear(info.VIN)
@@ -57,7 +57,8 @@ func Decode(vin, calibration string) Info {
 	return info
 }
 
-func wellFormed(vin string) bool {
+// WellFormedVIN checks the length and alphabet independently of the regional check digit.
+func WellFormedVIN(vin string) bool {
 	if len(vin) != 17 {
 		return false
 	}
@@ -91,7 +92,7 @@ func checkDigit(vin string) byte {
 // ModelYear reads position 10. Position 7 picks the 30-year cycle for
 // light vehicles: a letter means 2010–2039, a digit 1980–2009.
 func ModelYear(vin string) int {
-	if !wellFormed(vin) {
+	if !WellFormedVIN(vin) {
 		return 0
 	}
 	const codes = "ABCDEFGHJKLMNPRSTVWXY123456789"

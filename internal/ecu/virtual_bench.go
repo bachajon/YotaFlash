@@ -200,7 +200,7 @@ func (b *VirtualBench) PowerCycle() {
 	b.mu.Lock()
 	defer b.unlock()
 	b.gatewayOpen, b.pulses, b.latch = false, 0, false
-	b.app.extended, b.app.tcmExtended = false, false
+	b.app.extended, b.app.tcmExtended, b.app.vinWritten = false, false, false
 	b.event(0, "power cycle: cold boot, the abort latch and every unlock cleared")
 	for _, c := range b.cores {
 		c.reset()
@@ -316,6 +316,9 @@ func (b *VirtualBench) diagnostic(p *BenchPort, c *benchCore, req []byte) (strin
 	case 0x31:
 		if len(req) == 4 && req[1] == 1 && req[2] == 0x10 && req[3] == 3 {
 			return b.arm(p, c)
+		}
+		if c.name == "engine" && len(req) >= 4 && req[2] == 0x11 && req[3] == 0xfe && c.session == 1 {
+			return "", c.reply(b.app.answerEngine(req)...)
 		}
 		return "", c.reply(0x7f, 0x31, 0x31)
 	case 0x11: // the bench ECM rejects ECUReset; only a power cycle restarts it
@@ -510,7 +513,7 @@ func (b *VirtualBench) disconnect(p *BenchPort) {
 				c.reset()
 			}
 		}
-		b.app.extended, b.app.tcmExtended = false, false
+		b.app.extended, b.app.tcmExtended, b.app.vinWritten = false, false, false
 	}
 }
 
