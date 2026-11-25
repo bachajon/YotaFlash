@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/bachajon/YotaFlash/internal/firmware"
@@ -51,16 +52,19 @@ func dynamicSize04B04(t *testing.T) CUWUpdate {
 		t.Fatal(err)
 	}
 	update, err := CheckCUW(data)
+	if err == nil {
+		update, err = update.Select("engine") // these cases exercise the 1.5 MiB engine
+	}
 	if err != nil {
 		t.Fatal(err)
 	}
 	// Golden values from Tacoma's independently decoded stock attachment.
-	if update.Plan.Calibration != "89663-04B04-" || update.Plan.Bytes != 0x180000 ||
-		update.Plan.SHA256 != "aee0f288b9ba36fc8d2048832748df6deb97f2cb226a75a963935daf73350adb" ||
-		update.Plan.Finalizer != [5]byte{0x55, 0x63, 0xa0, 0x6f, 0xb8} ||
-		update.Image.Target.CPUType != "87" || len(update.Image.Data) != 0x180000 || len(update.Image.Records) != 384 {
+	if enginePart(update).Plan.Calibration != "89663-04B04-" || enginePart(update).Plan.Bytes != 0x180000 ||
+		enginePart(update).Plan.SHA256 != "aee0f288b9ba36fc8d2048832748df6deb97f2cb226a75a963935daf73350adb" ||
+		enginePart(update).Plan.Finalizer != [5]byte{0x55, 0x63, 0xa0, 0x6f, 0xb8} ||
+		enginePart(update).Image.Target.CPUType != "87" || len(enginePart(update).Image.Data) != 0x180000 || len(enginePart(update).Image.Records) != 384 {
 		t.Fatalf("04B04 differs from Tacoma reference: plan=%+v, CPU=%s, bytes=%d, records=%d",
-			update.Plan, update.Image.Target.CPUType, len(update.Image.Data), len(update.Image.Records))
+			enginePart(update).Plan, enginePart(update).Image.Target.CPUType, len(enginePart(update).Image.Data), len(enginePart(update).Image.Records))
 	}
 	return update
 }
@@ -132,11 +136,11 @@ func TestDynamicSizeCheckCUW(t *testing.T) {
 	t.Run("stock 04B04", func(t *testing.T) {
 		update := dynamicSize04B04(t)
 		want := []string{"89663-04B03-", "89663-04B02-", "89663-04B01-", "89663-04B00-"}
-		if !reflect.DeepEqual(update.Sources(), want) {
-			t.Fatalf("04B04 sources = %v, want %v", update.Sources(), want)
+		if !reflect.DeepEqual(enginePart(update).Sources(), want) {
+			t.Fatalf("04B04 sources = %v, want %v", enginePart(update).Sources(), want)
 		}
-		plan, err := CheckProgrammable(update.Image.Data)
-		if err != nil || plan != update.Plan {
+		plan, err := CheckProgrammable(enginePart(update).Image.Data)
+		if err != nil || plan != enginePart(update).Plan {
 			t.Fatalf("decoded CUW is not a recoverable BIN: %+v, %v", plan, err)
 		}
 	})
@@ -155,8 +159,8 @@ func TestDynamicSizeCheckCUW(t *testing.T) {
 					if err != nil {
 						t.Fatal(err)
 					}
-					if update.Plan.Bytes != tc.size || len(update.Image.Records) != tc.size/4096 || !bytes.Equal(update.Image.Data, image) {
-						t.Fatalf("CUW geometry or decoded bytes changed: %+v", update.Plan)
+					if enginePart(update).Plan.Bytes != tc.size || len(enginePart(update).Image.Records) != tc.size/4096 || !bytes.Equal(enginePart(update).Image.Data, image) {
+						t.Fatalf("CUW geometry or decoded bytes changed: %+v", enginePart(update).Plan)
 					}
 				})
 			}
@@ -164,12 +168,12 @@ func TestDynamicSizeCheckCUW(t *testing.T) {
 	}
 }
 
-func TestIntegrationDynamicSizeProgramEngineAndRecover(t *testing.T) {
+func TestIntegrationDynamicSizeProgramBINAndRecover(t *testing.T) {
 	for _, tc := range dynamicSizeCases {
 		t.Run(tc.name, func(t *testing.T) {
 			target := dynamicSizeFixture(t, tc.size, tc.calibration)
 			if tc.size == 0x180000 {
-				target = dynamicSize04B04(t).Image.Data
+				target = enginePart(dynamicSize04B04(t)).Image.Data
 			}
 			for _, transformed := range []bool{true, false} {
 				for _, interrupt := range []bool{false, true} {
@@ -214,7 +218,7 @@ func TestIntegrationDynamicSizeProgramEngineAndRecover(t *testing.T) {
 								cancel()
 							}
 						}
-						err = ProgramEngine(ctx, link, "virtual", path, target, false, approve, progress, programmed)
+						err = ProgramBIN(ctx, link, "virtual", path, target, false, approve, progress, programmed)
 						if interrupt {
 							if !errors.Is(err, context.Canceled) || !v.blank || last <= 0 || last >= tc.size {
 								t.Fatalf("expected interruption during erased flash write, got %v, blank=%t, progress=%d", err, v.blank, last)
@@ -225,7 +229,7 @@ func TestIntegrationDynamicSizeProgramEngineAndRecover(t *testing.T) {
 							v.PowerCycle()
 							link = &dynamicSizeTap{VirtualProgram: v}
 							phases, last, cancelWrite = nil, 0, false
-							err = ProgramEngine(context.Background(), link, "virtual", path, target, true, approve, progress, programmed)
+							err = ProgramBIN(context.Background(), link, "virtual", path, target, true, approve, progress, programmed)
 						}
 						if err != nil {
 							t.Fatal(err)
@@ -267,7 +271,7 @@ func TestIntegrationDynamicSizeRecoveryMemoryBinding(t *testing.T) {
 					path := filepath.Join(t.TempDir(), "recovery.json")
 					ctx, cancel := context.WithCancel(context.Background())
 					defer cancel()
-					err = ProgramEngine(ctx, v, "virtual", path, target, false, approve, nil, func(int, int) { cancel() })
+					err = ProgramBIN(ctx, v, "virtual", path, target, false, approve, nil, func(int, int) { cancel() })
 					if !errors.Is(err, context.Canceled) || !v.blank {
 						t.Fatalf("failed to interrupt after erase: %v, blank=%t", err, v.blank)
 					}
@@ -296,7 +300,7 @@ func TestIntegrationDynamicSizeRecoveryMemoryBinding(t *testing.T) {
 						v.memoryInfo[8] ^= 1
 					}
 					link := &dynamicSizeTap{VirtualProgram: v}
-					err = ProgramEngine(context.Background(), link, "virtual", path, target, true, approve, nil, nil)
+					err = ProgramBIN(context.Background(), link, "virtual", path, target, true, approve, nil, nil)
 					if changed || version < 3 && tc.size != 0x200000 {
 						if err == nil || len(link.erases) != 0 || !v.blank {
 							t.Fatalf("unsafe recovery returned %v, erases=% X, blank=%t", err, link.erases, v.blank)
@@ -321,12 +325,12 @@ func TestIntegrationDynamicSizeStockCUWAndRecovery(t *testing.T) {
 	update := dynamicSize04B04(t)
 	for _, interrupt := range []bool{false, true} {
 		t.Run(fmt.Sprintf("interrupted=%t", interrupt), func(t *testing.T) {
-			installed := bytes.Clone(update.Image.Data)
+			installed := bytes.Clone(enginePart(update).Image.Data)
 			// A listed source, with its own password and the stock loader layout.
 			copy(installed[0x1004:0x1008], []byte("TEST"))
 			copy(installed[0x100c:0x101d], []byte("89663-04B03-      "))
 			copy(installed[len(installed)-36:], installed[0x1000:0x1024])
-			v, err := NewVirtualProgram(installed, update.Image.Data)
+			v, err := NewVirtualProgram(installed, enginePart(update).Image.Data)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -335,14 +339,17 @@ func TestIntegrationDynamicSizeStockCUWAndRecovery(t *testing.T) {
 			if interrupt {
 				link = &failDuringVerify{v}
 			}
-			err = ProgramCUW(context.Background(), link, "virtual", path, update, func(plan firmware.Plan, from string) error {
-				if from != "89663-04B03-" || plan != update.Plan {
-					t.Fatalf("wrong source/target confirmation: %q, %+v", from, plan)
+			err = ProgramCUW(context.Background(), link, "virtual", path, update, func(changes []Change) error {
+				if len(changes) != 1 || changes[0].Installed != "89663-04B03-" || changes[0].Plan != enginePart(update).Plan {
+					t.Fatalf("wrong source/target confirmation: %+v", changes)
 				}
 				return nil
-			}, func(phase string) {
+			}, nil, func(phase string) {
+				if strings.HasPrefix(phase, "module_") {
+					return
+				}
 				r := dynamicSizeJournal(t, path)
-				if r.Version != 3 || r.Phase != phase || r.Target != update.Plan ||
+				if r.Version != 3 || r.Phase != phase || r.Target != enginePart(update).Plan ||
 					!bytes.Equal(r.MemoryInfo, []byte{0, 0, 0, 0x17, 0xff, 0xff, 4, 0x97, 1}) ||
 					!bytes.Equal(r.Source, installed[0x1000:0x1024]) {
 					t.Fatalf("CUW phase %q lacks the matching v3 journal: %+v", phase, r)
@@ -353,12 +360,12 @@ func TestIntegrationDynamicSizeStockCUWAndRecovery(t *testing.T) {
 					t.Fatalf("expected CUW verification interruption: %v, blank=%t", err, v.blank)
 				}
 				v.PowerCycle()
-				err = ProgramEngine(context.Background(), v, "virtual", path, update.Image.Data, true, approve, nil, nil)
+				err = ProgramBIN(context.Background(), v, "virtual", path, enginePart(update).Image.Data, true, approve, nil, nil)
 			}
 			if err != nil {
 				t.Fatal(err)
 			}
-			dynamicSizeReadback(t, v, path, update.Image.Data)
+			dynamicSizeReadback(t, v, path, enginePart(update).Image.Data)
 		})
 	}
 }
@@ -384,7 +391,7 @@ func TestDynamicSizeLoaderGeometryRejectedBeforeErase(t *testing.T) {
 				}
 				link := &dynamicSizeTap{VirtualProgram: v}
 				path := filepath.Join(t.TempDir(), "recovery.json")
-				err = ProgramEngine(context.Background(), link, "virtual", path, target, false, approve, nil, nil)
+				err = ProgramBIN(context.Background(), link, "virtual", path, target, false, approve, nil, nil)
 				if err == nil || len(link.erases) != 0 || v.blank || !bytes.Equal(v.image, target) {
 					t.Fatalf("bad loader map was not rejected before erase: %v, erases=% X", err, link.erases)
 				}
@@ -414,7 +421,7 @@ func TestDynamicSizeCUWRejectsPlaintextBeforeErase(t *testing.T) {
 			}
 			link := &dynamicSizeTap{VirtualProgram: v}
 			path := filepath.Join(t.TempDir(), "recovery.json")
-			err = ProgramCUW(context.Background(), link, "virtual", path, update, approve, nil, nil)
+			err = ProgramCUW(context.Background(), link, "virtual", path, update, approveChanges, nil, nil, nil)
 			if err == nil || len(link.erases) != 0 || v.blank || !bytes.Equal(v.image, target) {
 				t.Fatalf("OEM CUW records reached a plaintext loader: %v, erases=% X", err, link.erases)
 			}
@@ -439,7 +446,7 @@ func TestDynamicSizeRejectsInstalledGeometryBeforeErase(t *testing.T) {
 			}
 			link := &dynamicSizeTap{VirtualProgram: v}
 			path := filepath.Join(t.TempDir(), "recovery.json")
-			err = ProgramEngine(context.Background(), link, "virtual", path, tc.target, false, func(firmware.Plan, string) error {
+			err = ProgramBIN(context.Background(), link, "virtual", path, tc.target, false, func(firmware.Plan, string) error {
 				t.Fatal("wrong installed geometry reached operator confirmation")
 				return nil
 			}, nil, nil)
@@ -465,7 +472,7 @@ func TestDynamicSizeRejectsInvalidTargetsBeforeTraffic(t *testing.T) {
 				}
 				link := &scripted{t: t}
 				path := filepath.Join(t.TempDir(), "recovery.json")
-				err := ProgramEngine(context.Background(), link, "virtual", path, bad, false, func(firmware.Plan, string) error {
+				err := ProgramBIN(context.Background(), link, "virtual", path, bad, false, func(firmware.Plan, string) error {
 					t.Fatal("invalid target reached confirmation")
 					return nil
 				}, nil, nil)

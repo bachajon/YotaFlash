@@ -293,7 +293,7 @@ func TestIntegrationListenerWriteReachesSim(t *testing.T) {
 	target := engineFixture(t, "89663-04B81-")
 	bench := h.listener.Bench()
 	link := bench.Connect() // in process, so the write runs at simulator speed
-	err := ecu.ProgramEngine(context.Background(), link, "virtual", filepath.Join(t.TempDir(), "journal.json"), target, false,
+	err := ecu.ProgramBIN(context.Background(), link, "virtual", filepath.Join(t.TempDir(), "journal.json"), target, false,
 		func(_ firmware.Plan, _ string) error { return nil }, nil, nil)
 	link.Close()
 	if err != nil {

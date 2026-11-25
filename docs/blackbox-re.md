@@ -151,7 +151,8 @@ in memory:
 | `50` after each piece | `3C`, status `00`, `3C` |
 | `17` over the records | `3C`: the records that follow are compared with the written ones |
 | `55` and four bytes | `3C`: the records are decoded, the finalizer sum is checked against them, and the image is committed |
-| `80` on `720` after a complete verify pass | the image is committed (Toyota's CUW path, no reply) |
+| `65` to the TCM's loader after a complete verify pass | `3C`: the TCM image is committed (Techstream ends the TCM's update this way before the engine's) |
+| `80` on `720` after a complete verify pass | every core with a completed verify pass commits its image (Toyota's CUW path, no reply) |
 | anything else | `3C`, marked unknown in the capture |
 
 After a commit the loader keeps running until a power cycle. In the web UI

@@ -269,7 +269,7 @@ function setLink(state, label) {
 // disable the controls that talk to the ECU while an operation runs (cancel stays live)
 function setBusy(on) {
   busy = on;
-  ['read', 'identify', 'selftest', 'transport', 'devrefresh', 'wfile', 'recover', 'dtcread', 'monstart'].forEach((id) => { $(id).disabled = on; });
+  ['read', 'rmodule', 'identify', 'selftest', 'transport', 'devrefresh', 'wfile', 'wpart', 'recover', 'dtcread', 'monstart'].forEach((id) => { $(id).disabled = on; });
   updateConsoleLock();
   if (typeof updateDtcButtons === 'function') updateDtcButtons();
   deviceRadios().forEach((r) => { r.disabled = on || !!r.dataset.locked; });
@@ -380,11 +380,11 @@ async function startRead() {
   }
   $('cancel').hidden = false;
   setPhase('Connecting…', true);
-  log('read started on ' + transport);
+  log(`read started on ${transport} (${MODULE_LABEL[$('rmodule').value]})`);
   let r;
   try {
     // The flash size is always detected from the ECU's mirrored ROM metadata.
-    r = await (await api('/api/read', { method: 'POST', body: JSON.stringify({ transport, size: 'Auto' }) })).json();
+    r = await (await api('/api/read', { method: 'POST', body: JSON.stringify({ transport, size: 'Auto', module: $('rmodule').value }) })).json();
   } catch (e) {
     failRead('read failed: ' + e);
     return;
@@ -555,6 +555,7 @@ const CUW_STEP_OF = { ...STEP_OF, flash_started: 3, flash_committed: 3, verifyin
 const STEPS = ['Preflight', 'Confirm', 'Loader', 'Header', 'Flash', 'Finalize'];
 const CUW_STEPS = ['Preflight', 'Confirm', 'Loader', 'Flash', 'Verify', 'Finish'];
 let wcuw = false;       // the picked file is a CUW update
+const MODULE_LABEL = { engine: 'Engine', transmission: 'TCM' };
 let wstepOf = STEP_OF;  // the running job's step map
 const PROGRAMMING = new Set(['arming', 'header_started', 'header_committed', 'flash_started', 'flash_committed', 'finalizing']);
 const RESULT = { ok: 'alert alert-soft alert-success text-sm', err: 'alert alert-soft alert-error text-sm' };
@@ -591,11 +592,21 @@ async function setWriteImage(name, data) {
     wimage = data;
     wready = !!r.ok;
     wcuw = r.kind === 'cuw';
+    const parts = r.parts || [];
     $('wstatus').textContent = r.ok ? (wcuw ? '✓ Ready to update' : '✓ Ready to write') : '✗ Not writable';
     $('wstatus').className = r.ok ? 'font-medium text-success' : 'font-medium text-error';
     $('wcal').textContent = wcuw
-      ? [r.calibration && `CUW · ${(r.sources || []).join(' or ')} → ${r.calibration}`, fmtBytes(r.bytes || data.byteLength)].filter(Boolean).join(' · ')
-      : [r.calibration, fmtBytes(r.bytes || data.byteLength)].filter(Boolean).join(' · ');
+      ? ['CUW', fmtBytes(r.bytes || data.byteLength)].join(' · ')
+      : [MODULE_LABEL[r.module], r.calibration, fmtBytes(r.bytes || data.byteLength)].filter(Boolean).join(' · ');
+    // A CUW lists each module it updates, in Toyota's order; a two-part one can be applied in part.
+    $('wparts').replaceChildren(...parts.map((p) => {
+      const li = document.createElement('li');
+      li.textContent = `${MODULE_LABEL[p.module] || p.module}: ${(p.sources || []).join(' or ')} → ${p.calibration}`;
+      return li;
+    }));
+    $('wparts').hidden = !parts.length;
+    $('wpart').value = '';
+    $('wpartpick').hidden = parts.length < 2;
     $('wsha').textContent = r.sha256 ? 'SHA-256  ' + r.sha256 : '';
     $('wproblem').textContent = r.error || '';
     $('wproblem').hidden = !r.error;
@@ -655,22 +666,33 @@ function onWriteEvent(ev, recover) {
 }
 
 function openConfirm(ev, recover) {
-  const change = ev.from && ev.from !== ev.calibration;
-  $('wctitle').textContent = recover ? 'Recover the ECM?' : ev.cuw ? 'Update the ECM?' : 'Erase and program the ECM?';
+  // A CUW update lists one change per module, the TCM first; a BIN write has one.
+  const changes = ev.changes || [ev];
+  const several = changes.length > 1;
+  const tcm = changes.every((c) => c.module === 'transmission');
+  const core = several ? 'TCM and ECM' : tcm ? 'TCM' : 'ECM';
+  const change = several || (ev.from && ev.from !== ev.calibration);
+  $('wctitle').textContent = recover ? `Recover the ${core}?` : ev.cuw ? `Update the ${core}?` : `Erase and program the ${core}?`;
   $('wcbody').textContent = recover
-    ? 'This restarts the journaled write from erase on the same ECM. Keep power and the adapter connected until it finishes.'
-    : `The running ECU's loader layout matches the ${ev.cuw ? 'CUW destination' : 'target'}. ${ev.cuw ? 'Updating' : 'Programming'} erases flash; if it is interrupted, the ECM must be recovered.`;
+    ? `This restarts the journaled write from erase on the same ${core}. Keep power and the adapter connected until it finishes.`
+    : `The running ${tcm ? 'TCM' : 'ECU'}'s loader layout matches the ${ev.cuw ? 'CUW destination' : 'target'}. ${ev.cuw ? 'Updating' : 'Programming'} erases flash; if it is interrupted, the ${core} must be recovered.`;
+  $('wcmodulelabel').hidden = $('wcmodule').hidden = !ev.module;
+  $('wcmodule').textContent = changes.map((c) => MODULE_LABEL[c.module] || c.module).join(', then ');
   // A calibration change shows installed → target in place of the single calibration row.
   $('wcfromlabel').hidden = $('wcfrom').hidden = !change;
   $('wccallabel').hidden = $('wccal').hidden = !!change;
-  $('wcfrom').textContent = change ? `${ev.from} → ${ev.calibration}` : '';
+  $('wcfrom').textContent = !change ? ''
+    : several ? changes.map((c) => `${MODULE_LABEL[c.module] || c.module}: ${c.from} → ${c.calibration}`).join('\n')
+      : `${ev.from} → ${ev.calibration}`;
   // A recovery on a blank loader has no running ECU to compare; the original write did.
   $('wclayout').hidden = $('wclayout').previousElementSibling.hidden = !!recover;
-  $('wcdowngrade').hidden = !ev.downgrade;
-  $('wcdowngrade').textContent = ev.downgrade ? `Downgrade: ${ev.from} → ${ev.calibration} is an older revision in the same calibration series.` : '';
+  const downgrades = changes.filter((c) => c.downgrade);
+  $('wcdowngrade').hidden = !downgrades.length;
+  $('wcdowngrade').textContent = downgrades.map((c) => `Downgrade: ${c.from} → ${c.calibration} is an older revision in the same calibration series.`).join(' ');
   $('wcadapter').textContent = ev.adapter || '';
   $('wccal').textContent = ev.calibration;
-  $('wcsha').textContent = ev.sha256;
+  $('wcsha').textContent = several ? changes.map((c) => `${MODULE_LABEL[c.module] || c.module}  ${c.sha256}`).join('\n') : ev.sha256;
+  $('wcsha').style.whiteSpace = several ? 'pre-line' : '';
   resetHold();
   $('wconfirm').showModal();
   $('wchold').focus();
@@ -800,7 +822,10 @@ async function startWrite() {
   const transport = transportValue();
   log('write requested on ' + transport);
   try {
-    const r = await (await api(`/api/write?transport=${encodeURIComponent(transport)}`,
+    // A two-part CUW may be applied in part: ?module= names the one part.
+    const part = wcuw ? $('wpart').value : '';
+    const query = `transport=${encodeURIComponent(transport)}${part ? `&module=${part}` : ''}`;
+    const r = await (await api(`/api/write?${query}`,
       { method: 'POST', body: wimage, headers: { 'Content-Type': 'application/octet-stream' } })).json();
     if (r.error) {
       log('write refused: ' + r.error);

@@ -8,21 +8,29 @@ import (
 
 const signatureSize = 36
 
-// DetectFlashSize compares the ROM header with mirrored metadata at the
+// DetectFlashSize compares the engine ROM header with mirrored metadata at the
 // supported Denso Gen-2 flash endpoints in an extended read session.
 func DetectFlashSize(ctx context.Context, link Link) (int, error) {
-	reply, err := Request(ctx, link, []byte{0x10, 3})
+	return DetectModuleSize(ctx, link, Engine)
+}
+
+// DetectModuleSize is DetectFlashSize for a module's flash.
+func DetectModuleSize(ctx context.Context, link Link, m Module) (int, error) {
+	request := func(ctx context.Context, payload []byte) ([]byte, error) {
+		return RequestTo(ctx, link, m.Name, payload)
+	}
+	reply, err := request(ctx, []byte{0x10, 3})
 	if err != nil {
 		return 0, fmt.Errorf("enter extended session: %w", err)
 	}
 	if !matches([]byte{0x10, 3}, reply) {
 		return 0, fmt.Errorf("extended session refused: % X", reply)
 	}
-	defer Request(context.Background(), link, []byte{0x10, 1})
+	defer request(context.Background(), []byte{0x10, 1})
 
 	read := func(offset int) ([]byte, error) {
-		request := []byte{0x23, 0x15, 1, 0, byte(offset >> 16), byte(offset >> 8), byte(offset), signatureSize}
-		reply, err := Request(ctx, link, request)
+		req := []byte{0x23, 0x15, 1, 0, byte(offset >> 16), byte(offset >> 8), byte(offset), signatureSize}
+		reply, err := request(ctx, req)
 		if err != nil {
 			return nil, err
 		}

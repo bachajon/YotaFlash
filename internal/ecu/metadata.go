@@ -13,8 +13,8 @@ import (
 
 var engineCalibration = regexp.MustCompile(`^89663-[0-9A-Z]{5}-[0-9A-Z]?$`)
 
-// metadata is an engine image's identity: the 36-byte block at 0x1000, its
-// mirror at the end of flash, and the 2-byte field at 0x3082.
+// metadata is an image's identity: the 36-byte block at 0x1000, its mirror at
+// the end of flash, and the 2-byte field at 0x3082 (zero on TCM images).
 type metadata struct{ header, footer, aux []byte }
 
 func metadataOf(image []byte) metadata {
@@ -65,9 +65,11 @@ func IsDowngrade(installed, destination string) bool {
 	return s[:last] == t[:last] && digit(s[last]) && digit(t[last]) && t[last] < s[last]
 }
 
-// readInstalled reads the installed metadata over diagnostics before arming.
+// readInstalled reads the installed metadata of the core being programmed
+// over diagnostics before arming.
 func (b programmingBus) readInstalled(size int) (metadata, error) {
-	if _, err := b.diagnostic(0x700, []byte{0x10, 3}, 2*time.Second); err != nil {
+	m := b.core()
+	if _, err := b.diagnostic(m.diag.tx, []byte{0x10, 3}, 2*time.Second); err != nil {
 		return metadata{}, err
 	}
 	var blocks [][]byte
@@ -75,7 +77,7 @@ func (b programmingBus) readInstalled(size int) (metadata, error) {
 	for _, field := range []struct{ offset, size int }{{0x1000, 36}, {size - 36, 36}, {0x3082, 2}} {
 		request := []byte{0x23, 0x15, 1, 0, byte(field.offset >> 16), byte(field.offset >> 8), byte(field.offset), byte(field.size)}
 		var r []byte
-		if r, err = b.diagnostic(0x700, request, 2*time.Second); err != nil {
+		if r, err = b.diagnostic(m.diag.tx, request, 2*time.Second); err != nil {
 			break
 		}
 		if len(r) != field.size+1 {
@@ -84,26 +86,31 @@ func (b programmingBus) readInstalled(size int) (metadata, error) {
 		}
 		blocks = append(blocks, r[1:])
 	}
-	_, exitErr := b.diagnostic(0x700, []byte{0x10, 1}, 2*time.Second)
+	_, exitErr := b.diagnostic(m.diag.tx, []byte{0x10, 1}, 2*time.Second)
 	if err = errors.Join(err, exitErr); err != nil {
 		return metadata{}, err
 	}
-	m := metadata{blocks[0], blocks[1], blocks[2]}
-	if m.layout() == nil || !engineCalibration.MatchString(m.calibration()) {
-		return metadata{}, errors.New("the installed ECM lacks recognizable mirrored engine metadata")
+	installed := metadata{blocks[0], blocks[1], blocks[2]}
+	if installed.layout() == nil || !m.calibration.MatchString(installed.calibration()) {
+		return metadata{}, fmt.Errorf("the installed %s lacks recognizable mirrored %s metadata", m.Label(), m.Name)
 	}
-	return m, nil
+	return installed, nil
 }
 
-// VirtualMetadata is a metadata block for simulated 2 MiB engine images: the
-// loader layout all 2 MiB engine calibrations share, the calibration, and a
-// password derived from it, so each calibration logs in with its own.
+// VirtualMetadata is a metadata block for simulated images: the loader layout
+// every engine (or, for an 89665- calibration, every TCM) calibration shares,
+// the calibration, and a password derived from it, so each calibration logs
+// in with its own.
 func VirtualMetadata(calibration string) []byte {
 	m := make([]byte, 36)
 	sum := sha256.Sum256([]byte(calibration))
 	copy(m[4:8], sum[:4])
 	copy(m[8:12], []byte{0x9e, 0x5d, 0x12, 0x3a})
 	copy(m[12:29], fmt.Sprintf("%-17s", calibration))
-	copy(m[29:], []byte{7, 7, 0, 1, 0, 2, 0})
+	tail := []byte{7, 7, 0, 1, 0, 2, 0}
+	if strings.HasPrefix(calibration, "89665-") {
+		tail = []byte{7, 1, 0, 3, 0, 4, 0}
+	}
+	copy(m[29:], tail)
 	return m
 }

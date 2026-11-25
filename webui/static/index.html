@@ -129,7 +129,7 @@
               <button id="cancel" class="btn btn-outline btn-error btn-sm" hidden>Cancel</button>
             </div>
           </div>
-          <p class="mt-1 text-sm text-base-content/60">Key ON, engine OFF, battery maintainer connected. Reads are non-destructive and detect the flash size automatically. Writes program any checksum-correct 1.5 or 2 MiB engine BIN whose loader layout matches the running ECU (a calibration change or downgrade included), or apply a Toyota CUW update, after a checklist, a power cycle and a 5-second hold; an interrupted write can be recovered.</p>
+          <p class="mt-1 text-sm text-base-content/60">Key ON, engine OFF, battery maintainer connected. Reads are non-destructive and detect the flash size automatically. Read the engine ECM or the transmission (TCM). Writes program any checksum-correct 1.5 or 2 MiB engine BIN or 1.25 MiB TCM BIN whose loader layout matches the running core (a calibration change or downgrade included), or apply a Toyota CUW update to the TCM and engine, after a checklist, a power cycle and a 5-second hold; an interrupted write can be recovered.</p>
         </div>
 
         <div class="space-y-2">
@@ -141,12 +141,18 @@
               <span id="wfilename" class="min-w-0 truncate text-sm text-base-content/50">No file selected</span>
             </label>
           </fieldset>
-          <div class="grid grid-cols-2 gap-2">
-            <button id="read" class="btn btn-primary btn-sm">
-              <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
-              Read ECU
-            </button>
-            <button id="wstart" class="btn btn-error btn-sm" disabled>
+          <div class="flex flex-wrap gap-2">
+            <div class="join flex min-w-0 flex-1 basis-52">
+              <select id="rmodule" class="select select-sm join-item w-auto shrink-0" aria-label="Module to read" title="Module to read">
+                <option value="engine">Engine</option>
+                <option value="transmission">TCM</option>
+              </select>
+              <button id="read" class="btn btn-primary btn-sm join-item min-w-0 flex-1 whitespace-nowrap">
+                <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+                Read ECU
+              </button>
+            </div>
+            <button id="wstart" class="btn btn-error btn-sm flex-1 basis-32 whitespace-nowrap" disabled>
               <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5"/></svg>
               Start write
             </button>
@@ -158,6 +164,15 @@
             <span id="wstatus" class="font-medium"></span>
             <span id="wcal" class="font-mono text-xs text-base-content/60"></span>
           </div>
+          <ul id="wparts" class="mt-1 space-y-0.5 font-mono text-xs text-base-content/60" hidden></ul>
+          <label id="wpartpick" class="mt-2 flex flex-wrap items-center gap-2 text-xs" hidden>
+            <span class="text-base-content/60">Update</span>
+            <select id="wpart" class="select select-xs w-auto">
+              <option value="">TCM, then engine (Toyota's order)</option>
+              <option value="engine">Engine only</option>
+              <option value="transmission">TCM only</option>
+            </select>
+          </label>
           <div id="wsha" class="mt-1 break-all font-mono text-xs text-base-content/50"></div>
           <div id="wproblem" class="mt-1 text-xs text-error" hidden></div>
         </div>
@@ -752,7 +767,8 @@
     <div id="wcdowngrade" role="alert" class="alert alert-warning alert-soft mt-3 text-sm" hidden></div>
     <dl class="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
       <dt class="text-base-content/50">Adapter</dt><dd id="wcadapter" class="break-all font-mono"></dd>
-      <dt id="wcfromlabel" class="text-base-content/50" hidden>Calibration</dt><dd id="wcfrom" class="font-mono" hidden></dd>
+      <dt id="wcmodulelabel" class="text-base-content/50" hidden>Module</dt><dd id="wcmodule" hidden></dd>
+      <dt id="wcfromlabel" class="text-base-content/50" hidden>Calibration</dt><dd id="wcfrom" class="whitespace-pre-line font-mono" hidden></dd>
       <dt class="text-base-content/50">Loader layout</dt><dd id="wclayout" class="text-success">Matches the running ECU</dd>
       <dt id="wccallabel" class="text-base-content/50">Calibration</dt><dd id="wccal" class="font-mono"></dd>
       <dt class="text-base-content/50">SHA-256</dt><dd id="wcsha" class="break-all font-mono text-xs leading-relaxed"></dd>

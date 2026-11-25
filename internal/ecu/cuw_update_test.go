@@ -48,14 +48,24 @@ func sourceFixture(destination []byte, calibration string) []byte {
 	return installed
 }
 
+// onlyPart is a single-attachment CUW's part.
+func onlyPart(t *testing.T, update CUWUpdate) CUWPart {
+	t.Helper()
+	if len(update.Parts) != 1 {
+		t.Fatalf("expected one CUW part, got %d", len(update.Parts))
+	}
+	return update.Parts[0]
+}
+
 func TestCheckCUW(t *testing.T) {
 	destination := writeFixture(t, true)
 	update, err := CheckCUW(cuwFixture(t, destination, "86"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if update.Plan.Calibration != "89663-04B82-" || !slices.Equal(update.Sources(), []string{"89663-04B80-", "89663-04B81-"}) || len(update.Image.Records) != 512 {
-		t.Fatalf("update = %s from %v, %d records", update.Plan.Calibration, update.Sources(), len(update.Image.Records))
+	part := onlyPart(t, update)
+	if part.Plan.Calibration != "89663-04B82-" || !slices.Equal(part.Sources(), []string{"89663-04B80-", "89663-04B81-"}) || len(part.Image.Records) != 512 {
+		t.Fatalf("update = %s from %v, %d records", part.Plan.Calibration, part.Sources(), len(part.Image.Records))
 	}
 	if _, err := CheckCUW(cuwFixture(t, destination, "87")); err == nil || !strings.Contains(err.Error(), "CPU 87") {
 		t.Fatalf("accepted another loader: %v", err)
@@ -71,18 +81,22 @@ func TestIntegrationCUWUpdate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	part := onlyPart(t, update)
 	v, err := NewVirtualProgram(sourceFixture(destination, "89663-04B81-"), destination)
 	if err != nil {
 		t.Fatal(err)
 	}
 	path := filepath.Join(t.TempDir(), "recovery.json")
-	expected := recoveryRecord{Version: 2, Adapter: "virtual", Target: update.Plan}
+	expected := recoveryRecord{Version: 2, Adapter: "virtual", Target: part.Plan}
 	var phases []string
 	var installed string
-	err = ProgramCUW(context.Background(), v, "virtual", path, update, func(plan firmware.Plan, from string) error {
-		installed = from
+	err = ProgramCUW(context.Background(), v, "virtual", path, update, func(changes []Change) error {
+		installed = changes[0].Installed
 		return nil
-	}, func(phase string) {
+	}, nil, func(phase string) {
+		if strings.HasPrefix(phase, "module_") {
+			return // a module note, not a journal phase
+		}
 		if record, err := loadRecovery(path, expected); err != nil || record.Phase != phase {
 			t.Fatalf("phase %q without a matching durable journal: %+v, %v", phase, record, err)
 		}
@@ -107,10 +121,10 @@ func TestIntegrationCUWUpdateRefusesOtherInstalledCalibration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = ProgramCUW(context.Background(), v, "virtual", filepath.Join(t.TempDir(), "recovery.json"), update, func(firmware.Plan, string) error {
+	err = ProgramCUW(context.Background(), v, "virtual", filepath.Join(t.TempDir(), "recovery.json"), update, func([]Change) error {
 		t.Fatal("must check the installed calibration before asking for confirmation")
 		return nil
-	}, nil, nil)
+	}, nil, nil, nil)
 	if err == nil || !strings.Contains(err.Error(), `"89663-04B79-" is not one this CUW updates (89663-04B80-, 89663-04B81-)`) || v.loader || v.blank {
 		t.Fatalf("got %v (loader %v, blank %v)", err, v.loader, v.blank)
 	}
@@ -134,22 +148,23 @@ func TestIntegrationCUWUpdateInterruptedRecovers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	part := onlyPart(t, update)
 	v, err := NewVirtualProgram(sourceFixture(destination, "89663-04B81-"), destination)
 	if err != nil {
 		t.Fatal(err)
 	}
 	path := filepath.Join(t.TempDir(), "recovery.json")
 	ctx := context.Background()
-	err = ProgramCUW(ctx, &failDuringVerify{v}, "virtual", path, update, func(firmware.Plan, string) error { return nil }, nil, nil)
+	err = ProgramCUW(ctx, &failDuringVerify{v}, "virtual", path, update, func([]Change) error { return nil }, nil, nil, nil)
 	if !errors.Is(err, errCable) || !v.blank {
 		t.Fatalf("expected an interrupted, erased ECM: %v", err)
 	}
-	record, err := loadRecovery(path, recoveryRecord{Version: 2, Adapter: "virtual", Target: update.Plan})
+	record, err := loadRecovery(path, recoveryRecord{Version: 2, Adapter: "virtual", Target: part.Plan})
 	if err != nil || record.Phase != "verifying" {
 		t.Fatalf("journal = %+v, %v", record, err)
 	}
 	v.PowerCycle()
-	if err := ProgramEngine(ctx, v, "virtual", path, update.Image.Data, true, approve, nil, nil); err != nil {
+	if err := ProgramBIN(ctx, v, "virtual", path, part.Image.Data, true, approve, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	assertProgrammed(t, v, path, destination)

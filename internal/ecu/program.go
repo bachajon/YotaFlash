@@ -14,12 +14,12 @@ import (
 
 const engineSize = 0x200000 // original 2 MiB bench fixture; writer geometry comes from the target
 
-func supportedEngineSize(size int) bool { return size == 0x180000 || size == 0x200000 }
+func supportedEngineSize(size int) bool { return Engine.Sized(size) }
 
 // validateMemory checks the inclusive native memory range. The trailer is kept
 // byte-exact in the journal; bit 7 of its middle byte selects transformed ZV.
 func validateMemory(info []byte, size int) error {
-	if !supportedEngineSize(size) || len(info) != 9 ||
+	if !supportedFlashSize(size) || len(info) != 9 ||
 		info[0] != 0 || info[1] != 0 || info[2] != 0 ||
 		int(info[3])<<16|int(info[4])<<8|int(info[5]) != size-1 {
 		return fmt.Errorf("unsupported loader memory profile for %#x bytes: % X", size, info)
@@ -34,6 +34,8 @@ var benchMemory = []byte{0, 0, 0, 0x1f, 0xff, 0xff, 4, 0x97, 1}
 type programmingBus struct {
 	ctx  context.Context
 	link Link
+	// module is the core being programmed; the zero value is the engine.
+	module Module
 	// Fast timing is only used with the in-process simulator.
 	fast bool
 	// programmed, if set, reports image bytes programmed as each flash page commits.
@@ -52,6 +54,14 @@ func (b programmingBus) pause(d time.Duration) error {
 	case <-b.ctx.Done():
 		return b.ctx.Err()
 	}
+}
+
+// core is the module being programmed.
+func (b programmingBus) core() Module {
+	if b.module.Name == "" {
+		return Engine
+	}
+	return b.module
 }
 
 func (b programmingBus) send(id uint16, prefix, payload []byte) error {
@@ -204,9 +214,16 @@ func (b programmingBus) diagnostic(tx uint16, p []byte, timeout time.Duration) (
 			return r, nil
 		}
 		if len(r) >= 3 && r[0] == 0x7f && r[1] == p[0] && r[2] != 0x78 {
-			return nil, fmt.Errorf("diagnostic % X refused: % X", p, r)
+			return nil, &refusedError{bytes.Clone(p), bytes.Clone(r)}
 		}
 	}
+}
+
+// refusedError is a negative diagnostic reply: the core runs and said no.
+type refusedError struct{ request, reply []byte }
+
+func (e *refusedError) Error() string {
+	return fmt.Sprintf("diagnostic % X refused: % X", e.request, e.reply)
 }
 
 func (b programmingBus) arm() error {
@@ -216,11 +233,13 @@ func (b programmingBus) arm() error {
 	if _, err := b.receivePDU(0x750, 0x758, time.Now().Add(600*time.Millisecond)); err != nil && !errors.Is(err, os.ErrDeadlineExceeded) {
 		return err
 	}
+	// Both cores are armed, as Toyota's tool and PCMflash do; the engine and
+	// the core being programmed must answer.
 	var active []uint16
 	for _, id := range []uint16{0x701, 0x700} {
 		if _, err := b.diagnostic(id, []byte{0x10, 2}, 1500*time.Millisecond); err == nil {
 			active = append(active, id)
-		} else if id == 0x700 || !errors.Is(err, os.ErrDeadlineExceeded) {
+		} else if id == 0x700 || id == b.core().diag.tx || !errors.Is(err, os.ErrDeadlineExceeded) {
 			return err
 		}
 	}
@@ -280,7 +299,12 @@ func (b programmingBus) requireQuiet(window time.Duration) error {
 }
 
 func (b programmingBus) native(timeout time.Duration) ([]byte, error) {
-	return b.receivePDU(1, 2, time.Now().Add(timeout))
+	return b.receivePDU(b.core().tx, b.core().rx, time.Now().Add(timeout))
+}
+
+// nativeSend sends a loader request to the core being programmed.
+func (b programmingBus) nativeSend(p []byte, timeout time.Duration) error {
+	return b.sendPDU(b.core().tx, b.core().rx, p, timeout)
 }
 
 func (b programmingBus) ack(timeout time.Duration) error {
@@ -295,7 +319,7 @@ func (b programmingBus) ack(timeout time.Duration) error {
 }
 
 func (b programmingBus) command(p []byte, timeout time.Duration) error {
-	if err := b.sendPDU(1, 2, p, timeout); err != nil {
+	if err := b.nativeSend(p, timeout); err != nil {
 		return err
 	}
 	return b.ack(timeout)
@@ -316,8 +340,8 @@ func (b programmingBus) loginWith(passwords [][]byte, allowed []string) error {
 // login sends the native login with a calibration password and requires one of
 // the allowed loader identities ("" accepts a blank loader's).
 func (b programmingBus) login(password []byte, allowed []string) error {
-	for _, p := range [][]byte{{0}, {0}, {0x20, 7, 1, 0, 2, 0}, {7, 0}, password} {
-		if err := b.sendPDU(1, 2, p, time.Second); err != nil {
+	for _, p := range [][]byte{{0}, {0}, b.core().setup, b.core().kind, password} {
+		if err := b.nativeSend(p, time.Second); err != nil {
 			return err
 		}
 		if err := b.pause(12 * time.Millisecond); err != nil {
@@ -329,7 +353,7 @@ func (b programmingBus) login(password []byte, allowed []string) error {
 	}
 	deadline := time.Now().Add(time.Second)
 	for {
-		id, err := b.receivePDU(1, 2, deadline)
+		id, err := b.receivePDU(b.core().tx, b.core().rx, deadline)
 		if err != nil {
 			return fmt.Errorf("loader identity: %w", err)
 		}
@@ -346,7 +370,7 @@ func (b programmingBus) login(password []byte, allowed []string) error {
 
 func (b programmingBus) memory(size int) ([]byte, error) {
 	for _, cmd := range []byte{0x3c, 5, 0x75} {
-		if err := b.sendPDU(1, 2, []byte{cmd}, time.Second); err != nil {
+		if err := b.nativeSend([]byte{cmd}, time.Second); err != nil {
 			return nil, err
 		}
 		if _, err := b.native(400 * time.Millisecond); err != nil && !errors.Is(err, os.ErrDeadlineExceeded) {

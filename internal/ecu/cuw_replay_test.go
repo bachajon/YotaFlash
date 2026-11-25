@@ -59,9 +59,13 @@ func TestCUWReplayMatchesToyotaCapture(t *testing.T) {
 		return data
 	}
 	update, err := CheckCUW(read("04B82.cuw"))
+	if err == nil {
+		update, err = update.Select("engine") // the November 19 capture's engine loader
+	}
 	if err != nil {
 		t.Fatal(err)
 	}
+	engine := update.Parts[0]
 	sourceImages, err := firmware.LoadImages(filepath.Join(dir, "04B81.cuw"))
 	if err != nil {
 		t.Fatal(err)
@@ -93,13 +97,13 @@ func TestCUWReplayMatchesToyotaCapture(t *testing.T) {
 		}
 	}
 
-	v, err := NewVirtualProgram(source.Data, update.Image.Data)
+	v, err := NewVirtualProgram(source.Data, engine.Image.Data)
 	if err != nil {
 		t.Fatal(err)
 	}
 	link := &recordingLink{VirtualProgram: v}
 	if err := ProgramCUW(context.Background(), link, "virtual", filepath.Join(t.TempDir(), "j.json"), update,
-		func(firmware.Plan, string) error { return nil }, nil, nil); err != nil {
+		func([]Change) error { return nil }, nil, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	var ours [][]byte
@@ -141,9 +145,13 @@ func TestRealDowngradeThenCUWUpdate(t *testing.T) {
 		t.Fatal(err)
 	}
 	update, err := CheckCUW(data)
+	if err == nil {
+		update, err = update.Select("engine")
+	}
 	if err != nil {
 		t.Fatal(err)
 	}
+	engine := update.Parts[0]
 	images, err := firmware.LoadImages(filepath.Join(dir, "04B81.cuw"))
 	if err != nil {
 		t.Fatal(err)
@@ -153,12 +161,12 @@ func TestRealDowngradeThenCUWUpdate(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctx := context.Background()
-	v, err := NewVirtualProgram(update.Image.Data, older.Data)
+	v, err := NewVirtualProgram(engine.Image.Data, older.Data)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var from string
-	if err := ProgramEngine(ctx, v, "virtual", filepath.Join(t.TempDir(), "a.json"), older.Data, false,
+	if err := ProgramBIN(ctx, v, "virtual", filepath.Join(t.TempDir(), "a.json"), older.Data, false,
 		func(_ firmware.Plan, installed string) error { from = installed; return nil }, nil, nil); err != nil {
 		t.Fatal(err)
 	}
@@ -166,15 +174,15 @@ func TestRealDowngradeThenCUWUpdate(t *testing.T) {
 		t.Fatalf("downgrade from %q did not leave 04B81 installed", from)
 	}
 	v.PowerCycle()
-	u, err := NewVirtualProgram(v.image, update.Image.Data)
+	u, err := NewVirtualProgram(v.image, engine.Image.Data)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := ProgramCUW(ctx, u, "virtual", filepath.Join(t.TempDir(), "b.json"), update,
-		func(_ firmware.Plan, installed string) error { from = installed; return nil }, nil, nil); err != nil {
+		func(changes []Change) error { from = changes[0].Installed; return nil }, nil, nil, nil); err != nil {
 		t.Fatal(err)
 	}
-	if from != "89663-04B81-" || !bytes.Equal(u.image, update.Image.Data) {
+	if from != "89663-04B81-" || !bytes.Equal(u.image, engine.Image.Data) {
 		t.Fatalf("CUW update from %q did not leave 04B82 installed", from)
 	}
 }
