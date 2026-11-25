@@ -43,6 +43,7 @@ var phaseText = map[string]string{
 	"finalizing":          "Finalizing",
 	"module_transmission": "Updating the transmission (TCM) on its loader (0x003/0x004)",
 	"module_engine":       "Updating the engine ECM on its loader (0x001/0x002)",
+	"security_delay":      "The ECM's security lockout after power-up has not expired (7F 27 37); asking again every second for up to 10 s",
 }
 
 type answer struct {

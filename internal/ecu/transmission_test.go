@@ -417,3 +417,28 @@ func TestIntegrationBenchTakesTCMWrites(t *testing.T) {
 		log.has(t, "end of TCM programming (65); 89665-04014- committed in memory", "end of reprogramming (80); 89663-04B82- committed in memory")
 	})
 }
+
+// A core still in its power-up lockout (7F 27 37) is asked again every second,
+// up to securityRetries times, before the arm gives up.
+func TestArmWaitsOutTheSecurityLockout(t *testing.T) {
+	target := tcmTarget(t, "89665-04014-")
+	for _, tc := range []struct {
+		lockouts int
+		ok       bool
+	}{{3, true}, {securityRetries, true}, {securityRetries + 1, false}} {
+		v := tcmBench(t, tcmInstalled(target, "89665-04013-"), target)
+		v.SecurityDelay = tc.lockouts
+		var notes []string
+		err := ProgramBIN(context.Background(), v, "virtual", filepath.Join(t.TempDir(), "r.json"), target, false, approve,
+			func(phase string) { notes = append(notes, phase) }, nil)
+		if tc.ok != (err == nil) || notes[0] != "security_delay" {
+			t.Fatalf("%d lockouts: %v, notes %v", tc.lockouts, err, notes)
+		}
+		if !tc.ok && (!strings.Contains(err.Error(), "7F 27 37") || v.tcm.blank) {
+			t.Fatalf("%d lockouts: %v", tc.lockouts, err)
+		}
+		if tc.ok && !bytes.Equal(v.Gearbox(), target) {
+			t.Fatalf("%d lockouts: not written", tc.lockouts)
+		}
+	}
+}

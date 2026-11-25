@@ -415,6 +415,11 @@ verified list is accepted on that alone and shown as "self-checked".
 - The TCM write is the engine's PCMflash-style write (`05`, header record,
   flash, `55` finalizer). The finalizer formula matches PCMflash's TCM write
   (`55 21 5E 39 A5` for 04070-A).
+- A core keeps a security lockout for some seconds after power-up and answers
+  the seed request with `7F 27 37` (required time delay not expired); the 2017
+  bench ECM's TCM did 7 s after key-on. The arm asks again every second for up
+  to 10 s, renewing both cores' programming sessions meanwhile; a seed request
+  is not a key attempt.
 - A blank TCM boots into its loader and does not answer on `0x701`; recovery
   watches for that and logs in without arming. TCM recovery has only run
   against the simulator.
