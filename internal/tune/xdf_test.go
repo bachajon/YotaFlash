@@ -48,12 +48,12 @@ func TestXDFRoundTrip(t *testing.T) {
 	}
 	for _, text := range []string{
 		`<XDFFORMAT version="1.60">`, `<deftitle>89663-04B82 · demo</deftitle>`, `<BASEOFFSET offset="0" subtract="0"></BASEOFFSET>`,
-		`size="0x80000"`, `<CATEGORY index="0x0" name="Idle"></CATEGORY>`, `<CATEGORYMEM index="0" category="1"></CATEGORYMEM>`,
-		// Cold idle-up: 11 temperatures, then three rows of a key and 11 speeds, 24 bytes apart.
+		`size="0x80000"`, `<CATEGORY index="0x0" name="Fuel"></CATEGORY>`, `<CATEGORYMEM index="0" category="1"></CATEGORYMEM>`,
+		// After-start enrichment: 11 temperatures, then three rows of a key and 11 values, 24 bytes apart.
 		`mmedtypeflags="0x03" mmedaddress="0x20008" mmedelementsizebits="16" mmedcolcount="11" mmedmajorstridebits="0" mmedminorstridebits="0"`,
 		`mmedtypeflags="0x03" mmedaddress="0x2001E" mmedelementsizebits="16" mmedcolcount="3" mmedmajorstridebits="192" mmedminorstridebits="0"`,
 		`mmedtypeflags="0x03" mmedaddress="0x20020" mmedelementsizebits="16" mmedrowcount="3" mmedcolcount="11" mmedmajorstridebits="0" mmedminorstridebits="32"`,
-		`<units>Coolant temperature (°C)</units>`, `<MATH equation="X*0.625">`, `<MATH equation="X*0.78125">`, `<MATH equation="X*0.75-48">`, `<MATH equation="X*0.25+100">`,
+		`<units>Coolant temperature (°C)</units>`, `<MATH equation="X*0.625">`, `<MATH equation="X*0.1953125">`, `<MATH equation="X*0.75-48">`, `<MATH equation="X*0.25+100">`,
 		`<LABEL index="2" value="2.25"></LABEL>`, `<mask>0x40</mask>`, `(plane 2 of 2)`,
 	} {
 		if !strings.Contains(string(file), text) {
@@ -195,10 +195,13 @@ func TestParseForeignXDF(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if d.Title != "Foreign" || d.Size != 0x10000 || len(d.Maps) != 4 {
+	if d.Title != "Foreign" || d.Size != 0x10000 || len(d.Maps) != 5 {
 		t.Fatalf("definition = %+v", d)
 	}
-	spark, lambda, limit, loop := d.Maps[0], d.Maps[1], d.Maps[2], d.Maps[3]
+	spark, lambda, floats, limit, loop := d.Maps[0], d.Maps[1], d.Maps[2], d.Maps[3], d.Maps[4]
+	if !floats.Data.Float || !floats.Data.Big || floats.Data.Bits != 32 {
+		t.Fatalf("float format = %+v", floats.Data.Format)
+	}
 
 	// Addresses carry the base offset; column-major data strides rows by one
 	// element and columns by a column.
@@ -226,14 +229,14 @@ func TestParseForeignXDF(t *testing.T) {
 		t.Errorf("loop = %+v", loop)
 	}
 	notes := strings.Join(d.Warnings, "\n")
-	for _, text := range []string{`Lambda: the equation "14.7/X"`, "Floats left out: it holds floating-point numbers", "Nowhere left out: it has no values in the image", "No mask left out: it has no bit mask"} {
+	for _, text := range []string{`Lambda: the equation "14.7/X"`, "Nowhere left out: it has no values in the image", "No mask left out: it has no bit mask"} {
 		if !strings.Contains(notes, text) {
 			t.Errorf("no warning %q in:\n%s", text, notes)
 		}
 	}
 	// What was kept writes back out, with the equation it could not read.
 	again, err := Definition{Maps: d.Maps}.XDF()
-	if err != nil || !strings.Contains(string(again), `<MATH equation="14.7/X">`) || !strings.Contains(string(again), `mmedtypeflags="0x04" mmedaddress="0x1110"`) {
+	if err != nil || !strings.Contains(string(again), `<MATH equation="14.7/X">`) || !strings.Contains(string(again), `mmedtypeflags="0x04" mmedaddress="0x1110"`) || !strings.Contains(string(again), `mmedtypeflags="0x10000" mmedaddress="0x1300"`) {
 		t.Fatalf("rewrite: %v\n%s", err, again)
 	}
 

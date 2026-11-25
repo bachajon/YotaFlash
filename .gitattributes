@@ -1,0 +1,3 @@
+# The bundled XDFs are byte-for-byte copies of the Tacoma repository's files:
+# keep their line endings on every checkout.
+/internal/tune/xdfs/*.xdf -text

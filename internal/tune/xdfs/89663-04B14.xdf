@@ -1,0 +1,2245 @@
+<!-- Written by tools/gen_calmap_xdf.py from its static spec list and the image-validated build profile tools/calmap_profiles/e_mt_04B14.py. Do not edit by hand: change the profile and regenerate. -->
+<XDFFORMAT version="1.60">
+  <XDFHEADER>
+    <flags>0x1</flags>
+    <deftitle>2016-2017 Tacoma 2GR-FKS 6MT engine 89663-04B14 - pedal, torque, launch, idle</deftitle>
+    <description>Only for engine 89663-04B14 (2016-2017 Tacoma 6MT, 1.5 MiB image; ID at 0x100C). Manual software: unlike 04B31 there are no shift banks, lock-up, coast, cruise, ECT PWR or 4L tables. Defined: six per-gear pedal curves (identity in stock) and the torque-path curve, one 23x23 torque map per gear on engine rpm (no A/B pair; 1st = normaliser, reference), the MT low-speed launch map and its enables, the dead-band pre-curve, idle (the P-N-slot curve is live, with an alternate curve as in AT 04B04; warm base u8[8]). 04A71/04A72, 04B42 and 04B91 hold the same values at other offsets: never open their images with this file. VVT, AFR, enrichment, OBD and limiters are not defined. Notes: tuning/CALMAP-XDF.md.</description>
+    <author>tacoma calibration map (tools/gen_calmap_xdf.py)</author>
+    <BASEOFFSET offset="0" subtract="0" />
+    <DEFAULTS datasizeinbits="16" sigdigits="2" outputtype="1" signed="0" lsbfirst="1" float="0" />
+    <REGION type="0xFFFFFFFF" startaddress="0x0" size="0x180000" regionflags="0x0" name="Binary File" desc="89663-04B14 1.5 MiB plaintext engine image" />
+    <CATEGORY index="0x0" name="Spark - MBT and knock limits" />
+    <CATEGORY index="0x1" name="Spark - knock control" />
+    <CATEGORY index="0x2" name="Pedal response" />
+    <CATEGORY index="0x3" name="Torque request" />
+    <CATEGORY index="0x4" name="Idle" />
+    <CATEGORY index="0x5" name="Dormant - edits have no effect" />
+    <CATEGORY index="0x6" name="Reference - do not edit" />
+  </XDFHEADER>
+  <XDFTABLE uniqueid="0x1" flags="0x0">
+    <title>Spark MBT (best-torque advance), AFR 12.0 plane</title>
+    <description>E56 MBT (best-torque) spark advance, census E1150: lut3_s16 18x25x2 (header nx, ny, nz, shift; X, Y and AFR axes; two 25x18 planes). This is plane 1, AFR 12.0 (key 12288 = AFR x1024); the lookup interpolates the planes on AFR. Stock: both planes are identical (AFR has no effect), 3.5..58 deg, the same bytes in all 13 engine images; edit both alike. X = engine load % (raw/51.2, 5120 = 100 %), Y = engine speed rpm (raw x0.78125), Z = spark advance deg BTDC (raw/32, signed). 04B31 code: 0xDF0AE reads it at load 0xFEDEA712 + 0xFEDEACEC, NE 0xFEDEA45C, AFR 0xFEDEAC08 into 0xFEDEB01E; 0xE0736 adds its correction requests (0xFEDEACEA); 0xE6308 caps each cylinder's spark at the lower of that and the knock-limited ceiling 0xFEDEA8FC. The torque model (0xC1B30, 0xDE5E6) also reads this map, so an edit moves the torque estimate too. VERIFIED (layout, units, 04B31 code), MBT role INFERRED.</description>
+    <CATEGORYMEM index="0" category="1" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x34F4C" mmedelementsizebits="16" mmedcolcount="18" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Engine load (%)</units>
+      <indexcount>18</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X/51.2">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x34F70" mmedelementsizebits="16" mmedcolcount="25" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Engine speed (rpm)</units>
+      <indexcount>25</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.78125">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x34FA6" mmedelementsizebits="16" mmedrowcount="25" mmedcolcount="18" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Spark advance (deg BTDC)</units>
+      <decimalpl>2</decimalpl>
+      <min>-1024.000000</min>
+      <max>1023.968750</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X/32">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x2" flags="0x0">
+    <title>Spark MBT (best-torque advance), AFR 14.6 plane</title>
+    <description>E56 MBT (best-torque) spark advance, census E1150: lut3_s16 18x25x2 (header nx, ny, nz, shift; X, Y and AFR axes; two 25x18 planes). This is plane 2, AFR 14.6 (key 14950 = AFR x1024); the lookup interpolates the planes on AFR. Stock: both planes are identical (AFR has no effect), 3.5..58 deg, the same bytes in all 13 engine images; edit both alike. X = engine load % (raw/51.2, 5120 = 100 %), Y = engine speed rpm (raw x0.78125), Z = spark advance deg BTDC (raw/32, signed). 04B31 code: 0xDF0AE reads it at load 0xFEDEA712 + 0xFEDEACEC, NE 0xFEDEA45C, AFR 0xFEDEAC08 into 0xFEDEB01E; 0xE0736 adds its correction requests (0xFEDEACEA); 0xE6308 caps each cylinder's spark at the lower of that and the knock-limited ceiling 0xFEDEA8FC. The torque model (0xC1B30, 0xDE5E6) also reads this map, so an edit moves the torque estimate too. VERIFIED (layout, units, 04B31 code), MBT role INFERRED.</description>
+    <CATEGORYMEM index="0" category="1" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x34F4C" mmedelementsizebits="16" mmedcolcount="18" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Engine load (%)</units>
+      <indexcount>18</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X/51.2">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x34F70" mmedelementsizebits="16" mmedcolcount="25" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Engine speed (rpm)</units>
+      <indexcount>25</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.78125">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x3532A" mmedelementsizebits="16" mmedrowcount="25" mmedcolcount="18" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Spark advance (deg BTDC)</units>
+      <decimalpl>2</decimalpl>
+      <min>-1024.000000</min>
+      <max>1023.968750</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X/32">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x3" flags="0x0">
+    <title>Knock-limit spark, pair 1 map A</title>
+    <description>E56 knock-limit spark advance, pair 1 map A, census E1151: lut2_s16 18x25 (header nx, ny, shift). 04B31 code 0xDF0EE: each pair = map A + w x (map B - map A) / 8192, w = min(0xFEDEAD00, lut2 0x3D102), so map A applies at w = 0 and map B at w = 8192; 0x3D102 is flat 8192 (1.0) in stock and the meaning of 0xFEDEAD00 is a LEAD. Stock: maps A and B of each pair are byte-identical, so w has no effect; edit both alike. Pair 1 (0xFEDEB020) plus the correction requests of list 0x4659C (0xE0956) is the knock-limited ceiling 0xFEDEA8FC: 0xE6308 caps each cylinder's spark at the lower of it and MBT 0xFEDEACEA. X = engine load % (raw/51.2, 5120 = 100 %), Y = engine speed rpm (raw x0.78125), Z = spark advance deg BTDC (raw/32, signed). Stock -9..70 deg (70 at light load, above MBT), the same bytes in all 13 engine images. VERIFIED (layout, units, 04B31 code), knock-limit role INFERRED.</description>
+    <CATEGORYMEM index="0" category="1" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x356B4" mmedelementsizebits="16" mmedcolcount="18" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Engine load (%)</units>
+      <indexcount>18</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X/51.2">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x356D8" mmedelementsizebits="16" mmedcolcount="25" mmedmajorstridebits="304" mmedminorstridebits="0" />
+      <units>Engine speed (rpm)</units>
+      <indexcount>25</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.78125">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x356DA" mmedelementsizebits="16" mmedrowcount="25" mmedcolcount="18" mmedmajorstridebits="0" mmedminorstridebits="32" />
+      <units>Spark advance (deg BTDC)</units>
+      <decimalpl>2</decimalpl>
+      <min>-1024.000000</min>
+      <max>1023.968750</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X/32">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x4" flags="0x0">
+    <title>Knock-limit spark, pair 1 map B</title>
+    <description>E56 knock-limit spark advance, pair 1 map B, census E1152: lut2_s16 18x25 (header nx, ny, shift). 04B31 code 0xDF0EE: each pair = map A + w x (map B - map A) / 8192, w = min(0xFEDEAD00, lut2 0x3D102), so map A applies at w = 0 and map B at w = 8192; 0x3D102 is flat 8192 (1.0) in stock and the meaning of 0xFEDEAD00 is a LEAD. Stock: maps A and B of each pair are byte-identical, so w has no effect; edit both alike. Pair 1 (0xFEDEB020) plus the correction requests of list 0x4659C (0xE0956) is the knock-limited ceiling 0xFEDEA8FC: 0xE6308 caps each cylinder's spark at the lower of it and MBT 0xFEDEACEA. X = engine load % (raw/51.2, 5120 = 100 %), Y = engine speed rpm (raw x0.78125), Z = spark advance deg BTDC (raw/32, signed). Stock -9..70 deg (70 at light load, above MBT), the same bytes in all 13 engine images. VERIFIED (layout, units, 04B31 code), knock-limit role INFERRED.</description>
+    <CATEGORYMEM index="0" category="1" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x35A94" mmedelementsizebits="16" mmedcolcount="18" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Engine load (%)</units>
+      <indexcount>18</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X/51.2">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x35AB8" mmedelementsizebits="16" mmedcolcount="25" mmedmajorstridebits="304" mmedminorstridebits="0" />
+      <units>Engine speed (rpm)</units>
+      <indexcount>25</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.78125">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x35ABA" mmedelementsizebits="16" mmedrowcount="25" mmedcolcount="18" mmedmajorstridebits="0" mmedminorstridebits="32" />
+      <units>Spark advance (deg BTDC)</units>
+      <decimalpl>2</decimalpl>
+      <min>-1024.000000</min>
+      <max>1023.968750</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X/32">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x5" flags="0x0">
+    <title>Knock-limit spark, pair 2 map A</title>
+    <description>E56 knock-limit spark advance, pair 2 map A, census E1153: lut2_s16 18x25 (header nx, ny, shift). 04B31 code 0xDF0EE: each pair = map A + w x (map B - map A) / 8192, w = min(0xFEDEAD00, lut2 0x3D102), so map A applies at w = 0 and map B at w = 8192; 0x3D102 is flat 8192 (1.0) in stock and the meaning of 0xFEDEAD00 is a LEAD. Stock: maps A and B of each pair are byte-identical, so w has no effect; edit both alike. Pair 2 (0xFEDEF710) feeds 0xDF1F2, which adds several terms into 0xFEDEA8FA. 04B31 0xA4646 subtracts two margins and the upper references to form the dynamic retard bounds used by feedback and final correction. X = engine load % (raw/51.2, 5120 = 100 %), Y = engine speed rpm (raw x0.78125), Z = spark advance deg BTDC (raw/32, signed). Stock -22.5..69 deg across the 13 images. VERIFIED (layout, units, blend and retard-bound use in 04B31).</description>
+    <CATEGORYMEM index="0" category="1" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x35E74" mmedelementsizebits="16" mmedcolcount="18" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Engine load (%)</units>
+      <indexcount>18</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X/51.2">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x35E98" mmedelementsizebits="16" mmedcolcount="25" mmedmajorstridebits="304" mmedminorstridebits="0" />
+      <units>Engine speed (rpm)</units>
+      <indexcount>25</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.78125">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x35E9A" mmedelementsizebits="16" mmedrowcount="25" mmedcolcount="18" mmedmajorstridebits="0" mmedminorstridebits="32" />
+      <units>Spark advance (deg BTDC)</units>
+      <decimalpl>2</decimalpl>
+      <min>-1024.000000</min>
+      <max>1023.968750</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X/32">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x6" flags="0x0">
+    <title>Knock-limit spark, pair 2 map B</title>
+    <description>E56 knock-limit spark advance, pair 2 map B, census E1154: lut2_s16 18x25 (header nx, ny, shift). 04B31 code 0xDF0EE: each pair = map A + w x (map B - map A) / 8192, w = min(0xFEDEAD00, lut2 0x3D102), so map A applies at w = 0 and map B at w = 8192; 0x3D102 is flat 8192 (1.0) in stock and the meaning of 0xFEDEAD00 is a LEAD. Stock: maps A and B of each pair are byte-identical, so w has no effect; edit both alike. Pair 2 (0xFEDEF710) feeds 0xDF1F2, which adds several terms into 0xFEDEA8FA. 04B31 0xA4646 subtracts two margins and the upper references to form the dynamic retard bounds used by feedback and final correction. X = engine load % (raw/51.2, 5120 = 100 %), Y = engine speed rpm (raw x0.78125), Z = spark advance deg BTDC (raw/32, signed). Stock -22.5..69 deg across the 13 images. VERIFIED (layout, units, blend and retard-bound use in 04B31).</description>
+    <CATEGORYMEM index="0" category="1" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x36254" mmedelementsizebits="16" mmedcolcount="18" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Engine load (%)</units>
+      <indexcount>18</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X/51.2">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x36278" mmedelementsizebits="16" mmedcolcount="25" mmedmajorstridebits="304" mmedminorstridebits="0" />
+      <units>Engine speed (rpm)</units>
+      <indexcount>25</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.78125">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x3627A" mmedelementsizebits="16" mmedrowcount="25" mmedcolcount="18" mmedmajorstridebits="0" mmedminorstridebits="32" />
+      <units>Spark advance (deg BTDC)</units>
+      <decimalpl>2</decimalpl>
+      <min>-1024.000000</min>
+      <max>1023.968750</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X/32">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x7" flags="0x0">
+    <title>Knock-event spark change, set 0</title>
+    <description>E60 VERIFIED (04B31 code). Signed event increment. Columns are clamped detector severity 0 through 3. Rows are three controller history states. Set 0 is selected throughout the stock RPM/load grid.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>4</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="0" />
+      <LABEL index="1" value="1" />
+      <LABEL index="2" value="2" />
+      <LABEL index="3" value="3" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>3</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="0" />
+      <LABEL index="1" value="1" />
+      <LABEL index="2" value="2" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x12158" mmedelementsizebits="16" mmedrowcount="3" mmedcolcount="4" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Spark correction (deg)</units>
+      <decimalpl>5</decimalpl>
+      <min>-1024.000000</min>
+      <max>1023.968750</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X/32">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x8" flags="0x0">
+    <title>Knock-event spark change, set 1</title>
+    <description>E60 VERIFIED (04B31 code). Signed event increment. Columns are clamped detector severity 0 through 3. Rows are three controller history states. Set 0 is selected throughout the stock RPM/load grid.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>4</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="0" />
+      <LABEL index="1" value="1" />
+      <LABEL index="2" value="2" />
+      <LABEL index="3" value="3" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>3</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="0" />
+      <LABEL index="1" value="1" />
+      <LABEL index="2" value="2" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x12170" mmedelementsizebits="16" mmedrowcount="3" mmedcolcount="4" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Spark correction (deg)</units>
+      <decimalpl>5</decimalpl>
+      <min>-1024.000000</min>
+      <max>1023.968750</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X/32">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x9" flags="0x0">
+    <title>Knock-event spark change, set 2</title>
+    <description>E60 VERIFIED (04B31 code). Signed event increment. Columns are clamped detector severity 0 through 3. Rows are three controller history states. Set 0 is selected throughout the stock RPM/load grid.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>4</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="0" />
+      <LABEL index="1" value="1" />
+      <LABEL index="2" value="2" />
+      <LABEL index="3" value="3" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>3</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="0" />
+      <LABEL index="1" value="1" />
+      <LABEL index="2" value="2" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x12188" mmedelementsizebits="16" mmedrowcount="3" mmedcolcount="4" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Spark correction (deg)</units>
+      <decimalpl>5</decimalpl>
+      <min>-1024.000000</min>
+      <max>1023.968750</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X/32">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0xA" flags="0x0">
+    <title>Event-set RPM boundaries</title>
+    <description>E60 VERIFIED (04B31 code). Two boundaries divide this input into the three bins used by the event-set selector.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>2</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="0" />
+      <LABEL index="1" value="1" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>1</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="0" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x12140" mmedelementsizebits="16" mmedrowcount="1" mmedcolcount="2" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Engine speed (rpm)</units>
+      <decimalpl>0</decimalpl>
+      <min>-25600.000000</min>
+      <max>25599.218750</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X*0.78125">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0xB" flags="0x0">
+    <title>Event-set load boundaries</title>
+    <description>E60 VERIFIED (04B31 code). Two boundaries divide this input into the three bins used by the event-set selector.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>2</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="0" />
+      <LABEL index="1" value="1" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>1</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="0" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x12144" mmedelementsizebits="16" mmedrowcount="1" mmedcolcount="2" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Engine load (%)</units>
+      <decimalpl>1</decimalpl>
+      <min>-640.000000</min>
+      <max>639.980469</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X/51.2">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0xC" flags="0x0">
+    <title>Knock-event set by RPM and load class</title>
+    <description>E60 VERIFIED (04B31 code). Rows are RPM class, columns are load class. Stock selectors 0, 1 and 2 correspond to event sets 0, 1 and 2.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>3</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="0" />
+      <LABEL index="1" value="1" />
+      <LABEL index="2" value="2" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>3</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="0" />
+      <LABEL index="1" value="1" />
+      <LABEL index="2" value="2" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedaddress="0x121F8" mmedelementsizebits="8" mmedrowcount="3" mmedcolcount="3" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Class index</units>
+      <decimalpl>0</decimalpl>
+      <min>0.000000</min>
+      <max>255.000000</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0xD" flags="0x0">
+    <title>Feedback recovery interval by RPM</title>
+    <description>E60 VERIFIED (04B31 code). Scheduled by the fast-feedback recovery routine. Interval is in counter ticks; conditional updates can skip an expiry.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedaddress="0x121B9" mmedelementsizebits="8" mmedcolcount="4" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Engine speed (rpm)</units>
+      <indexcount>4</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*50">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>1</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="line" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedaddress="0x121BD" mmedelementsizebits="8" mmedrowcount="1" mmedcolcount="4" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Recovery interval (ticks; approx. 8 ms/tick INFERRED)</units>
+      <decimalpl>0</decimalpl>
+      <min>0.000000</min>
+      <max>255.000000</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0xE" flags="0x0">
+    <title>Feedback recovery step by RPM</title>
+    <description>E60 VERIFIED (04B31 code). Scheduled by the fast-feedback recovery routine. Interval is in counter ticks; conditional updates can skip an expiry.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedaddress="0x121C5" mmedelementsizebits="8" mmedcolcount="4" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Engine speed (rpm)</units>
+      <indexcount>4</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*50">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>1</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="line" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedaddress="0x121C9" mmedelementsizebits="8" mmedrowcount="1" mmedcolcount="4" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Spark correction (deg)</units>
+      <decimalpl>5</decimalpl>
+      <min>0.000000</min>
+      <max>7.968750</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X/32">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0xF" flags="0x0">
+    <title>Local learned correction minimum</title>
+    <description>E61 VERIFIED (04B31 code). Per-cell NVM validation and update limit. Rows are RPM bands, columns load bands.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>6</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="0" />
+      <LABEL index="1" value="1" />
+      <LABEL index="2" value="2" />
+      <LABEL index="3" value="3" />
+      <LABEL index="4" value="4" />
+      <LABEL index="5" value="5" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>4</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="0" />
+      <LABEL index="1" value="1" />
+      <LABEL index="2" value="2" />
+      <LABEL index="3" value="3" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x7B68" mmedelementsizebits="16" mmedrowcount="4" mmedcolcount="6" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Spark correction (deg)</units>
+      <decimalpl>5</decimalpl>
+      <min>-1024.000000</min>
+      <max>1023.968750</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X/32">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x10" flags="0x0">
+    <title>Local learned correction maximum</title>
+    <description>E61 VERIFIED (04B31 code). Per-cell NVM validation and update limit. Rows are RPM bands, columns load bands.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>6</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="0" />
+      <LABEL index="1" value="1" />
+      <LABEL index="2" value="2" />
+      <LABEL index="3" value="3" />
+      <LABEL index="4" value="4" />
+      <LABEL index="5" value="5" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>4</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="0" />
+      <LABEL index="1" value="1" />
+      <LABEL index="2" value="2" />
+      <LABEL index="3" value="3" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x7B98" mmedelementsizebits="16" mmedrowcount="4" mmedcolcount="6" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Spark correction (deg)</units>
+      <decimalpl>5</decimalpl>
+      <min>-1024.000000</min>
+      <max>1023.968750</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X/32">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x11" flags="0x0">
+    <title>Global learning positive step by bank</title>
+    <description>E61 VERIFIED (04B31 code). Candidate increment in the positive update branch before weighting and limiting.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>3</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="0" />
+      <LABEL index="1" value="1" />
+      <LABEL index="2" value="2" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>1</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="0" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x7B1C" mmedelementsizebits="16" mmedrowcount="1" mmedcolcount="3" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Spark correction (deg)</units>
+      <decimalpl>5</decimalpl>
+      <min>-1024.000000</min>
+      <max>1023.968750</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X/32">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x12" flags="0x0">
+    <title>Detector RPM class boundaries</title>
+    <description>E62 VERIFIED (04B31 code). Four RPM breakpoints select one of five detector window bands.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>4</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="0" />
+      <LABEL index="1" value="1" />
+      <LABEL index="2" value="2" />
+      <LABEL index="3" value="3" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>1</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="0" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x10002" mmedaddress="0x11864" mmedelementsizebits="32" mmedrowcount="1" mmedcolcount="4" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Engine speed (rpm)</units>
+      <decimalpl>0</decimalpl>
+      <outputtype>1</outputtype>
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x13" flags="0x0">
+    <title>Detector accumulation first sample</title>
+    <description>E62 VERIFIED (04B31 code). Inclusive first sample summed by the four-channel accumulator.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>5</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="0" />
+      <LABEL index="1" value="1" />
+      <LABEL index="2" value="2" />
+      <LABEL index="3" value="3" />
+      <LABEL index="4" value="4" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>1</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="0" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x10002" mmedaddress="0x11DE8" mmedelementsizebits="32" mmedrowcount="1" mmedcolcount="5" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Sample index</units>
+      <decimalpl>0</decimalpl>
+      <outputtype>1</outputtype>
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x14" flags="0x0">
+    <title>Detector accumulation last sample</title>
+    <description>E62 VERIFIED (04B31 code). Inclusive last sample summed by the four-channel accumulator.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>5</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="0" />
+      <LABEL index="1" value="1" />
+      <LABEL index="2" value="2" />
+      <LABEL index="3" value="3" />
+      <LABEL index="4" value="4" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>1</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="0" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x10002" mmedaddress="0x11DFC" mmedelementsizebits="32" mmedrowcount="1" mmedcolcount="5" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Sample index</units>
+      <decimalpl>0</decimalpl>
+      <outputtype>1</outputtype>
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x15" flags="0x0">
+    <title>Detector candidate window start</title>
+    <description>E62 VERIFIED (04B31 code). Base lower sample index for the candidate-peak filter, before RPM and spark offsets.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>5</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="0" />
+      <LABEL index="1" value="1" />
+      <LABEL index="2" value="2" />
+      <LABEL index="3" value="3" />
+      <LABEL index="4" value="4" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>1</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="0" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x10002" mmedaddress="0x11DC0" mmedelementsizebits="32" mmedrowcount="1" mmedcolcount="5" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Sample index</units>
+      <decimalpl>0</decimalpl>
+      <outputtype>1</outputtype>
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x16" flags="0x0">
+    <title>Detector candidate window end</title>
+    <description>E62 VERIFIED (04B31 code). Base upper sample index for the candidate-peak filter, before RPM and spark offsets.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>5</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="0" />
+      <LABEL index="1" value="1" />
+      <LABEL index="2" value="2" />
+      <LABEL index="3" value="3" />
+      <LABEL index="4" value="4" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>1</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="0" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x10002" mmedaddress="0x11DD4" mmedelementsizebits="32" mmedrowcount="1" mmedcolcount="5" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Sample index</units>
+      <decimalpl>0</decimalpl>
+      <outputtype>1</outputtype>
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFCONSTANT uniqueid="0x17" flags="0x0">
+    <title>Feedback minimum engine speed</title>
+    <description>E60 VERIFIED (04B31 code). Inclusive lower enable for fast feedback.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x7C48" mmedelementsizebits="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>Engine speed (rpm)</units>
+    <decimalpl>0</decimalpl>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X*0.78125">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFCONSTANT uniqueid="0x18" flags="0x0">
+    <title>Feedback upper engine speed cutoff</title>
+    <description>E60 VERIFIED (04B31 code). Feedback is disabled at or above this speed.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x7C4A" mmedelementsizebits="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>Engine speed (rpm)</units>
+    <decimalpl>0</decimalpl>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X*0.78125">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFCONSTANT uniqueid="0x19" flags="0x0">
+    <title>Feedback minimum coolant temperature</title>
+    <description>E60 VERIFIED (04B31 code). Feedback is disabled below this coolant temperature.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x7C4C" mmedelementsizebits="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>Coolant (C)</units>
+    <decimalpl>3</decimalpl>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X*0.625">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFCONSTANT uniqueid="0x1A" flags="0x0">
+    <title>Feedback enable retard headroom</title>
+    <description>E60 VERIFIED (04B31 code). The secondary retard bound must be at or below this signed threshold.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x7C46" mmedelementsizebits="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>Spark correction (deg)</units>
+    <decimalpl>5</decimalpl>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X/32">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFCONSTANT uniqueid="0x1B" flags="0x0">
+    <title>Feedback default correction</title>
+    <description>E60 VERIFIED (04B31 code). Assigned when feedback is inhibited. Its negative is also the minimum accepted global learned value.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x7C4E" mmedelementsizebits="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>Spark correction (deg)</units>
+    <decimalpl>5</decimalpl>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X/32">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFCONSTANT uniqueid="0x1C" flags="0x0">
+    <title>Learning minimum engine speed</title>
+    <description>E61 VERIFIED (04B31 code). Lower speed gate for the learning path.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x7AC4" mmedelementsizebits="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>Engine speed (rpm)</units>
+    <decimalpl>0</decimalpl>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X*0.78125">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFCONSTANT uniqueid="0x1D" flags="0x0">
+    <title>Learning upper engine speed cutoff</title>
+    <description>E61 VERIFIED (04B31 code). Upper speed gate for the learning path.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x7AC6" mmedelementsizebits="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>Engine speed (rpm)</units>
+    <decimalpl>0</decimalpl>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X*0.78125">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFCONSTANT uniqueid="0x1E" flags="0x0">
+    <title>Learning coolant entry threshold</title>
+    <description>E61 VERIFIED (04B31 code). Warm latch entry. The latch has a separate release hysteresis.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x7AD8" mmedelementsizebits="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>Coolant (C)</units>
+    <decimalpl>3</decimalpl>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X*0.625">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFCONSTANT uniqueid="0x1F" flags="0x0">
+    <title>Learning coolant hysteresis</title>
+    <description>E61 VERIFIED (04B31 code). Subtracted from the entry threshold to release the warm latch.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x7ADA" mmedelementsizebits="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>Coolant (C)</units>
+    <decimalpl>3</decimalpl>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X*0.625">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFCONSTANT uniqueid="0x20" flags="0x0">
+    <title>Learning load entry threshold</title>
+    <description>E61 VERIFIED (04B31 code). Load gate for the learning path.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x7ADC" mmedelementsizebits="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>Engine load (%)</units>
+    <decimalpl>1</decimalpl>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X/51.2">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFCONSTANT uniqueid="0x21" flags="0x0">
+    <title>Learning load hysteresis</title>
+    <description>E61 VERIFIED (04B31 code). Subtracted from the load threshold on release.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x7ADE" mmedelementsizebits="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>Engine load (%)</units>
+    <decimalpl>1</decimalpl>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X/51.2">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFCONSTANT uniqueid="0x22" flags="0x0">
+    <title>Lower spark reference margin A</title>
+    <description>E60 VERIFIED (04B31 code). Subtracted from corrected pair 2 in both dynamic retard bounds.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x7CB8" mmedelementsizebits="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>Spark correction (deg)</units>
+    <decimalpl>5</decimalpl>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X/32">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFCONSTANT uniqueid="0x23" flags="0x0">
+    <title>Lower spark reference margin B</title>
+    <description>E60 VERIFIED (04B31 code). Second subtraction from corrected pair 2 in both bounds.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x7CBA" mmedelementsizebits="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>Spark correction (deg)</units>
+    <decimalpl>5</decimalpl>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X/32">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFCONSTANT uniqueid="0x24" flags="0x0">
+    <title>Feedback recovery alternate step</title>
+    <description>E60 VERIFIED (04B31 code). Alternate branch of the feedback recovery scheduler. Positive steps return feedback toward its current cap.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x7C52" mmedelementsizebits="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>Spark correction (deg)</units>
+    <decimalpl>5</decimalpl>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X/32">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFCONSTANT uniqueid="0x25" flags="0x0">
+    <title>Feedback recovery alternate interval</title>
+    <description>E60 VERIFIED (04B31 code). Alternate branch reload of the elapsed-time threshold.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <EMBEDDEDDATA mmedaddress="0x7CAC" mmedelementsizebits="8" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>Recovery interval (ticks; approx. 8 ms/tick INFERRED)</units>
+    <decimalpl>0</decimalpl>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFCONSTANT uniqueid="0x26" flags="0x0">
+    <title>Detector class 2 margin</title>
+    <description>E62 VERIFIED (04B31 code). Added to the adaptive threshold for class 2.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <EMBEDDEDDATA mmedtypeflags="0x10002" mmedaddress="0x11564" mmedelementsizebits="32" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>Detector signal (internal units)</units>
+    <decimalpl>3</decimalpl>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFCONSTANT uniqueid="0x27" flags="0x0">
+    <title>Detector class 3 margin</title>
+    <description>E62 VERIFIED (04B31 code). Added to the adaptive threshold for class 3.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <EMBEDDEDDATA mmedtypeflags="0x10002" mmedaddress="0x11560" mmedelementsizebits="32" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>Detector signal (internal units)</units>
+    <decimalpl>3</decimalpl>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFCONSTANT uniqueid="0x28" flags="0x0">
+    <title>Detector conditional threshold offset</title>
+    <description>E62 VERIFIED (04B31 code). Added to all three decision thresholds when the status bit is set.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <EMBEDDEDDATA mmedtypeflags="0x10002" mmedaddress="0x11568" mmedelementsizebits="32" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>Detector signal (internal units)</units>
+    <decimalpl>3</decimalpl>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFCONSTANT uniqueid="0x29" flags="0x0">
+    <title>Detector minimum signal</title>
+    <description>E62 VERIFIED (04B31 code). Classification is suppressed at or below this input level.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <EMBEDDEDDATA mmedtypeflags="0x10002" mmedaddress="0x115B0" mmedelementsizebits="32" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>Detector signal (internal units)</units>
+    <decimalpl>3</decimalpl>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFCONSTANT uniqueid="0x2A" flags="0x0">
+    <title>Detector output gate, state 0</title>
+    <description>E62 VERIFIED (04B31 code). Minimum secondary signal required to pass the classified event.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <EMBEDDEDDATA mmedtypeflags="0x10002" mmedaddress="0x11548" mmedelementsizebits="32" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>Detector signal (internal units)</units>
+    <decimalpl>3</decimalpl>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFCONSTANT uniqueid="0x2B" flags="0x0">
+    <title>Detector output gate, alternate state</title>
+    <description>E62 VERIFIED (04B31 code). Alternate minimum secondary signal required to pass the classified event.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <EMBEDDEDDATA mmedtypeflags="0x10002" mmedaddress="0x11600" mmedelementsizebits="32" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>Detector signal (internal units)</units>
+    <decimalpl>3</decimalpl>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFCONSTANT uniqueid="0x2C" flags="0x0">
+    <title>Knock acquisition window start</title>
+    <description>E62 VERIFIED (04B31 code). Fraction of the reference interval added to the base event timestamp. The window width determines the hardware sample count.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <EMBEDDEDDATA mmedaddress="0x7974" mmedelementsizebits="8" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>Event interval fraction (%)</units>
+    <decimalpl>3</decimalpl>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X*100/256">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFCONSTANT uniqueid="0x2D" flags="0x0">
+    <title>Knock acquisition window end</title>
+    <description>E62 VERIFIED (04B31 code). Fraction of the reference interval added to the base event timestamp. The window width determines the hardware sample count.</description>
+    <CATEGORYMEM index="0" category="2" />
+    <EMBEDDEDDATA mmedaddress="0x7975" mmedelementsizebits="8" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>Event interval fraction (%)</units>
+    <decimalpl>3</decimalpl>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X*100/256">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFTABLE uniqueid="0x2E" flags="0x0">
+    <title>Pedal curve: 1st gear</title>
+    <description>E24 MT per-gear pedal curve, 1st gear (pointer 0x4DAF8[0] -> 0x5006A; lookup 0x1409B6 = lut1_u16 indexed by the gear byte only: no ECT PWR, R, N-P or 4L curves). X = pedal % after the dead-band pre-curve 0x4F99E (raw/256), Z = shaped pedal % (raw/256, 25600 = 100 %). The output x 11403/25600 is the accel X of the per-gear torque maps, so it reshapes throttle response in this gear only; there is no shift or lock-up side effect in MT. Stock: identity line (Y = X), byte-identical for all six gears and in every MT build; the pedal-to-torque shape lives in the torque maps. Keep Y(0) = 0, Y(100 %) = 25600, monotone and Y stock up to 5 %; small steps (about 5 % of Y) at the 11-66 % breakpoints. VERIFIED.</description>
+    <CATEGORYMEM index="0" category="3" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5006E" mmedelementsizebits="16" mmedcolcount="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Pedal after dead-band pre-curve (%)</units>
+      <indexcount>16</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X/256">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>1</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="line" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5008E" mmedelementsizebits="16" mmedrowcount="1" mmedcolcount="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Shaped pedal to torque maps (%)</units>
+      <decimalpl>1</decimalpl>
+      <min>0.000000</min>
+      <max>255.996094</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X/256">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x2F" flags="0x0">
+    <title>Pedal curve: 2nd gear</title>
+    <description>E24 MT per-gear pedal curve, 2nd gear (pointer 0x4DAF8[1] -> 0x500AE; lookup 0x1409B6 = lut1_u16 indexed by the gear byte only: no ECT PWR, R, N-P or 4L curves). X = pedal % after the dead-band pre-curve 0x4F99E (raw/256), Z = shaped pedal % (raw/256, 25600 = 100 %). The output x 11403/25600 is the accel X of the per-gear torque maps, so it reshapes throttle response in this gear only; there is no shift or lock-up side effect in MT. Stock: identity line (Y = X), byte-identical for all six gears and in every MT build; the pedal-to-torque shape lives in the torque maps. Keep Y(0) = 0, Y(100 %) = 25600, monotone and Y stock up to 5 %; small steps (about 5 % of Y) at the 11-66 % breakpoints. VERIFIED.</description>
+    <CATEGORYMEM index="0" category="3" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x500B2" mmedelementsizebits="16" mmedcolcount="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Pedal after dead-band pre-curve (%)</units>
+      <indexcount>16</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X/256">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>1</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="line" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x500D2" mmedelementsizebits="16" mmedrowcount="1" mmedcolcount="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Shaped pedal to torque maps (%)</units>
+      <decimalpl>1</decimalpl>
+      <min>0.000000</min>
+      <max>255.996094</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X/256">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x30" flags="0x0">
+    <title>Pedal curve: 3rd gear</title>
+    <description>E24 MT per-gear pedal curve, 3rd gear (pointer 0x4DAF8[2] -> 0x500F2; lookup 0x1409B6 = lut1_u16 indexed by the gear byte only: no ECT PWR, R, N-P or 4L curves). X = pedal % after the dead-band pre-curve 0x4F99E (raw/256), Z = shaped pedal % (raw/256, 25600 = 100 %). The output x 11403/25600 is the accel X of the per-gear torque maps, so it reshapes throttle response in this gear only; there is no shift or lock-up side effect in MT. Stock: identity line (Y = X), byte-identical for all six gears and in every MT build; the pedal-to-torque shape lives in the torque maps. Keep Y(0) = 0, Y(100 %) = 25600, monotone and Y stock up to 5 %; small steps (about 5 % of Y) at the 11-66 % breakpoints. VERIFIED.</description>
+    <CATEGORYMEM index="0" category="3" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x500F6" mmedelementsizebits="16" mmedcolcount="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Pedal after dead-band pre-curve (%)</units>
+      <indexcount>16</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X/256">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>1</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="line" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x50116" mmedelementsizebits="16" mmedrowcount="1" mmedcolcount="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Shaped pedal to torque maps (%)</units>
+      <decimalpl>1</decimalpl>
+      <min>0.000000</min>
+      <max>255.996094</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X/256">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x31" flags="0x0">
+    <title>Pedal curve: 4th gear</title>
+    <description>E24 MT per-gear pedal curve, 4th gear (pointer 0x4DAF8[3] -> 0x50136; lookup 0x1409B6 = lut1_u16 indexed by the gear byte only: no ECT PWR, R, N-P or 4L curves). X = pedal % after the dead-band pre-curve 0x4F99E (raw/256), Z = shaped pedal % (raw/256, 25600 = 100 %). The output x 11403/25600 is the accel X of the per-gear torque maps, so it reshapes throttle response in this gear only; there is no shift or lock-up side effect in MT. Stock: identity line (Y = X), byte-identical for all six gears and in every MT build; the pedal-to-torque shape lives in the torque maps. Keep Y(0) = 0, Y(100 %) = 25600, monotone and Y stock up to 5 %; small steps (about 5 % of Y) at the 11-66 % breakpoints. VERIFIED.</description>
+    <CATEGORYMEM index="0" category="3" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5013A" mmedelementsizebits="16" mmedcolcount="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Pedal after dead-band pre-curve (%)</units>
+      <indexcount>16</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X/256">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>1</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="line" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5015A" mmedelementsizebits="16" mmedrowcount="1" mmedcolcount="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Shaped pedal to torque maps (%)</units>
+      <decimalpl>1</decimalpl>
+      <min>0.000000</min>
+      <max>255.996094</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X/256">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x32" flags="0x0">
+    <title>Pedal curve: 5th gear</title>
+    <description>E24 MT per-gear pedal curve, 5th gear (pointer 0x4DAF8[4] -> 0x5017A; lookup 0x1409B6 = lut1_u16 indexed by the gear byte only: no ECT PWR, R, N-P or 4L curves). X = pedal % after the dead-band pre-curve 0x4F99E (raw/256), Z = shaped pedal % (raw/256, 25600 = 100 %). The output x 11403/25600 is the accel X of the per-gear torque maps, so it reshapes throttle response in this gear only; there is no shift or lock-up side effect in MT. Stock: identity line (Y = X), byte-identical for all six gears and in every MT build; the pedal-to-torque shape lives in the torque maps. Keep Y(0) = 0, Y(100 %) = 25600, monotone and Y stock up to 5 %; small steps (about 5 % of Y) at the 11-66 % breakpoints. VERIFIED.</description>
+    <CATEGORYMEM index="0" category="3" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5017E" mmedelementsizebits="16" mmedcolcount="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Pedal after dead-band pre-curve (%)</units>
+      <indexcount>16</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X/256">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>1</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="line" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5019E" mmedelementsizebits="16" mmedrowcount="1" mmedcolcount="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Shaped pedal to torque maps (%)</units>
+      <decimalpl>1</decimalpl>
+      <min>0.000000</min>
+      <max>255.996094</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X/256">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x33" flags="0x0">
+    <title>Pedal curve: 6th gear</title>
+    <description>E24 MT per-gear pedal curve, 6th gear (pointer 0x4DAF8[5] -> 0x501BE; lookup 0x1409B6 = lut1_u16 indexed by the gear byte only: no ECT PWR, R, N-P or 4L curves). X = pedal % after the dead-band pre-curve 0x4F99E (raw/256), Z = shaped pedal % (raw/256, 25600 = 100 %). The output x 11403/25600 is the accel X of the per-gear torque maps, so it reshapes throttle response in this gear only; there is no shift or lock-up side effect in MT. Stock: identity line (Y = X), byte-identical for all six gears and in every MT build; the pedal-to-torque shape lives in the torque maps. Keep Y(0) = 0, Y(100 %) = 25600, monotone and Y stock up to 5 %; small steps (about 5 % of Y) at the 11-66 % breakpoints. VERIFIED.</description>
+    <CATEGORYMEM index="0" category="3" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x501C2" mmedelementsizebits="16" mmedcolcount="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Pedal after dead-band pre-curve (%)</units>
+      <indexcount>16</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X/256">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>1</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="line" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x501E2" mmedelementsizebits="16" mmedrowcount="1" mmedcolcount="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Shaped pedal to torque maps (%)</units>
+      <decimalpl>1</decimalpl>
+      <min>0.000000</min>
+      <max>255.996094</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X/256">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x34" flags="0x0">
+    <title>Pedal curve: low-speed torque path</title>
+    <description>E24 MT torque-path pedal curve 0x502CE (lookup 0x1409E0, lut1_u16, not indexed by gear). X = pedal % after the dead-band pre-curve 0x4F99E (raw/256), Z = torque-path pedal % (raw/256). Its output is the X axis of the low-speed launch map 0x4FB92 and of the 1st-gear comparison inside the low-speed path (0x13F5E6), so it shapes launch response only; the per-gear curves do not feed that path. Stock: identity line on its own X grid (first breakpoint 3.7 %). Keep Y(0) = 0, Y(100 %) = 25600, monotone. VERIFIED.</description>
+    <CATEGORYMEM index="0" category="3" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x502D2" mmedelementsizebits="16" mmedcolcount="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Pedal after dead-band pre-curve (%)</units>
+      <indexcount>16</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X/256">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>1</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="line" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x502F2" mmedelementsizebits="16" mmedrowcount="1" mmedcolcount="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Torque-path pedal (%)</units>
+      <decimalpl>1</decimalpl>
+      <min>0.000000</min>
+      <max>255.996094</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X/256">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x35" flags="0x0">
+    <title>Torque map 2nd gear</title>
+    <description>E30 MT driver-demand torque map, 2nd gear (pointer 0x4DC6C[1] -> 0x50812; lookup 0x144C44, lut2_u16 23x23): one map per gear, no lock-up A/B pair and no blending with the next gear; chosen by gear coordinate (curve 0x4FA66, breakpoints 0x50382). X = accel % (raw/114.03, 11403 = 100 %; = shaped pedal % with the identity pedal curves), Y = engine rpm (raw x0.78125), Z = Nm = (raw-6400)/32. The value is normalised by 0x144CB8 against the 1st-gear map 0x5038E (its 0 % and 100 % cells at the same rpm span minimum to maximum torque; capped at the maximum) and bypassed to maximum torque above 95 % shaped pedal (0x528E6). Stock -45..837 Nm, -6 Nm at 0 % and 600 rpm, rising nearly linearly with pedal. Keep the 0 % and 100 % columns stock; first step +10 Nm (+320 raw) in the 10-40 % columns at 1000-3000 rpm. No shift or lock-up side effect in MT. VERIFIED.</description>
+    <CATEGORYMEM index="0" category="4" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x50816" mmedelementsizebits="16" mmedcolcount="23" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Accel (% of full demand)</units>
+      <indexcount>23</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X/114.03">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x50844" mmedelementsizebits="16" mmedcolcount="23" mmedmajorstridebits="384" mmedminorstridebits="0" />
+      <units>Engine speed (rpm)</units>
+      <indexcount>23</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.78125">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x50846" mmedelementsizebits="16" mmedrowcount="23" mmedcolcount="23" mmedmajorstridebits="0" mmedminorstridebits="32" />
+      <units>Engine torque (Nm)</units>
+      <decimalpl>1</decimalpl>
+      <min>-200.000000</min>
+      <max>1847.968750</max>
+      <outputtype>1</outputtype>
+      <MATH equation="(X-6400)/32">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x36" flags="0x0">
+    <title>Torque map 3rd gear</title>
+    <description>E30 MT driver-demand torque map, 3rd gear (pointer 0x4DC6C[2] -> 0x50C96; lookup 0x144C44, lut2_u16 23x23): one map per gear, no lock-up A/B pair and no blending with the next gear; chosen by gear coordinate (curve 0x4FA66, breakpoints 0x50382). X = accel % (raw/114.03, 11403 = 100 %; = shaped pedal % with the identity pedal curves), Y = engine rpm (raw x0.78125), Z = Nm = (raw-6400)/32. The value is normalised by 0x144CB8 against the 1st-gear map 0x5038E (its 0 % and 100 % cells at the same rpm span minimum to maximum torque; capped at the maximum) and bypassed to maximum torque above 95 % shaped pedal (0x528E6). Stock -45..876 Nm, -6 Nm at 0 % and 600 rpm, rising nearly linearly with pedal. Keep the 0 % and 100 % columns stock; first step +10 Nm (+320 raw) in the 10-40 % columns at 1000-3000 rpm. No shift or lock-up side effect in MT. VERIFIED.</description>
+    <CATEGORYMEM index="0" category="4" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x50C9A" mmedelementsizebits="16" mmedcolcount="23" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Accel (% of full demand)</units>
+      <indexcount>23</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X/114.03">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x50CC8" mmedelementsizebits="16" mmedcolcount="23" mmedmajorstridebits="384" mmedminorstridebits="0" />
+      <units>Engine speed (rpm)</units>
+      <indexcount>23</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.78125">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x50CCA" mmedelementsizebits="16" mmedrowcount="23" mmedcolcount="23" mmedmajorstridebits="0" mmedminorstridebits="32" />
+      <units>Engine torque (Nm)</units>
+      <decimalpl>1</decimalpl>
+      <min>-200.000000</min>
+      <max>1847.968750</max>
+      <outputtype>1</outputtype>
+      <MATH equation="(X-6400)/32">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x37" flags="0x0">
+    <title>Torque map 4th gear</title>
+    <description>E30 MT driver-demand torque map, 4th gear (pointer 0x4DC6C[3] -> 0x5111A; lookup 0x144C44, lut2_u16 23x23): one map per gear, no lock-up A/B pair and no blending with the next gear; chosen by gear coordinate (curve 0x4FA66, breakpoints 0x50382). X = accel % (raw/114.03, 11403 = 100 %; = shaped pedal % with the identity pedal curves), Y = engine rpm (raw x0.78125), Z = Nm = (raw-6400)/32. The value is normalised by 0x144CB8 against the 1st-gear map 0x5038E (its 0 % and 100 % cells at the same rpm span minimum to maximum torque; capped at the maximum) and bypassed to maximum torque above 95 % shaped pedal (0x528E6). Stock -45..960 Nm, -6 Nm at 0 % and 600 rpm, rising nearly linearly with pedal. Keep the 0 % and 100 % columns stock; first step +10 Nm (+320 raw) in the 10-40 % columns at 1000-3000 rpm. No shift or lock-up side effect in MT. VERIFIED.</description>
+    <CATEGORYMEM index="0" category="4" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5111E" mmedelementsizebits="16" mmedcolcount="23" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Accel (% of full demand)</units>
+      <indexcount>23</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X/114.03">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5114C" mmedelementsizebits="16" mmedcolcount="23" mmedmajorstridebits="384" mmedminorstridebits="0" />
+      <units>Engine speed (rpm)</units>
+      <indexcount>23</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.78125">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5114E" mmedelementsizebits="16" mmedrowcount="23" mmedcolcount="23" mmedmajorstridebits="0" mmedminorstridebits="32" />
+      <units>Engine torque (Nm)</units>
+      <decimalpl>1</decimalpl>
+      <min>-200.000000</min>
+      <max>1847.968750</max>
+      <outputtype>1</outputtype>
+      <MATH equation="(X-6400)/32">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x38" flags="0x0">
+    <title>Torque map 5th gear</title>
+    <description>E30 MT driver-demand torque map, 5th gear (pointer 0x4DC6C[4] -> 0x5159E; lookup 0x144C44, lut2_u16 23x23): one map per gear, no lock-up A/B pair and no blending with the next gear; chosen by gear coordinate (curve 0x4FA66, breakpoints 0x50382). X = accel % (raw/114.03, 11403 = 100 %; = shaped pedal % with the identity pedal curves), Y = engine rpm (raw x0.78125), Z = Nm = (raw-6400)/32. The value is normalised by 0x144CB8 against the 1st-gear map 0x5038E (its 0 % and 100 % cells at the same rpm span minimum to maximum torque; capped at the maximum) and bypassed to maximum torque above 95 % shaped pedal (0x528E6). Stock -45..1055 Nm, -6 Nm at 0 % and 600 rpm, rising nearly linearly with pedal. Keep the 0 % and 100 % columns stock; first step +10 Nm (+320 raw) in the 10-40 % columns at 1000-3000 rpm. No shift or lock-up side effect in MT. VERIFIED.</description>
+    <CATEGORYMEM index="0" category="4" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x515A2" mmedelementsizebits="16" mmedcolcount="23" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Accel (% of full demand)</units>
+      <indexcount>23</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X/114.03">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x515D0" mmedelementsizebits="16" mmedcolcount="23" mmedmajorstridebits="384" mmedminorstridebits="0" />
+      <units>Engine speed (rpm)</units>
+      <indexcount>23</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.78125">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x515D2" mmedelementsizebits="16" mmedrowcount="23" mmedcolcount="23" mmedmajorstridebits="0" mmedminorstridebits="32" />
+      <units>Engine torque (Nm)</units>
+      <decimalpl>1</decimalpl>
+      <min>-200.000000</min>
+      <max>1847.968750</max>
+      <outputtype>1</outputtype>
+      <MATH equation="(X-6400)/32">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x39" flags="0x0">
+    <title>Torque map 6th gear</title>
+    <description>E30 MT driver-demand torque map, 6th gear (pointer 0x4DC6C[5] -> 0x51A22; lookup 0x144C44, lut2_u16 23x23): one map per gear, no lock-up A/B pair and no blending with the next gear; chosen by gear coordinate (curve 0x4FA66, breakpoints 0x50382). X = accel % (raw/114.03, 11403 = 100 %; = shaped pedal % with the identity pedal curves), Y = engine rpm (raw x0.78125), Z = Nm = (raw-6400)/32. The value is normalised by 0x144CB8 against the 1st-gear map 0x5038E (its 0 % and 100 % cells at the same rpm span minimum to maximum torque; capped at the maximum) and bypassed to maximum torque above 95 % shaped pedal (0x528E6). Stock -45..1107 Nm, -6 Nm at 0 % and 600 rpm, rising nearly linearly with pedal. Keep the 0 % and 100 % columns stock; first step +10 Nm (+320 raw) in the 10-40 % columns at 1000-3000 rpm. No shift or lock-up side effect in MT. VERIFIED.</description>
+    <CATEGORYMEM index="0" category="4" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x51A26" mmedelementsizebits="16" mmedcolcount="23" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Accel (% of full demand)</units>
+      <indexcount>23</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X/114.03">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x51A54" mmedelementsizebits="16" mmedcolcount="23" mmedmajorstridebits="384" mmedminorstridebits="0" />
+      <units>Engine speed (rpm)</units>
+      <indexcount>23</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.78125">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x51A56" mmedelementsizebits="16" mmedrowcount="23" mmedcolcount="23" mmedmajorstridebits="0" mmedminorstridebits="32" />
+      <units>Engine torque (Nm)</units>
+      <decimalpl>1</decimalpl>
+      <min>-200.000000</min>
+      <max>1847.968750</max>
+      <outputtype>1</outputtype>
+      <MATH equation="(X-6400)/32">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x3A" flags="0x0">
+    <title>Torque map low-speed (launch)</title>
+    <description>E30 MT low-speed launch map 0x4FB92 (lut2_s16 23x23, header nx/ny/shift; consumer 0x13F5E6), used while the low-speed path 0x13F530 is on: pedal pressed; on below 3 km/h, off at 3.5 km/h (with a status flag: on below 4.8 km/h, kept until the clutch stops slipping in 1st; see the [advanced] items). X = torque-path pedal % (curve 0x502CE, raw/256), Y = filtered engine rpm (raw x0.78125), Z = Nm = raw/32 (signed, no offset). Normalised like the gear maps; used as is above the 1st-gear request, else blended toward it by the speed weight 0x4FAFA. Stock: each pedal column asks 40-350 Nm below a pedal-set rpm and -20..-43 Nm above it (about 1300 rpm at 9.5 %, 2000 at 20 %, 3000 at 35 %, 4000 at 51 %), so the pedal sets the launch rpm (INFERRED). Higher launch rpm at a pedal position: move that column's 0/40/80/120 Nm steps to higher rpm rows. VERIFIED (code), launch role INFERRED.</description>
+    <CATEGORYMEM index="0" category="4" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x4FB98" mmedelementsizebits="16" mmedcolcount="23" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Torque-path pedal (%)</units>
+      <indexcount>23</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X/256">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x4FBC6" mmedelementsizebits="16" mmedcolcount="23" mmedmajorstridebits="384" mmedminorstridebits="0" />
+      <units>Filtered engine speed (rpm)</units>
+      <indexcount>23</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.78125">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x4FBC8" mmedelementsizebits="16" mmedrowcount="23" mmedcolcount="23" mmedmajorstridebits="0" mmedminorstridebits="32" />
+      <units>Low-speed torque request (Nm)</units>
+      <decimalpl>1</decimalpl>
+      <min>-1024.000000</min>
+      <max>1023.968750</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X/32">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x3B" flags="0x0">
+    <title>Low-speed path: exit speed vs engine rpm [advanced]</title>
+    <description>ADVANCED, untested beyond stock. E30 MT low-speed path enable (0x13F530, lut1_u16): the path is off once vehicle speed reaches lut(engine rpm). X = engine rpm (raw x0.78125), Z = vehicle speed (raw/128 = km/h, INFERRED). Stock 5.3 km/h up to 650 rpm, 8.2 at 1000, 49.0 at 6000: the road speed in 1st (3.982 x 4.300 axle, 371 mm tyre) at that rpm, so it ends the launch map when the clutch stops slipping (INFERRED); without the flag the 3.5 km/h release (0x4FACC + 0x4FACE) comes first. Leave stock. VERIFIED (code), unit INFERRED.</description>
+    <CATEGORYMEM index="0" category="4" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x4FADE" mmedelementsizebits="16" mmedcolcount="7" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Engine speed (rpm)</units>
+      <indexcount>7</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.78125">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>1</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="line" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x4FAEC" mmedelementsizebits="16" mmedrowcount="1" mmedcolcount="7" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Vehicle speed (km/h, raw/128 INFERRED)</units>
+      <decimalpl>2</decimalpl>
+      <min>0.000000</min>
+      <max>511.992188</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X/128">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x3C" flags="0x0">
+    <title>Low-speed path: blend weight vs speed [advanced]</title>
+    <description>ADVANCED, untested beyond stock. E30 MT low-speed blend weight (0x13F5E6, lut1_u16 of vehicle speed, rate limited by the band byte 0x4FAD7 = 6 per step): when the launch map 0x4FB92 asks for less than the 1st-gear request, the final request is weight/128 of the launch map plus the rest of the 1st-gear request; above it the launch map is used as is. X = vehicle speed (raw/128 = km/h, INFERRED), Z = weight (128 = launch map only). Stock 128 up to 3 km/h, 0 at 6 km/h. VERIFIED (code), unit INFERRED.</description>
+    <CATEGORYMEM index="0" category="4" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x4FAFE" mmedelementsizebits="16" mmedcolcount="5" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Vehicle speed (km/h, raw/128 INFERRED)</units>
+      <indexcount>5</indexcount>
+      <decimalpl>2</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X/128">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>1</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="line" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x4FB08" mmedelementsizebits="16" mmedrowcount="1" mmedcolcount="5" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Low-speed map weight (128 = map only)</units>
+      <decimalpl>0</decimalpl>
+      <min>0.000000</min>
+      <max>65535.000000</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFCONSTANT uniqueid="0x3D" flags="0x0">
+    <title>Low-speed path: enable speed [advanced]</title>
+    <description>ADVANCED, untested beyond stock. E30 MT low-speed path enable (0x13F530): the launch map 0x4FB92 is used while vehicle speed is below this value and released at this + the hysteresis 0x4FACE (stock 384 + 64 raw = 3.0 / 3.5 km/h). Raising it keeps the launch map in use to a higher speed; the exit-speed curve still ends it. Speed raw/128 = km/h is INFERRED: the exit-speed curve 0x4FADA equals the 1st-gear road speed (3.982 x 4.300, 371 mm tyre). VERIFIED (code), unit INFERRED.</description>
+    <CATEGORYMEM index="0" category="4" />
+    <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x4FACC" mmedelementsizebits="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>Vehicle speed (km/h, raw/128 INFERRED)</units>
+    <decimalpl>2</decimalpl>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X/128">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFCONSTANT uniqueid="0x3E" flags="0x0">
+    <title>Low-speed path: enable speed with flag [advanced]</title>
+    <description>ADVANCED, untested beyond stock. E30 MT low-speed path enable (0x13F530): replaces 0x4FACC while a status flag is set (flag source LEAD); with the flag set the hysteresis exit 0x4FACE does not apply, and the exit-speed curve 0x4FADA, the pedal floor 0x4FAD0 and two status bits still end the path. Stock 614 raw (4.8 km/h). Speed raw/128 = km/h is INFERRED: the exit-speed curve 0x4FADA equals the 1st-gear road speed (3.982 x 4.300, 371 mm tyre). VERIFIED (code), unit INFERRED, flag LEAD.</description>
+    <CATEGORYMEM index="0" category="4" />
+    <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x4FACA" mmedelementsizebits="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>Vehicle speed (km/h, raw/128 INFERRED)</units>
+    <decimalpl>2</decimalpl>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X/128">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFCONSTANT uniqueid="0x3F" flags="0x0">
+    <title>Low-speed path: release hysteresis [advanced]</title>
+    <description>ADVANCED, untested beyond stock. E30 MT low-speed path enable (0x13F530): without the flag the path is released when vehicle speed reaches 0x4FACC + this value. Stock 64 raw (0.5 km/h). Speed raw/128 = km/h is INFERRED: the exit-speed curve 0x4FADA equals the 1st-gear road speed (3.982 x 4.300, 371 mm tyre). VERIFIED (code), unit INFERRED.</description>
+    <CATEGORYMEM index="0" category="4" />
+    <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x4FACE" mmedelementsizebits="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>Vehicle speed (km/h, raw/128 INFERRED)</units>
+    <decimalpl>2</decimalpl>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X/128">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFCONSTANT uniqueid="0x40" flags="0x0">
+    <title>Low-speed path: pedal floor [advanced]</title>
+    <description>ADVANCED, untested beyond stock. E30 MT low-speed path enable (0x13F530): the path is off while the dead-banded pedal (output of the pre-curve 0x4F99E, raw/256 %) is at or below this value. Stock 0: off with the pedal released. VERIFIED (code).</description>
+    <CATEGORYMEM index="0" category="4" />
+    <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x4FAD0" mmedelementsizebits="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
+    <units>Dead-banded pedal (%)</units>
+    <decimalpl>2</decimalpl>
+    <datatype>0</datatype>
+    <unittype>0</unittype>
+    <DALINK index="0" />
+    <MATH equation="X/256">
+      <VAR id="X" />
+    </MATH>
+  </XDFCONSTANT>
+  <XDFTABLE uniqueid="0x41" flags="0x0">
+    <title>Idle target vs coolant: P-N slot (all ranges)</title>
+    <description>E52 absolute idle-speed target vs coolant (lut1_u8 0x122C0; consumer 0x945EC). MT sets the P/N range bit every cycle (0xAC668), so this curve is the idle target in every gear and clutch state; the D, R and D-alt curves are never selected. In 04B14 the alternate curve 0x122D0 replaces it under an engine-state and stored-configuration condition (trigger LEAD; see that item). Final target = max(this curve, warm base 0x1220C + idle-up requests), capped 1300 rpm warm / 1800 cold (0x7CCA). X = coolant C (raw x0.625 - 40), Z = rpm (raw x25). Stock 1400/1100/1100/1100/650/625/600 rpm at -30/-10/5/33/50/60/80 C (the AT P/N curve holds 1000 rpm to 60 C). Edit only the warm end (60 C and above) together with the warm base 0x1220C, 1 count = 25 rpm; leave the colder points stock (cold start and warm-up, emissions-adjacent). VERIFIED.</description>
+    <CATEGORYMEM index="0" category="5" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedaddress="0x122C1" mmedelementsizebits="8" mmedcolcount="7" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Coolant (C)</units>
+      <indexcount>7</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.625-40">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>1</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="line" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedaddress="0x122C8" mmedelementsizebits="8" mmedrowcount="1" mmedcolcount="7" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Idle target (rpm)</units>
+      <decimalpl>0</decimalpl>
+      <min>0.000000</min>
+      <max>6375.000000</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X*25">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x42" flags="0x0">
+    <title>Idle target vs coolant: P-N alternate</title>
+    <description>E52 alternate P/N-slot idle curve (lut1_u8 0x122D0; consumer 0x945EC; AT 04B04 has the same pair): used instead of 0x122C0 when the engine state byte is 1 and either cal byte 0x7CEC is 1 (0 in stock) or stored configuration item 0x489D is 0 (its default 0x177B1 is 0). What sets the state is LEAD, so either P-N curve may be live. X = coolant C (raw x0.625 - 40), Z = rpm (raw x25). Stock 1500 rpm from -30 to 60 C, then 825/600 rpm at 63.8/80 C, on the AT P/N coolant axis. Edit only the 63.8 and 80 C points, by the same rpm as the 60/80 C points of 0x122C0 and with the warm base 0x1220C, 1 count = 25 rpm; leave the 1500 rpm points stock (cold start and warm-up, emissions-adjacent). VERIFIED (selection code), trigger LEAD.</description>
+    <CATEGORYMEM index="0" category="5" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedaddress="0x122D1" mmedelementsizebits="8" mmedcolcount="7" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Coolant (C)</units>
+      <indexcount>7</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.625-40">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>1</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="line" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedaddress="0x122D8" mmedelementsizebits="8" mmedrowcount="1" mmedcolcount="7" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Idle target (rpm)</units>
+      <decimalpl>0</decimalpl>
+      <min>0.000000</min>
+      <max>6375.000000</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X*25">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x43" flags="0x0">
+    <title>Idle warm base by load group and A/C</title>
+    <description>E53 warm base idle (u8[8] 0x1220C, rpm = raw x6.25; consumer 0x9415C). MT reads byte 2 x group + A/C with group = 2 x b5 + b6 of the idle flag byte. The AT range rows are gone (range group constant 0) and no code sets b6 (the flag builder 0x94846 only clears it), so groups 1 and 3 are never read; b5 is the bit the 04B31 analysis calls C552.1 (role LEAD). Stock 600 rpm (A/C 800) in every cell, the AT P/N values (AT D 550). Primary warm-idle level: edit all rows alike together with the warm end of the P-N curve 0x122C0, 1 count = 6.25 rpm. VERIFIED (index from code), bit roles LEAD.</description>
+    <CATEGORYMEM index="0" category="5" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>2</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="A/C off" />
+      <LABEL index="1" value="A/C on" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>4</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="group 0 (b5 off)" />
+      <LABEL index="1" value="group 1 (b6, never set)" />
+      <LABEL index="2" value="group 2 (b5 on)" />
+      <LABEL index="3" value="group 3 (b5+b6, never set)" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedaddress="0x1220C" mmedelementsizebits="8" mmedrowcount="4" mmedcolcount="2" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Warm base idle (rpm)</units>
+      <decimalpl>2</decimalpl>
+      <min>0.000000</min>
+      <max>1593.750000</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X*6.25">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x44" flags="0x0">
+    <title>Idle target vs coolant: D [dormant]</title>
+    <description>DORMANT - edits have no effect. E52 idle target vs coolant, D slot (lut1_u8 0x122E0; consumer 0x945EC): chosen only without the P/N range bit, which MT sets every cycle (0xAC668). Same values as the AT D curve: 950/700/700/650/550 rpm at -10/0/30/50/80 C. X = coolant C (raw x0.625 - 40), Z = rpm (raw x25). VERIFIED.</description>
+    <CATEGORYMEM index="0" category="6" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedaddress="0x122E1" mmedelementsizebits="8" mmedcolcount="5" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Coolant (C)</units>
+      <indexcount>5</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.625-40">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>1</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="line" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedaddress="0x122E6" mmedelementsizebits="8" mmedrowcount="1" mmedcolcount="5" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Idle target (rpm)</units>
+      <decimalpl>0</decimalpl>
+      <min>0.000000</min>
+      <max>6375.000000</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X*25">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x45" flags="0x0">
+    <title>Idle target vs coolant: R [dormant]</title>
+    <description>DORMANT - edits have no effect. E52 idle target vs coolant, R slot (lut1_u8 0x122EC; consumer 0x945EC): chosen only with the R bit and without the P/N bit; MT sets the P/N bit every cycle (0xAC668) and only ever clears the R bit source. Byte copy of the D curve 0x122E0, as in the AT: 950/700/700/650/550 rpm at -10/0/30/50/80 C. X = coolant C (raw x0.625 - 40), Z = rpm (raw x25). VERIFIED.</description>
+    <CATEGORYMEM index="0" category="6" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedaddress="0x122ED" mmedelementsizebits="8" mmedcolcount="5" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Coolant (C)</units>
+      <indexcount>5</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.625-40">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>1</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="line" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedaddress="0x122F2" mmedelementsizebits="8" mmedrowcount="1" mmedcolcount="5" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Idle target (rpm)</units>
+      <decimalpl>0</decimalpl>
+      <min>0.000000</min>
+      <max>6375.000000</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X*25">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x46" flags="0x0">
+    <title>Idle target vs coolant: D-alt [dormant]</title>
+    <description>DORMANT - edits have no effect. E52 idle target vs coolant, D-alternate slot (lut1_u8 0x122F8; consumer 0x945EC): chosen only with range bit 1 and without the P/N bit; MT clears bit 1 and sets the P/N bit every cycle (0xAC668). Same values as the AT D-alt curve: 950/950/700/700/650/550 rpm at -30/-10/0/30/50/80 C. X = coolant C (raw x0.625 - 40), Z = rpm (raw x25). VERIFIED.</description>
+    <CATEGORYMEM index="0" category="6" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedaddress="0x122F9" mmedelementsizebits="8" mmedcolcount="6" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Coolant (C)</units>
+      <indexcount>6</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.625-40">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>1</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="line" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedaddress="0x122FF" mmedelementsizebits="8" mmedrowcount="1" mmedcolcount="6" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Idle target (rpm)</units>
+      <decimalpl>0</decimalpl>
+      <min>0.000000</min>
+      <max>6375.000000</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X*25">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x47" flags="0x0">
+    <title>Accelerator dead-band pre-curve [reference]</title>
+    <description>REFERENCE - do not edit. E23 dead-band pre-curve 0x4F99E (consumer 0x13EA36, same code as 04B31): input of all seven MT pedal curves. X = accelerator pedal % (raw/256), Z = dead-banded pedal % (raw/256): 0 at or below the dead-band threshold set by 0x4F99A (275) and below 3.7 % pedal (947 raw), 20 % pedal -> 16.9 %. Leave stock (closed-pedal and creep behaviour); edit the pedal curves or torque maps instead. VERIFIED.</description>
+    <CATEGORYMEM index="0" category="7" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x4F9A2" mmedelementsizebits="16" mmedcolcount="11" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Accelerator pedal (%)</units>
+      <indexcount>11</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X/256">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
+      <indexcount>1</indexcount>
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <LABEL index="0" value="line" />
+      <MATH equation="X">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x4F9B8" mmedelementsizebits="16" mmedrowcount="1" mmedcolcount="11" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Pedal after dead-band pre-curve (%)</units>
+      <decimalpl>1</decimalpl>
+      <min>0.000000</min>
+      <max>255.996094</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X/256">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x48" flags="0x0">
+    <title>Torque map 1st gear / normaliser [reference]</title>
+    <description>REFERENCE - do not edit. E30 MT 1st-gear driver-demand map (pointer 0x4DC6C[0] -> 0x5038E; lookup 0x144C44, lut2_u16 23x23). It is also the normaliser of every gear map and of the low-speed map (0x144CB8 uses its 0 % and 100 % cells at the same rpm to span minimum to maximum torque), the full-demand torque source (0x13FB22) and the comparison request of the low-speed path (0x13F5E6), so an edit changes far more than 1st-gear torque. X = accel % (raw/114.03, 11403 = 100 %; = shaped pedal % with the identity pedal curves), Y = engine rpm (raw x0.78125), Z = Nm = (raw-6400)/32. Stock -6 Nm at 0 % and 911.5 Nm at 100 % (600 rpm), -45 Nm minimum; its 87 % column sits at 9922 raw (other gears 9699). VERIFIED.</description>
+    <CATEGORYMEM index="0" category="7" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x50392" mmedelementsizebits="16" mmedcolcount="23" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Accel (% of full demand)</units>
+      <indexcount>23</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X/114.03">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x503C0" mmedelementsizebits="16" mmedcolcount="23" mmedmajorstridebits="384" mmedminorstridebits="0" />
+      <units>Engine speed (rpm)</units>
+      <indexcount>23</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.78125">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x503C2" mmedelementsizebits="16" mmedrowcount="23" mmedcolcount="23" mmedmajorstridebits="0" mmedminorstridebits="32" />
+      <units>Engine torque (Nm)</units>
+      <decimalpl>1</decimalpl>
+      <min>-200.000000</min>
+      <max>1847.968750</max>
+      <outputtype>1</outputtype>
+      <MATH equation="(X-6400)/32">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+</XDFFORMAT>

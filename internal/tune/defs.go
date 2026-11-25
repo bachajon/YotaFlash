@@ -9,12 +9,12 @@ import (
 	"github.com/bachajon/YotaFlash/internal/vehicle"
 )
 
-// Denso's scalings in these images, read from tables whose values land on
-// round numbers: engine speed is raw*0.78125 rpm (64 counts per 50 rpm) and
-// temperature is raw*0.625 °C (8 counts per 5 °C).
+// Denso's scalings in these images: temperature is raw*0.625 °C (8 counts per
+// 5 °C, the census's float scale descriptors), and a fuel equivalence ratio
+// counts 512 as 1.0 (0xE6EC6 in 04B31 adds the enrichment requests to 512).
 const (
-	rpmScale     = 0.78125
-	celsiusScale = 0.625
+	celsiusScale    = 0.625
+	enrichmentScale = 100.0 / 512 // % per count
 )
 
 // A Profile is the definition base for one vehicle's engine calibrations: the
@@ -29,6 +29,7 @@ type Profile struct {
 
 type definition struct {
 	name, note, category string
+	confidence           string // "candidate" when the meaning is inferred, not traced in code
 	x                    []int  // the X axis starts with these breakpoints
 	y                    []int  // the Y axis is exactly these
 	planes               int    // 0 for a 2D map
@@ -38,19 +39,23 @@ type definition struct {
 var profiles = []Profile{{
 	ID: "toyota-tacoma-2gr-fks", Name: "Toyota Tacoma 3.5 L V6 (2GR-FKS)", families: []string{"04"},
 	definitions: []definition{{
-		// Found by this fingerprint in all nine 2 MiB Tacoma calibrations
-		// (04A61, 04A71, 04A72, 04B33, 04B42, 04B81, 04B82, 04B91, 04C21),
-		// three maps each. Row 0 of the first reads 1800, 1200, 880, 560, 400,
-		// 340, 192, 112, 28, 12, 0 rpm from -30 to 80 °C.
-		name: "Cold idle-up", category: "Idle",
-		note: "Engine speed added to the idle target while the engine is cold, by coolant temperature; it falls to zero once warm. " +
-			"The three rows are keyed 0, 1180 and 2359; what the key measures is not known. " +
-			"Candidate: located by its structure, with the meaning inferred from the axis and values. Not yet confirmed on a vehicle.",
+		// E0657-E0659 of the census: found by this fingerprint in all eleven
+		// 2 MiB Tacoma calibrations (04A61, 04A71, 04A72, 04B31, 04B33, 04B42,
+		// 04B81, 04B82, 04B83, 04B91, 04C21), three maps each, at 0x22DA6,
+		// 0x22E0A and 0x22E6E in 04B31; the 1.5 MiB 04B04 and 04B14 have none.
+		// Row 0 of the first falls from 2304 (+450 %) at -30 °C to 0 at 80 °C.
+		name: "After-start enrichment", category: "Fuel",
+		note: "Fuel added after a start, by coolant temperature. In 04B31 the code (0xC4026) posts the looked-up value " +
+			"to the fuel-enrichment requests, and 0xE6EC6 adds those to 512, a fuel equivalence ratio of 1.0: 512 adds 100 %. " +
+			"The code picks one of the three maps by two RAM values and keys the rows 0, 1180 and 2359 by a third; " +
+			"none is identified yet. The Tacoma XDFs leave it out as emissions-relevant. " +
+			"Traced in the 04B31 code and matched in the other calibrations by its axes; not confirmed on a vehicle. " +
+			"It is not the idle target: that is the warm base byte table and the coolant curves in the built-in XDFs.",
 		x:     []int{-48, -32, -16, 0, 8, 16, 32, 48, 64, 96, 128},
 		y:     []int{0, 1180, 2359},
 		xAxis: Format{Scale: celsiusScale, Digits: 1, Unit: "°C", Name: "Coolant temperature"},
 		yAxis: Format{Scale: 1, Name: "Row key"},
-		data:  Format{Scale: rpmScale, Digits: 1, Unit: "rpm", Name: "Idle-up"},
+		data:  Format{Scale: enrichmentScale, Digits: 1, Unit: "%", Name: "Enrichment"},
 	}},
 }}
 
@@ -105,7 +110,10 @@ func name(image []byte, maps []Map, profile *Profile) {
 			if len(matched) > 1 {
 				m.Name = fmt.Sprintf("%s %d", d.name, i+1)
 			}
-			m.Origin, m.Note, m.Category, m.Confidence = OriginProfile, d.note, d.category, "candidate"
+			m.Origin, m.Note, m.Category, m.Confidence = OriginProfile, d.note, d.category, d.confidence
+			if m.Shift != 0 {
+				m.Note += fmt.Sprintf(" Output = cell >> %d.", m.Shift)
+			}
 			apply(&m.X.Format, d.xAxis)
 			apply(&m.Y.Format, d.yAxis)
 			apply(&m.Data.Format, d.data)
@@ -114,9 +122,9 @@ func name(image []byte, maps []Map, profile *Profile) {
 }
 
 // DemoMaps writes three synthetic maps into an image so the tune page can be
-// tried on the virtual ECU: a cold idle-up map with the Tacoma profile's axis
-// fingerprint and made-up values, a 16×12 surface, and an 8×6 map with two
-// planes. None of the values come from a Toyota calibration.
+// tried on the virtual ECU: an after-start enrichment map with the Tacoma
+// profile's axis fingerprint and made-up values, a 16×12 surface, and an 8×6
+// map with two planes. None of the values come from a Toyota calibration.
 func DemoMaps(image []byte) {
 	if len(image) < 0x21000 {
 		return
@@ -130,15 +138,15 @@ func DemoMaps(image []byte) {
 	}
 
 	at = 0x20002
-	idle := profiles[0].definitions[0]
-	put(len(idle.x), len(idle.y), 0)
-	put(idle.x...)
-	base := []int{1920, 1408, 1024, 704, 512, 384, 256, 128, 64, 16, 0} // 1500 rpm falling to 0
-	for row, key := range idle.y {
+	enrichment := profiles[0].definitions[0]
+	put(len(enrichment.x), len(enrichment.y), 0)
+	put(enrichment.x...)
+	base := []int{1920, 1408, 1024, 704, 512, 384, 256, 128, 64, 16, 0} // +375 % falling to 0
+	for row, key := range enrichment.y {
 		put(key)
 		for _, v := range base {
 			if row == 2 && v > 0 {
-				v += 256 // the third row idles 200 rpm higher
+				v += 256 // the third row adds 50 % more
 			}
 			put(v)
 		}
