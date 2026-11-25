@@ -2,13 +2,16 @@ package webui
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"mime"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/bachajon/YotaFlash/internal/ecu"
+	"github.com/bachajon/YotaFlash/internal/firmware"
 	"github.com/bachajon/YotaFlash/internal/tune"
 )
 
@@ -19,10 +22,12 @@ const maxDefinitionBytes = 16 << 20
 // serveTune handles the tune page's offline requests. They work on the request
 // body and need no adapter, so they run during a read or write.
 //
-//	POST /api/tune/open        an image: its calibration, checksum state, model profile and maps
-//	POST /api/tune/finalize    an image: the same with its ROM checksums corrected
+//	POST /api/tune/open        an image: its calibration, checksum state, model profile, maps,
+//	                           whether finalize and the writer take it, and its built-in definition
+//	POST /api/tune/finalize    an image: the same with its ROM checksums corrected (finalized)
 //	POST /api/tune/xdf/export  a definition as JSON: the XDF file
 //	POST /api/tune/xdf/import  an XDF file: its definition as JSON
+//	GET  /api/tune/xdf/builtin a bundled XDF as shipped (serveBuiltinXDF)
 func (b *backend) serveTune(w http.ResponseWriter, r *http.Request) {
 	switch r.URL.Path {
 	case "/api/tune/xdf/export":
@@ -59,15 +64,9 @@ func (b *backend) serveTune(w http.ResponseWriter, r *http.Request) {
 	}
 	switch r.URL.Path {
 	case "/api/tune/open":
-		summary := tune.Describe(image)
-		summary.Calibration = printable(summary.Calibration)
-		reply(w, 200, summary)
+		reply(w, 200, tuneOpenReply(image))
 	case "/api/tune/finalize":
-		fixed, err := tune.Finalize(image)
-		if err == nil {
-			// The same offline gates the writer applies, so a saved tune is writable.
-			_, err = ecu.CheckProgrammable(fixed)
-		}
+		fixed, err := finalized(image)
 		if err != nil {
 			failure(w, 400, fmt.Errorf("%s", printable(err.Error())))
 			return
@@ -83,4 +82,95 @@ func (b *backend) serveTune(w http.ResponseWriter, r *http.Request) {
 	default:
 		http.NotFound(w, r)
 	}
+}
+
+// tuneOpened is /api/tune/open's answer.
+type tuneOpened struct {
+	tune.Summary
+	// Savable says Save BIN (finalize) takes the image, and Writable that Send
+	// to Read & Write does once its checksums are corrected; SaveError and
+	// WriteError say why not.
+	Savable    bool          `json:"savable"`
+	SaveError  string        `json:"saveError,omitempty"`
+	Writable   bool          `json:"writable"`
+	WriteError string        `json:"writeError,omitempty"`
+	Builtin    *builtinState `json:"builtin,omitempty"`
+}
+
+// builtinState is the bundled XDF for the image's calibration. Definition, in
+// /api/tune/xdf/import's shape, is there only when the image passes the
+// file's layout check; Reason says why it did not.
+type builtinState struct {
+	File       string           `json:"file"`
+	Title      string           `json:"title"`
+	Items      int              `json:"items"`
+	Applies    bool             `json:"applies"`
+	Reason     string           `json:"reason,omitempty"`
+	Definition *tune.Definition `json:"definition,omitempty"`
+}
+
+func tuneOpenReply(image []byte) tuneOpened {
+	calibration := firmware.Calibration(image)
+	out := tuneOpened{Summary: tune.Describe(image), Savable: true, Writable: true}
+	out.Calibration = printable(out.Calibration)
+	if _, err := finalized(image); err != nil {
+		out.Savable, out.SaveError = false, printable(err.Error())
+		out.Writable, out.WriteError = false, out.SaveError
+	} else if gearbox(image) {
+		out.Writable, out.WriteError = false, "the writer programs engine ECMs only, and this is a TCM image"
+	}
+	if b := tune.BuiltinFor(calibration); b != nil {
+		state := &builtinState{File: b.File()}
+		definition, err := b.Definition()
+		if err == nil {
+			state.Title, state.Items = definition.Title, len(definition.Maps)
+			err = b.Check(image)
+		}
+		if err != nil {
+			state.Reason = err.Error()
+		} else {
+			state.Applies, state.Definition = true, &definition
+		}
+		out.Builtin = state
+	}
+	return out
+}
+
+// gearbox reports a transmission (89665-) calibration.
+func gearbox(image []byte) bool { return strings.HasPrefix(firmware.Calibration(image), "89665-") }
+
+// finalized is what Save BIN downloads: the image with its ROM checksums
+// corrected and, for an engine image, past the offline gates the writer
+// applies, so a saved engine tune is writable. The writer does not program the
+// TCM: its tune is only corrected.
+func finalized(image []byte) ([]byte, error) {
+	fixed, err := tune.Finalize(image)
+	if err == nil && !gearbox(fixed) {
+		_, err = ecu.CheckProgrammable(fixed)
+	}
+	return fixed, err
+}
+
+// serveBuiltinXDF sends a bundled XDF as shipped, for TunerPro:
+// GET /api/tune/xdf/builtin?file=<name>&token=<token>. The name must be one in
+// the index; the file comes from the executable.
+func (b *backend) serveBuiltinXDF(w http.ResponseWriter, r *http.Request) {
+	query := r.URL.Query()
+	if !b.authorized(query.Get("token")) {
+		failure(w, 403, errors.New("invalid token"))
+		return
+	}
+	builtin := tune.BuiltinNamed(query.Get("file"))
+	if builtin == nil {
+		failure(w, 404, errors.New("no built-in XDF has that name"))
+		return
+	}
+	file, err := builtin.Original()
+	if err != nil {
+		failure(w, 500, err)
+		return
+	}
+	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": builtin.File()}))
+	w.Header().Set("Content-Type", "application/xml; charset=utf-8")
+	w.Write(file)
 }

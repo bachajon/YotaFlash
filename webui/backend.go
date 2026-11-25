@@ -170,6 +170,8 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				"default_size": "2M", "default_transport": b.transport})
 		case "/api/write/status", "/api/write/stream":
 			b.serveWriteGet(w, r)
+		case "/api/tune/xdf/builtin":
+			b.serveBuiltinXDF(w, r)
 		case "/api/devices":
 			if !b.authorized(query.Get("token")) {
 				failure(w, 403, errors.New("invalid token"))

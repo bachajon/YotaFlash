@@ -10,6 +10,8 @@ import (
 	"go/token"
 	"io"
 	"math"
+	"math/bits"
+	"regexp"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -176,11 +178,49 @@ const (
 
 func hex(n int) string { return fmt.Sprintf("0x%X", n) }
 
+// xdfAuthor marks the files YotaFlash writes.
+const xdfAuthor = "YotaFlash"
+
+// A table's output shift goes into its XDF equation as TunerPro computes it,
+// X becoming (X/2^shift), so TunerPro shows the lookup's output; the Tacoma
+// XDF generator writes shifts the same way. ParseXDF reads it back as a shift
+// only from YotaFlash's own files: elsewhere (X/8) is a scale like any other.
+var (
+	xdfVariable   = regexp.MustCompile(`\b[Xx]\b`)
+	xdfShiftGroup = regexp.MustCompile(`\(X/(\d+)\)`)
+)
+
+// shifted folds a table's output shift into its equation.
+func shifted(math *xdfMath, shift int) *xdfMath {
+	if shift > 0 {
+		math.Equation = xdfVariable.ReplaceAllString(math.Equation, fmt.Sprintf("(X/%d)", 1<<shift))
+	}
+	return math
+}
+
+// unshifted takes the output shift back out of a table equation that
+// shifted wrote: one (X/2^shift) group, and a scale and offset around it.
+func unshifted(equation string) (string, int) {
+	groups := xdfShiftGroup.FindAllStringSubmatch(equation, -1)
+	if len(groups) != 1 {
+		return equation, 0
+	}
+	n, err := strconv.Atoi(groups[0][1])
+	if err != nil || n < 2 || n > 1<<maxShift || n&(n-1) != 0 {
+		return equation, 0
+	}
+	rest := strings.Replace(equation, groups[0][0], "X", 1)
+	if _, _, ok := linear(rest); !ok {
+		return equation, 0
+	}
+	return rest, bits.TrailingZeros(uint(n))
+}
+
 // ---- writing --------------------------------------------------------------------
 
 // check rejects an item the writer or the editor cannot lay out.
 func (m Map) check() error {
-	format := func(f Format) bool { return f.Bits == 8 || f.Bits == 16 || f.Bits == 32 }
+	format := func(f Format) bool { return f.Bits == 32 || !f.Float && (f.Bits == 8 || f.Bits == 16) }
 	axis := func(a Axis) bool {
 		return a.Count >= 1 && a.Count <= 4096 && (a.Labels != nil && len(a.Labels) == a.Count || a.Labels == nil && format(a.Format) && a.Offset >= 0 && a.Stride > 0)
 	}
@@ -191,14 +231,21 @@ func (m Map) check() error {
 		return fmt.Errorf("%q has a layout that cannot be written", m.Name)
 	case m.Kind != KindTable && (m.X.Count != 1 || m.Y.Count != 1 || m.Z != nil):
 		return fmt.Errorf("%q is a single %s but has %d×%d cells", m.Name, m.Kind, m.X.Count, m.Y.Count)
+	case m.Kind == KindFlag && m.Data.Float:
+		return fmt.Errorf("flag %q requires integer storage", m.Name)
 	case m.Kind == KindFlag && m.Mask == 0:
 		return fmt.Errorf("flag %q has no bit mask", m.Name)
+	case m.Shift < 0 || m.Shift > maxShift || m.Shift != 0 && m.Kind != KindTable:
+		return fmt.Errorf("%q has an output shift of %d", m.Name, m.Shift)
 	}
 	return nil
 }
 
 func typeFlags(f Format) string {
 	flags := 0
+	if f.Float {
+		flags |= xdfFloat
+	}
 	if f.Signed {
 		flags |= xdfSigned
 	}
@@ -268,6 +315,9 @@ func (m Map) cells(plane int) *xdfData {
 	out := &xdfData{Address: hex(d.Offset + plane*d.PlaneStride), Bits: strconv.Itoa(d.Bits),
 		Rows: strconv.Itoa(m.Y.Count), Cols: strconv.Itoa(m.X.Count)}
 	flags := 0
+	if d.Float {
+		flags |= xdfFloat
+	}
 	if d.Signed {
 		flags |= xdfSigned
 	}
@@ -297,7 +347,7 @@ func (m Map) xdfStrides() (major, minor int, column bool) {
 // table per plane, since an XDF table has two dimensions.
 func (d Definition) XDF() ([]byte, error) {
 	f := xdfFile{Version: "1.60", Header: xdfHeader{
-		Flags: "0x1", Title: d.Title, Description: d.Description, Author: "YotaFlash",
+		Flags: "0x1", Title: d.Title, Description: d.Description, Author: xdfAuthor,
 		Base:     &xdfBase{Offset: "0", Subtract: "0"},
 		Defaults: &xdfDefaults{Bits: "16", SigDigits: "2", OutputType: "1", Signed: "1", LSBFirst: "1", Float: "0"},
 	}}
@@ -361,7 +411,7 @@ func (d Definition) XDF() ([]byte, error) {
 					title = fmt.Sprintf("%s (plane %d of %d)", m.Name, plane+1, planes)
 				}
 				z := xdfAxis{ID: "z", Data: m.cells(plane), Units: units(m.Data.Format), Decimals: strconv.Itoa(m.Data.Digits),
-					OutputType: "1", Math: equation(m.Data.Format)}
+					OutputType: "1", Math: shifted(equation(m.Data.Format), m.Shift)}
 				f.Tables = append(f.Tables, xdfTable{UniqueID: next(), Flags: "0x0", Title: title, Description: m.Note, Members: member(m),
 					Axes: []xdfAxis{m.X.xdf("x"), m.Y.xdf("y"), z}})
 			}
@@ -469,6 +519,7 @@ type xdfReader struct {
 	base       int
 	categories map[int]string
 	warnings   []string
+	ours       bool // YotaFlash wrote the file
 }
 
 func (r *xdfReader) warn(format string, args ...any) {
@@ -496,8 +547,9 @@ func (r *xdfReader) format(title string, d *xdfData, unitsText, decimals string,
 	flags := integerOr(d.TypeFlags, 0)
 	f := Format{Bits: integerOr(d.Bits, 8), Signed: flags&xdfSigned != 0, Big: flags&xdfLSBFirst == 0, Scale: 1,
 		Digits: min(max(integerOr(decimals, 0), 0), 6)}
-	if flags&xdfFloat != 0 {
-		return f, errors.New("it holds floating-point numbers")
+	f.Float = flags&xdfFloat != 0
+	if f.Float && f.Bits != 32 {
+		return f, errors.New("only 32-bit floating-point values are supported")
 	}
 	if f.Bits != 8 && f.Bits != 16 && f.Bits != 32 {
 		return f, fmt.Errorf("its elements are %d bits", f.Bits)
@@ -590,7 +642,13 @@ func (r *xdfReader) table(t xdfTable, id string) (Map, error) {
 	if cols > 4096 || rows > 4096 {
 		return m, fmt.Errorf("it is %d×%d", cols, rows)
 	}
-	f, err := r.format(m.Name, z.Data, z.Units, z.Decimals, z.Math)
+	zMath := z.Math
+	if r.ours && zMath != nil {
+		if eq, shift := unshifted(zMath.Equation); shift > 0 {
+			m.Shift, zMath = shift, &xdfMath{Equation: eq, Vars: zMath.Vars}
+		}
+	}
+	f, err := r.format(m.Name, z.Data, z.Units, z.Decimals, zMath)
 	if err != nil {
 		return m, err
 	}
@@ -636,7 +694,7 @@ func (r *xdfReader) single(m Map, d *xdfData, unitsText, decimals string, math *
 	return m, nil
 }
 
-// ParseXDF reads a TunerPro XDF. Items it cannot show (floating point, odd
+// ParseXDF reads a TunerPro XDF. Items it cannot show (unsupported element
 // sizes, nothing stored in the image) are left out and named in Warnings.
 func ParseXDF(data []byte) (Definition, error) {
 	if !utf8.Valid(data) { // TunerPro on Windows writes its code page: read it as Latin-1
@@ -653,7 +711,7 @@ func ParseXDF(data []byte) (Definition, error) {
 	if err := decoder.Decode(&f); err != nil {
 		return Definition{}, fmt.Errorf("not an XDF definition: %w", err)
 	}
-	r := xdfReader{categories: map[int]string{}}
+	r := xdfReader{categories: map[int]string{}, ours: strings.TrimSpace(f.Header.Author) == xdfAuthor}
 	if f.Header.Base != nil {
 		r.base = integerOr(f.Header.Base.Offset, 0)
 		if integerOr(f.Header.Base.Subtract, 0) != 0 {

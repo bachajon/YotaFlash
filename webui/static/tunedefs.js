@@ -1,12 +1,13 @@
 // Definitions for the tune page: a side panel that maps a new area or edits
 // an item's name, units, scaling and layout, and XDF files: download the
-// working definition, or load a custom one for the open image. Shares
-// tune.js's state and helpers and tunehex.js's tuneHexView.
+// working definition, load a custom one for the open image, or apply and
+// download the calibration's built-in one. Shares tune.js's state and helpers
+// and tunehex.js's tuneHexView.
 
 const tuneDefine = (() => {
-  const TYPES = { u8: [8, false], i8: [8, true], u16: [16, false], i16: [16, true], u32: [32, false], i32: [32, true] };
-  const TYPE_NAMES = { u8: '8-bit', i8: '8-bit signed', u16: '16-bit', i16: '16-bit signed', u32: '32-bit', i32: '32-bit signed' };
-  const typeOf = (f) => `${f.signed ? 'i' : 'u'}${f.bits}`;
+  const TYPES = { u8: [8, false], i8: [8, true], u16: [16, false], i16: [16, true], u32: [32, false], i32: [32, true], f32: [32, false, true] };
+  const TYPE_NAMES = { u8: '8-bit', i8: '8-bit signed', u16: '16-bit', i16: '16-bit signed', u32: '32-bit', i32: '32-bit signed', f32: '32-bit float' };
+  const typeOf = (f) => `${f.float ? 'f' : f.signed ? 'i' : 'u'}${f.bits}`;
   const form = $('tunedefineform');
   const inputs = {};
   let editing = null; // the item being edited, or null while mapping a new area
@@ -146,9 +147,9 @@ const tuneDefine = (() => {
       return /^[0-9a-f]+$/i.test(t) ? parseInt(t, 16) : NaN;
     };
     const format = (p) => {
-      const [bits, signed] = TYPES[inputs[`${p}type`].value];
+      const [bits, signed, float = false] = TYPES[inputs[`${p}type`].value];
       return {
-        bits, signed, big: bits > 8 && inputs.order.value === 'big',
+        bits, signed, float, big: bits > 8 && inputs.order.value === 'big',
         scale: num(`${p}scale`, 1), add: num(`${p}add`, 0), digits: Math.max(0, Math.min(6, whole(`${p}digits`, 0))),
         unit: inputs[`${p}unit`].value.trim(), name: inputs[`${p}name`].value.trim(),
       };
@@ -164,6 +165,7 @@ const tuneDefine = (() => {
     if (!data.scale) return { error: 'The scale cannot be zero.' };
     delete item.mask;
     if (kind === 'flag') {
+      if (data.float) return { error: 'Flags require an integer data type.' };
       const mask = address('mask');
       const top = 2 ** data.bits - 1;
       if (!(mask >= 1 && mask <= top)) return { error: `The bit mask is a hex number from 1 to ${top.toString(16).toUpperCase()}.` };
@@ -212,10 +214,11 @@ const tuneDefine = (() => {
       }
     }
     if (!tuneFits(item)) return { error: `Part of it lies outside the image, which ends at ${tuneHex(tune.buf.length)}.` };
-    // A found map keeps its header while its layout is untouched.
-    const same = editing && editing.end && editing.data.offset === offset && editing.data.bits === data.bits
+    // A table keeps its output shift, and a found map its header, while its layout is untouched.
+    const same = editing && kind === 'table' && editing.data.offset === offset && editing.data.bits === data.bits
       && editing.x.count === cols && editing.y.count === rows && editing.data.rowStride === rowStride;
-    if (!same) {
+    if (!same) delete item.shift;
+    if (!same || !editing.end) {
       delete item.end;
       item.address = offset;
     }
@@ -263,9 +266,12 @@ const tuneDefine = (() => {
     locked = !!m.z || m.data.colStride !== m.data.bits / 8;
     fill(m);
     $('tunedefinedelete').hidden = false;
-    open(`Edit ${m.name}`, locked
+    const shift = m.shift
+      ? ` Its lookup shifts the result right by ${m.shift}, so the scale applies to the cells divided by ${2 ** m.shift}${locked ? '' : '; a new layout drops the shift'}.`
+      : '';
+    open(`Edit ${m.name}`, (locked
       ? 'This item\'s layout is fixed here (it has planes or is stored column by column). Its names, units and scaling can change.'
-      : 'Changes apply when you save. Download the XDF to keep them.');
+      : 'Changes apply when you save. Download the XDF to keep them.') + shift);
   }
 
   function save() {
@@ -333,8 +339,67 @@ const tuneDefine = (() => {
     }
   }
 
-  // load replaces the definition with an XDF's items. Maps found in the image
-  // and items mapped here stay listed where the file does not cover them.
+  // apply replaces the definition with a definition file's items: a loaded
+  // XDF, or the built-in one. Maps found in the image and items mapped here
+  // stay listed where the file does not cover them. It returns the items that
+  // fit and the custom items the file replaced, and changes nothing when no
+  // item fits.
+  function apply(def, name, builtin) {
+    const fits = def.maps.filter(tuneFits);
+    if (!fits.length) return { fits, replaced: [] };
+    const load = tune.nextId++;
+    fits.forEach((m, i) => { m.id = `x${load}-${i}`; });
+    const covered = new Uint8Array(tune.buf.length);
+    const values = (m) => tuneRegions(m).filter(([, , role]) => role === TUNE_DATA);
+    for (const m of fits) {
+      for (const [start, length] of values(m)) covered.fill(1, start, start + length);
+    }
+    const free = (m) => values(m).every(([start, length]) => !covered.subarray(start, start + length).includes(1));
+    const listed = tune.info.maps.filter((m) => m.origin !== 'xdf');
+    // Base maps an earlier file covered come back unless the user removed them.
+    const back = tune.base.filter((b) => !tune.removed.has(b.id) && !tune.info.maps.some((m) => m.id === b.id));
+    const rest = [...listed, ...structuredClone(back)].filter(free).sort((a, b) => a.address - b.address);
+    // Items mapped or redefined here give way where the file covers their values.
+    const replaced = listed.filter((m) => m.origin === 'user' && !free(m));
+    // An earlier file's items are gone, and with them their removals.
+    tune.removed = new Set([...tune.removed].filter((id) => tune.base.some((b) => b.id === id)));
+    tune.defs.file = name;
+    tune.defs.builtin = builtin;
+    tune.defs.edited = tune.defs.edited && (rest.some((m) => m.origin === 'user') || tune.removed.size > 0);
+    tuneSetMaps([...fits, ...rest], fits[0].id);
+    for (const warning of def.warnings || []) log(`tune: ${name}: ${warning}`);
+    if (replaced.length) log(`tune: ${name} replaced ${replaced.length} custom item${replaced.length === 1 ? '' : 's'}: ${replaced.map((m) => m.name).join(', ')}`);
+    return { fits, replaced };
+  }
+
+  const replacedNote = (replaced) => (replaced.length ? `${replaced.length} custom item${replaced.length === 1 ? '' : 's'} replaced` : '');
+
+  // mismatch says why the open image does not have a definition's layout, by
+  // the check the server runs before it applies a built-in XDF
+  // (internal/tune/builtin.go): the image is the size of the file's region, and
+  // every table whose X axis is stored in 16 bits has its dims header just
+  // before X. Only the items inside the image are checked; '' when they pass
+  // or none has a header to check.
+  function mismatch(def, name) {
+    const size = (n) => (n > 0 && n % 65536 === 0 ? `${n / 1048576} MiB` : `${n} bytes`);
+    if (def.size && def.size !== tune.buf.length) return `${name} is for ${size(def.size)} images; this one is ${size(tune.buf.length)}`;
+    const before = (x, words) => tune.dv.getUint16(x.offset - 2 * words, !x.big);
+    let headers = 0;
+    let differ = 0;
+    for (const m of def.maps) {
+      const x = m.x;
+      if (x.labels || x.bits !== 16 || !tuneFits(m)) continue;
+      headers++;
+      const ok = x.offset >= 8 && (m.y.labels
+        ? before(x, 2) === x.count // [n][shift] X
+        : [2, 3, 4].some((words) => before(x, words) === x.count && before(x, words - 1) === m.y.count)); // [nx][ny], [nx][ny][shift], [nx][ny][nz][shift] X
+      if (!ok) differ++;
+    }
+    return differ ? `${differ} of ${headers} table headers differ from ${name}` : '';
+  }
+
+  // load replaces the definition with an XDF's items. A file for another
+  // build or size still loads, and the toast and the log say so.
   async function load(file) {
     $('tunedefs').open = false;
     if (!tune.buf) {
@@ -351,40 +416,61 @@ const tuneDefine = (() => {
       toast(`Could not read ${file.name}: ${e.message}`, 'error');
       return;
     }
-    const fits = def.maps.filter(tuneFits);
-    const outside = def.maps.length - fits.length;
+    const problem = mismatch(def, file.name);
+    const { fits, replaced } = apply(def, file.name, false);
     if (!fits.length) {
-      toast(`${file.name} has no items inside this image`, 'error');
+      toast(`${file.name} has no items inside this image${problem ? ` · ${problem}` : ''}`, 'error');
       return;
     }
-    const load = tune.nextId++;
-    fits.forEach((m, i) => { m.id = `x${load}-${i}`; });
-    const covered = new Uint8Array(tune.buf.length);
-    const values = (m) => tuneRegions(m).filter(([, , role]) => role === TUNE_DATA);
-    for (const m of fits) {
-      for (const [start, length] of values(m)) covered.fill(1, start, start + length);
-    }
-    const free = (m) => values(m).every(([start, length]) => !covered.subarray(start, start + length).includes(1));
-    const listed = tune.info.maps.filter((m) => m.origin !== 'xdf');
-    // Base maps an earlier XDF covered come back unless the user removed them.
-    const back = tune.base.filter((b) => !tune.removed.has(b.id) && !tune.info.maps.some((m) => m.id === b.id));
-    const rest = [...listed, ...structuredClone(back)].filter(free).sort((a, b) => a.address - b.address);
-    tune.defs.file = file.name;
-    tuneSetMaps([...fits, ...rest], fits[0].id);
-    for (const warning of def.warnings || []) log(`tune: ${file.name}: ${warning}`);
-    const notes = [outside ? `${outside} outside this image left out` : '', (def.warnings || []).length ? `${def.warnings.length} notes in the log` : ''].filter(Boolean);
-    log(`tune: loaded ${fits.length} items from ${file.name}`);
-    toast(`Loaded ${fits.length} items from ${file.name}${notes.length ? ' · ' + notes.join(' · ') : ''}`, outside ? 'info' : 'success');
+    const outside = def.maps.length - fits.length;
+    const notes = [problem, outside ? `${outside} outside this image left out` : '', replacedNote(replaced),
+      (def.warnings || []).length ? `${def.warnings.length} notes in the log` : ''].filter(Boolean);
+    log(`tune: loaded ${fits.length} items from ${file.name}${problem ? `; ${problem}` : ''}`);
+    toast(`Loaded ${fits.length} items from ${file.name}${notes.length ? ' · ' + notes.join(' · ') : ''}`, problem || outside || replaced.length ? 'info' : 'success');
   }
 
-  // reset drops a loaded XDF and every definition edit.
+  // applyBuiltin puts the calibration's built-in definition in place, as Load
+  // XDF does with a file. The server sends it only for an image that passed
+  // the file's layout check.
+  function applyBuiltin() {
+    $('tunedefs').open = false;
+    const builtin = tune.info && tune.info.builtin;
+    if (!builtin || !builtin.applies) return;
+    close();
+    const { fits, replaced } = apply(structuredClone(builtin.definition), builtin.file, true);
+    log(`tune: applied the built-in definition ${builtin.file}, ${fits.length} items`);
+    toast(`Built-in definition ${builtin.file} · ${fits.length} items${replaced.length ? ' · ' + replacedNote(replaced) : ''}`, replaced.length ? 'info' : 'success');
+  }
+
+  // downloadBuiltin saves the built-in XDF as shipped, for TunerPro.
+  async function downloadBuiltin() {
+    $('tunedefs').open = false;
+    const builtin = tune.info && tune.info.builtin;
+    if (!builtin || !builtin.applies) return;
+    try {
+      const res = await fetch(`/api/tune/xdf/builtin?file=${encodeURIComponent(builtin.file)}&token=${TOKEN}`);
+      if (!res.ok) throw await failure(res);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(await res.blob());
+      a.download = builtin.file;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      log(`tune: saved the built-in ${builtin.file}`);
+      toast(`Saved ${builtin.file}`, 'success');
+    } catch (e) {
+      log('tune: built-in XDF download failed: ' + e.message);
+      toast('Could not download the built-in XDF: ' + e.message, 'error');
+    }
+  }
+
+  // reset drops the built-in or a loaded XDF and every definition edit.
   function reset() {
     $('tunedefs').open = false;
     close();
-    tune.defs = { file: '', edited: false };
+    tune.defs = { file: '', builtin: false, edited: false };
     tune.removed = new Set();
     tuneSetMaps(structuredClone(tune.base));
-    toast('Definitions are back to the model base');
+    toast(tune.info.profile ? 'Definitions are back to the model base' : 'Definitions are back to the maps found in the image');
   }
 
   // ---- wiring ---------------------------------------------------------------------------
@@ -404,6 +490,8 @@ const tuneDefine = (() => {
     if (file) await load(file);
   });
   $('tunedefsreset').addEventListener('click', reset);
+  $('tunedefsbuiltin').addEventListener('click', applyBuiltin);
+  $('tunexdfbuiltin').addEventListener('click', downloadBuiltin);
   $('tunedefsnew').addEventListener('click', () => {
     $('tunedefs').open = false;
     tuneSetView('hex');
@@ -416,5 +504,5 @@ const tuneDefine = (() => {
   });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('tunedefs').open = false; });
 
-  return { create, edit, close, load };
+  return { create, edit, close, load, applyBuiltin };
 })();

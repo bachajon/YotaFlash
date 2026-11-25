@@ -81,10 +81,12 @@ hardware.
 
 ### Tune
 
-Open a BIN or choose **Open in Tune** after a read. The model profile names
-recognized maps. Use **Definitions** to download the working XDF, load an XDF
-alongside found maps, or reset to the model base. **Edit definition** changes
-an item’s layout and display without editing the BIN.
+Open a BIN (a 2 MiB or 1.5 MiB engine BIN, or a 1.25 MiB TCM BIN), or choose
+**Open in Tune** after a read. The model profile names recognized maps, and a
+recognized calibration gets its built-in definition (see below). Use
+**Definitions** to apply or download the built-in XDF, download the working
+XDF, load an XDF alongside found maps, or reset to the model base. **Edit
+definition** changes an item’s layout and display without editing the BIN.
 
 Switch to **Hex** to inspect bytes. Enter a hex offset in **Go to** and select
 a range with the mouse or Shift and the arrow keys. **Map selection** opens the
@@ -101,44 +103,93 @@ Revert buttons. Click a row or column header to select it, or the top-left
 corner to select the whole grid. Hold Command (macOS) or Ctrl to add a
 cell, row, or column to the current selection. **Smooth** averages each selected cell with
 its selected neighbors in one pass. Undo and redo cover every edit. **Save BIN** downloads the
-image with its ROM checksums corrected; **Send to Read & Write** loads that
-corrected image as the write image. Nothing is written to an ECU from this
-page.
+image with its ROM checksums corrected; an engine image must also pass the
+writer's offline checks. **Send to Read & Write** loads that corrected image as
+the write image. For an engine image that fails those checks both buttons are
+off, with the reason in their tooltip. The writer programs engine ECMs only, so
+Send is off for a TCM image, which **Save BIN** still corrects. Nothing is
+written to an ECU from this page.
+
+#### Built-in definitions
+
+YotaFlash bundles the 14 calibration-map XDFs of the Tacoma research
+repository ([list](../internal/tune/xdfs/README.md)), one per software build:
+shift, lock-up, pedal, torque and idle for the automatic engines, pedal,
+torque, launch and idle for the manual ones, and line pressure, shift
+execution, torque-down and flex lock-up for the TCMs. Every engine definition also includes two AFR planes for best-torque spark, four knock-limit surfaces and 39 knock-control settings. Detector values and sample windows use 32-bit floats. They cover 13 engine and
+5 TCM calibration IDs. Opening an image looks up its ID at `0x100C`, then
+checks the image before anything is applied: it must be the size of the
+file's region, every item must lie inside it, and every table whose X axis is
+stored in 16 bits must have its dims header just before X, with a curve's
+count at X-4 (`[n][sh]`) and a table's X and Y counts in the slots of
+`[nx][ny]`, `[nx][ny][sh]` or `[nx][ny][nz][sh]`. With another build's image
+the tables sit elsewhere, and the Virtual ECU's synthetic image carries the
+real ID `89663-04B82-`.
+
+An image that passes gets the definition the way **Load XDF** applies a file:
+the status line and the Definitions menu name it, and maps found in the image
+stay listed where it does not cover them. One that fails gets nothing; the log
+and the menu say why (on the Virtual ECU's image, `286 of 286 table headers
+differ from 89663-04B81-04B82-04B83.xdf`). **Reset to the model base** drops
+it, **Apply the built-in definition** puts it back, and a loaded XDF replaces
+it. Either file replaces the custom items over its tables, and the toast
+counts them. **Load XDF** checks its file's size and headers against the image
+the same way and says in the toast and the log when they differ; the file
+loads either way. **Download the built-in XDF** saves the file as shipped, for
+TunerPro.
 
 Maps are found, not looked up by address. The images describe their own maps:
-a header is a zero-terminated list of dimension sizes, followed at once by
-signed 16-bit little-endian data.
+a header of signed 16-bit little-endian words gives the sizes and an output
+shift, and the axes and values follow at once.
 
 | Header | Layout |
 | --- | --- |
-| `[nx][ny][0]` | X axis, then `ny` rows of `[row key][nx values]` |
-| `[nx][ny][nz][0]` | X, Y and Z axes, then `nz` planes of `ny` rows of `nx` values |
+| `[nx][ny][sh]` | X axis, then `ny` rows of `[row key][nx values]` |
+| `[nx][ny][nz][sh]` | X, Y and Z axes, then `nz` planes of `ny` rows of `nx` values |
 
-This was read from the bench 04B82 image, where each map ends exactly where
-the next header begins, and it finds about 300 maps in each of the nine 2 MiB
-Tacoma calibrations checked (04A61 to 04C21). What a map controls is a
-separate question: unnamed maps show their raw numbers.
+This is how the lookup routines decompiled from 04B31 read them: the result is
+shifted right by `sh`, and a 3D map has up to 25 planes. Every map the code
+loads in the Tacoma calibrations has `sh` = 0; a map with a shift says
+`output = cell >> sh` in its name and shows its cells divided by 2^`sh`, as
+its XDF equation `(X/2^sh)` does in TunerPro. Checked against the engine
+census in the Tacoma research repository, the scan finds every 2D and 3D map
+in the 13 engine images (279 to 363 each) except the 14 per 2 MiB image whose
+axes are constant and the census's 2 to 5 shifted entries per image,
+small-integer records that no code or pointer refers to, and no other; it
+finds none in the TCM images. What a map controls is a separate question:
+unnamed maps show their raw numbers.
 
-One definition is named so far, matched by its axes instead of an address:
+The model base names one definition so far, matched by its axes instead of an
+address:
 
-- **Cold idle-up** (three maps per image, at `0x022E26`, `0x022E8A` and
-  `0x022EEE` in 04B82). The X axis reads -30 to 80 °C at 0.625 °C per count
-  and the values read 1800, 1200, 880, 560, 400, 340 … 0 rpm at 0.78125 rpm
-  per count, so it looks like idle speed added while the engine is cold. It is
-  a **candidate**: the meaning is inferred from the axis and values and has
-  not been confirmed on a vehicle. The base warm-idle target has not been
-  located.
+- **After-start enrichment** (three maps in each of the eleven 2 MiB
+  calibrations, at `0x022E26`, `0x022E8A` and `0x022EEE` in 04B82). The X axis
+  reads -30 to 80 °C (90 °C in the third) at 0.625 °C per count; the values are
+  fuel added after a start, 512 counts = +100 % (rows 0 and 1 fall from +450 %
+  at -30 °C to 0, row 2 from +520 % to +6 %). Traced in the 04B31 code, which
+  posts it to the fuel-enrichment requests. The Tacoma XDFs leave it out as
+  emissions-relevant. The idle target is the warm base byte table and the
+  coolant curves, which the built-in XDFs define.
 
-The editor and plots run in the browser; the Go backend finds the maps
-(`POST /api/tune/open`) and corrects the checksums (`POST /api/tune/finalize`),
-using the same offline checks as the writer. The plots are drawn on a canvas
-with no library, since the page loads only its own files. The virtual ECU's
-image carries three synthetic demo maps (a cold idle-up map with made-up
+The editor and plots run in the browser; the Go backend finds the maps and
+checks the built-in definition (`POST /api/tune/open`), corrects the checksums
+and, for an engine image, applies the writer's offline checks
+(`POST /api/tune/finalize`), and serves a bundled XDF by its file name
+(`GET /api/tune/xdf/builtin?file=`). The plots are drawn on a canvas with no
+library, since the page loads only its own files. The virtual ECU's image
+carries three synthetic demo maps (an after-start enrichment map with made-up
 values, a 16×12 surface and a two-plane map), so the whole loop can be tried
 without a file: Read ECU, Open in Tune, edit, Send to Read & Write, write.
 
 `TestScanRealImages` checks the scanner and the definition against real
-calibrations when `YOTAFLASH_TUNE_IMAGES` points at a directory of BINs.
+calibrations when `YOTAFLASH_TUNE_IMAGES` points at a directory of BINs. With
+the same variable, `TestBuiltinsOnStockImages` and
+`TestIntegrationTuneStockImages` open each image with its own XDF,
+`TestBuiltinsRefuseOtherBuilds` checks that every XDF refuses every other
+build, and `TestBuiltinsRefuseDisplacedImages` that it refuses its own image
+moved 2 to 8 bytes. With `YOTAFLASH_TACOMA_REPO`,
+`TestBuiltinsMatchTheTacomaRepo` compares the bundled files with the Tacoma
+checkout.
 
 ### Write and recovery
 

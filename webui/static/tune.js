@@ -13,7 +13,8 @@ const tune = {
   odv: null,  // DataView of orig
   info: null, // the server's summary; info.maps is the working definition
   base: [],   // the maps as the server found them: the model base
-  defs: { file: '', edited: false }, // a loaded XDF's name; edited since the last XDF download
+  // The definition file in use, a loaded XDF or the built-in one; edited since the last XDF download.
+  defs: { file: '', builtin: false, edited: false },
   map: null,
   plane: 0,
   sel: null,  // selected rectangle {r0, c0, r1, c1}, anchor first
@@ -38,13 +39,15 @@ const TUNE_DATA = 3;
 // bits, signed, big-endian, then raw * scale + add.
 function tuneRead(dv, f, off) {
   if (off < 0 || off + f.bits / 8 > dv.byteLength) return 0;
+  if (f.float) return dv.getFloat32(off, !f.big);
   if (f.bits === 8) return f.signed ? dv.getInt8(off) : dv.getUint8(off);
   if (f.bits === 32) return f.signed ? dv.getInt32(off, !f.big) : dv.getUint32(off, !f.big);
   return f.signed ? dv.getInt16(off, !f.big) : dv.getUint16(off, !f.big);
 }
 
 function tuneWrite(dv, f, off, raw) {
-  if (f.bits === 8) dv.setUint8(off, raw);
+  if (f.float) dv.setFloat32(off, raw, !f.big);
+  else if (f.bits === 8) dv.setUint8(off, raw);
   else if (f.bits === 32) dv.setUint32(off, raw, !f.big);
   else dv.setUint16(off, raw, !f.big);
 }
@@ -53,24 +56,33 @@ const tuneLimits = (f) => (f.signed ? [-(2 ** (f.bits - 1)), 2 ** (f.bits - 1) -
 const tuneCell = (m, plane, r, c) => m.data.offset + plane * m.data.planeStride + r * m.data.rowStride + c * m.data.colStride;
 const tunePlanes = (m) => (m.z ? m.z.count : 1);
 
+// tuneScale is what one raw count of a cell shows as. A table whose lookup
+// shifts its result right (m.shift) shows that output, cell / 2^shift, as its
+// XDF equation (X/2^shift) does in TunerPro.
+const tuneScale = (m) => m.data.scale / 2 ** (m.shift || 0);
+
 // tuneShown is a cell in display units; a flag reads 1 (on) or 0.
 function tuneShown(m, dv, off) {
   const raw = tuneRead(dv, m.data, off);
-  return m.kind === 'flag' ? +((raw & m.mask) !== 0) : raw * m.data.scale + (m.data.add || 0);
+  return m.kind === 'flag' ? +((raw & m.mask) !== 0) : raw * tuneScale(m) + (m.data.add || 0);
 }
 
 // tuneStored is the raw number that shows as v in a cell now holding old.
 function tuneStored(m, v, old) {
   if (m.kind === 'flag') return (v ? old | m.mask : old & ~m.mask) >>> 0;
+  if (m.data.float) {
+    const raw = Math.fround((v - (m.data.add || 0)) / tuneScale(m));
+    return Number.isFinite(raw) ? raw : old;
+  }
   const [lo, hi] = tuneLimits(m.data);
-  return Math.max(lo, Math.min(hi, Math.round((v - (m.data.add || 0)) / m.data.scale)));
+  return Math.max(lo, Math.min(hi, Math.round((v - (m.data.add || 0)) / tuneScale(m))));
 }
 
 // tuneDiffers reports a cell that no longer holds what the opened file did.
 function tuneDiffers(m, off) {
   const now = tuneRead(tune.dv, m.data, off);
   const was = tuneRead(tune.odv, m.data, off);
-  return m.kind === 'flag' ? ((now ^ was) & m.mask) !== 0 : now !== was;
+  return m.kind === 'flag' ? ((now ^ was) & m.mask) !== 0 : !(now === was || (Number.isNaN(now) && Number.isNaN(was)));
 }
 
 const tuneAxis = (a, i) => (a.labels ? a.labels[i] : tuneRead(tune.dv, a, a.offset + i * a.stride) * a.scale + (a.add || 0));
@@ -79,7 +91,7 @@ const tuneText = (m, v) => (m.kind === 'flag' ? (v ? 'On' : 'Off') : tuneFmt(v, 
 const tuneUnit = (part) => (part.unit ? ` ${part.unit}` : '');
 const tuneLabel = (part, fallback) => (part.name || fallback) + (part.unit ? ` (${part.unit})` : '');
 const tuneHex = (n) => '0x' + n.toString(16).toUpperCase().padStart(6, '0');
-const tuneType = (f) => `${f.signed ? 'i' : 'u'}${f.bits}${f.big && f.bits > 8 ? ' BE' : ''}`;
+const tuneType = (f) => `${f.float ? 'f' : f.signed ? 'i' : 'u'}${f.bits}${f.big && f.bits > 8 ? ' BE' : ''}`;
 function tuneDims(m) {
   if (m.kind === 'value') return 'single value';
   if (m.kind === 'flag') return `bits 0x${m.mask.toString(16).toUpperCase()}`;
@@ -144,7 +156,7 @@ async function tuneOpen(name, data) {
   tune.odv = new DataView(tune.orig.buffer);
   tune.info = info;
   tune.base = structuredClone(info.maps);
-  tune.defs = { file: '', edited: false };
+  tune.defs = { file: '', builtin: false, edited: false };
   tune.removed = new Set();
   tune.undo = [];
   tune.redo = [];
@@ -160,6 +172,12 @@ async function tuneOpen(name, data) {
   tuneHexView.reset();
   log(`tune: opened ${name}, ${info.maps.length} maps`);
   tuneSetMaps(info.maps);
+  // The server sends the built-in definition only for an image with its layout.
+  const builtin = info.builtin;
+  if (builtin && builtin.applies) tuneDefine.applyBuiltin();
+  else if (builtin) log(`tune: built-in definition not applied: ${builtin.reason}`);
+  if (!info.savable) log(`tune: Save BIN and Send to Read & Write are off for this image: ${info.saveError}`);
+  else if (!info.writable) log(`tune: Send to Read & Write is off for this image: ${info.writeError}`);
   return true;
 }
 
@@ -180,7 +198,15 @@ function tuneSetMaps(maps, select) {
     $('tunetitle').textContent = 'No maps found';
     $('tunebadge').hidden = true;
     $('tunemeta').textContent = '';
-    $('tunenote').textContent = 'This image has none of the self-describing map headers YotaFlash looks for (2 MiB Tacoma engine calibrations have about 300). Open the hex view to map an area yourself, or load an XDF.';
+    const builtin = tune.info.builtin;
+    $('tunenote').textContent = [
+      'This image has none of the self-describing map headers YotaFlash looks for.',
+      builtin && !builtin.applies ? `Its built-in definition is not applied: ${builtin.reason}.` : '',
+      builtin && builtin.applies ? 'Its built-in definition is not in use: Definitions › Apply the built-in definition puts it back.' : '',
+      builtin ? '' : 'Maps are found in 2 MiB and 1.5 MiB engine BINs, and a calibration with a built-in XDF gets it on open.',
+      'Open the hex view to map an area yourself, or load an XDF.',
+    ].filter(Boolean).join(' ');
+    tuneFoldNote(true);
     $('tunetable').replaceChildren();
     $('tuneaxes').textContent = '';
     $('tunepanes').hidden = true;
@@ -207,10 +233,12 @@ function tuneRenderList() {
       b.type = 'button';
       const active = tune.map && tune.map.id === m.id;
       b.className = `flex w-full items-center gap-2 rounded-field px-2 py-1.5 text-left text-sm hover:bg-base-content/10 ${active ? 'bg-primary/20 text-base-content' : 'text-base-content/75'}`;
+      b.title = m.category ? `${m.name} · ${m.category}` : m.name;
       const label = document.createElement('span');
       label.className = 'min-w-0 flex-1';
       const title2 = document.createElement('span');
-      title2.className = m.origin !== 'scan' ? 'block truncate font-medium' : 'block truncate font-mono text-xs';
+      // A built-in item's name runs to about 60 characters: two lines keep its gear or [tag] in view.
+      title2.className = m.origin !== 'scan' ? 'block line-clamp-2 font-medium wrap-break-word' : 'block truncate font-mono text-xs';
       title2.textContent = m.name;
       label.append(title2);
       if (m.origin !== 'scan') {
@@ -236,7 +264,8 @@ function tuneRenderList() {
   };
   const maps = tune.info ? tune.info.maps.filter(show) : [];
   const nodes = [
-    ...group('Custom', maps.filter((m) => m.origin === 'user' || m.origin === 'xdf')),
+    ...group(tune.defs.builtin ? 'Built-in definition' : 'Loaded XDF', maps.filter((m) => m.origin === 'xdf')),
+    ...group('Custom', maps.filter((m) => m.origin === 'user')),
     ...group('Model base', maps.filter((m) => m.origin === 'profile')),
     ...group('Found in the image', maps.filter((m) => m.origin === 'scan')),
   ];
@@ -261,25 +290,42 @@ function tuneSelect(id, plane = 0) {
   $('tunetitle').textContent = m.name;
   $('tunepanes').hidden = false;
   $('tunebadge').hidden = false;
-  $('tunebadge').textContent = m.confidence ? 'Candidate' : { scan: 'Found by structure', profile: 'Model base', xdf: 'From the XDF', user: 'Custom' }[m.origin];
+  $('tunebadge').textContent = m.confidence ? 'Candidate' : { scan: 'Found by structure', profile: 'Model base', xdf: tune.defs.builtin ? 'Built-in definition' : 'From the XDF', user: 'Custom' }[m.origin];
   $('tunebadge').className = m.confidence ? 'badge badge-soft badge-warning text-xs' : 'badge badge-soft text-xs';
-  $('tunemeta').textContent = `${tuneHex(m.address)} · ${tuneDims(m)} · ${tuneType(m.data)}`;
+  $('tunemeta').textContent = [tuneHex(m.address), tuneDims(m), tuneType(m.data), m.category].filter(Boolean).join(' · ');
+  const raw = m.shift
+    ? `the axes are the raw 16-bit numbers and the values the cells divided by ${2 ** m.shift}: the lookup shifts its result right by ${m.shift}`
+    : 'the axes and values are the raw 16-bit numbers';
   $('tunenote').textContent = m.note || (m.origin === 'scan'
-    ? 'Found from its header in the image. What it controls and its units are not known yet, so the axes and values are the raw 16-bit numbers. Edit definition names it.'
+    ? `Found from its header in the image. What it controls and its units are not known yet, so ${raw}. Edit definition names it.`
     : '');
   if (m.data.math) $('tunenote').textContent += ` Its XDF equation (${m.data.math}) is not a plain scale and offset, so the values show raw.`;
+  tuneFoldNote(true);
 
-  // Planes of a 3D map.
+  // Planes of a 3D map: a button each, or a list for more than 8 (a map has up to 25).
   $('tuneplanes').hidden = !m.z;
   if (m.z) {
-    $('tuneplanes').replaceChildren(...Array.from({ length: m.z.count }, (_, k) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = `btn btn-xs join-item ${k === plane ? 'btn-primary' : 'btn-soft'}`;
-      b.textContent = `Plane ${tuneFmt(tuneAxis(m.z, k), m.z)}${tuneUnit(m.z)}`;
-      b.addEventListener('click', () => tuneSelect(m.id, k));
-      return b;
-    }));
+    const label = (k) => `Plane ${tuneFmt(tuneAxis(m.z, k), m.z)}${tuneUnit(m.z)}`;
+    const focused = $('tuneplanes').contains(document.activeElement);
+    if (m.z.count <= 8) {
+      $('tuneplanes').replaceChildren(...Array.from({ length: m.z.count }, (_, k) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `btn btn-xs ${k === plane ? 'btn-primary' : 'btn-soft'}`;
+        b.textContent = label(k);
+        b.addEventListener('click', () => tuneSelect(m.id, k));
+        return b;
+      }));
+    } else {
+      const pick = document.createElement('select');
+      pick.className = 'select select-xs w-auto';
+      pick.setAttribute('aria-label', 'Plane');
+      pick.append(...Array.from({ length: m.z.count }, (_, k) => new Option(`${label(k)} · ${k + 1} of ${m.z.count}`, k)));
+      pick.value = String(plane);
+      pick.addEventListener('change', () => tuneSelect(m.id, +pick.value));
+      $('tuneplanes').replaceChildren(pick);
+      if (focused) pick.focus();
+    }
   }
 
   // A step that suits the values: 25 rpm, or about 1% of a raw map's range.
@@ -310,6 +356,19 @@ function tuneSelect(id, plane = 0) {
   tuneRenderList();
   tuneUpdateBar();
   tuneHexView.paint();
+}
+
+// tuneFoldNote shows the note in three lines with More, or in full. An XDF
+// item's description runs to about 900 characters, so the full note scrolls
+// past 10rem and leaves the table and plot their room.
+function tuneFoldNote(folded) {
+  const note = $('tunenote');
+  note.classList.toggle('line-clamp-3', folded);
+  note.classList.toggle('max-h-40', !folded);
+  note.classList.toggle('overflow-y-auto', !folded);
+  $('tunenotemore').textContent = folded ? 'More' : 'Less';
+  $('tunenotemore').setAttribute('aria-expanded', String(!folded));
+  $('tunenotemore').hidden = folded && note.scrollHeight <= note.clientHeight;
 }
 
 function tuneRange() {
@@ -352,7 +411,7 @@ function tuneRenderTable() {
   corner.append(tuneHeaderButton(corner, 'Select all cells', '', tuneSelectAll));
   head.append(corner);
   $('tuneaxes').textContent = table
-    ? `Columns → ${tuneLabel(m.x, 'X')} · Rows ↓ ${tuneLabel(m.y, 'Y')} · Cells: ${tuneLabel(m.data, 'raw value')}`
+    ? `Columns → ${tuneLabel(m.x, 'X')} · Rows ↓ ${tuneLabel(m.y, 'Y')} · Cells: ${tuneLabel(m.data, m.shift ? `raw value / ${2 ** m.shift}` : 'raw value')}`
     : m.kind === 'flag' ? 'On when the masked bits are set' : tuneLabel(m.data, 'Raw value');
   for (let c = 0; c < m.x.count; c++) {
     const th = document.createElement('th');
@@ -511,7 +570,7 @@ function tuneEdit(next) {
   }
   if (!changes.length) return;
   // The entry keeps the number format, so it replays after the item is redefined.
-  const f = { bits: m.data.bits, signed: m.data.signed, big: m.data.big };
+  const f = { bits: m.data.bits, signed: m.data.signed, float: m.data.float, big: m.data.big };
   for (const [off, , raw] of changes) tuneWrite(tune.dv, f, off, raw);
   tune.undo.push({ map: m.id, plane: tune.plane, sel: tune.sel, f, changes });
   tune.redo = [];
@@ -584,27 +643,52 @@ function tuneUpdateBar() {
   $('tunechanged').textContent = `${cells} cell${cells === 1 ? '' : 's'} changed in ${tune.changed.size} map${tune.changed.size === 1 ? '' : 's'}`;
   $('tuneundo').disabled = tune.undo.length === 0;
   $('tuneredo').disabled = tune.redo.length === 0;
-  const savable = !!tune.info && tune.info.checksums !== 'unknown';
+  const info = tune.info;
+  // Save BIN applies the writer's offline checks to an engine image; the writer
+  // programs engine ECMs only, so a TCM image can be saved but not sent.
+  const savable = !!info && info.savable;
+  const sendable = savable && info.writable;
   $('tunesave').disabled = !savable;
-  $('tunesend').disabled = !savable;
-  if (!tune.info) return;
+  $('tunesave').title = info && !savable ? `Not for this image: ${info.saveError}` : 'Correct the ROM checksums and download the BIN';
+  $('tunesend').disabled = !sendable;
+  $('tunesend').title = info && !sendable ? `Not for this image: ${info.writeError}` : 'Correct the ROM checksums and load the BIN as the write image';
+  if (!info) return;
 
-  const maps = tune.info.maps;
+  const maps = info.maps;
   const found = maps.filter((m) => m.origin === 'scan').length;
-  const custom = maps.filter((m) => m.origin === 'user' || m.origin === 'xdf').length;
+  const fromFile = maps.filter((m) => m.origin === 'xdf').length;
+  const custom = maps.filter((m) => m.origin === 'user').length;
   const named = maps.filter((m) => m.origin === 'profile').length;
-  const checks = { ok: 'checksums valid', stale: 'checksums need correcting (Save does it)', unknown: 'no checksum profile: cannot be saved for writing' }[tune.info.checksums];
-  $('tuneinfo').textContent = [tune.info.calibration, fmtBytes(tune.info.bytes), `${maps.length} item${maps.length === 1 ? '' : 's'}`, checks].filter(Boolean).join(' · ');
-  const profile = tune.info.profile;
-  const parts = [profile
-    ? `Model base: ${profile.name}, ${named} named.`
-    : 'No model base for this calibration: its maps are found by structure only.'];
-  if (tune.defs.file) parts.push(`Loaded ${tune.defs.file}.`);
+  const builtin = info.builtin;
+  const inUse = tune.defs.builtin ? `built-in ${tune.defs.file}` : tune.defs.file ? `loaded ${tune.defs.file}` : '';
+  const checks = { ok: 'checksums valid', stale: 'checksums need correcting (Save does it)', unknown: 'no checksum profile: cannot be saved for writing' }[info.checksums];
+  // The checksum state comes before the file name, which the Definitions menu also gives.
+  const line = [info.calibration, fmtBytes(info.bytes), `${maps.length} item${maps.length === 1 ? '' : 's'}`, checks, inUse].filter(Boolean).join(' · ');
+  $('tuneinfo').textContent = line;
+  $('tuneinfo').title = line;
+  const profile = info.profile;
+  const parts = [];
+  if (!profile) parts.push(`No model base for this calibration${tune.defs.file || builtin?.applies ? '.' : ': its maps are found by structure only.'}`);
+  else if (tune.base.some((m) => m.origin === 'profile')) parts.push(`Model base: ${profile.name}, ${named} named.`);
+  else parts.push(`Model base: ${profile.name}; it names no map in this image.`);
+  if (tune.defs.file) parts.push(`${tune.defs.builtin ? 'Built-in definition' : 'Loaded'} ${tune.defs.file}: ${fromFile} items.`);
+  const none = `No built-in definition for ${info.calibration || 'this image'}`;
+  if (!builtin) parts.push(`${none}.`);
+  else if (!builtin.applies) parts.push(`Built-in definition not applied: ${builtin.reason}.`);
+  else if (!tune.defs.builtin) parts.push(`Built-in definition ${builtin.file} not in use.`);
   if (custom) parts.push(`${custom} custom.`);
   parts.push(`${found} found by structure.`);
   if (tune.defs.edited) parts.push('Edited: download the XDF to keep the changes.');
   $('tunedefsinfo').textContent = parts.join(' ');
   $('tunedefsreset').disabled = !tune.defs.file && !tune.defs.edited;
+  const usable = !!builtin?.applies;
+  // Applying it again changes nothing while no item is custom and none of its items (ids x…) is removed.
+  const unchanged = usable && tune.defs.builtin && !custom && ![...tune.removed].some((id) => id.startsWith('x'));
+  $('tunedefsbuiltin').disabled = !usable || unchanged;
+  $('tunexdfbuiltin').disabled = !usable;
+  $('tunedefsbuiltin').title = !usable ? builtin?.reason || none
+    : unchanged ? `${builtin.file} is in use, unchanged` : `${builtin.title} (${builtin.file})`;
+  $('tunexdfbuiltin').title = usable ? `${builtin.file} as shipped, for TunerPro` : builtin?.reason || none;
 }
 
 // tuneSetView shows the map editor or the hex view.
@@ -825,6 +909,9 @@ $('tunetohex').addEventListener('click', () => {
   tuneHexView.show(tune.map.address);
 });
 $('tuneedit').addEventListener('click', () => { if (tune.map) tuneDefine.edit(tune.map); });
+$('tunenotemore').addEventListener('click', () => tuneFoldNote(!$('tunenote').classList.contains('line-clamp-3')));
+// A folded note that now fits, or no longer fits, its three lines.
+new ResizeObserver(() => { if ($('tunenote').classList.contains('line-clamp-3')) tuneFoldNote(true); }).observe($('tunenote'));
 $('tuneflag').addEventListener('change', () => tuneEdit(() => +$('tuneflag').checked));
 // The dump of a finished read opens straight in the editor.
 $('totune').addEventListener('click', async () => {
