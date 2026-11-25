@@ -103,13 +103,16 @@ type backend struct {
 }
 
 type input struct {
-	Transport string
-	Size      string
-	Module    string // read: engine (default) or transmission
-	Hex       string
-	Target    string   // console: engine (default), transmission or obd
-	Codes     []string // DTCs to clear, e.g. P0171-00
-	All       bool     // clear every code
+	ExpectedVIN    *string // an explicit empty string denotes an unprogrammed ECM
+	VIN            string
+	ClearEmissions bool
+	Transport      string
+	Size           string
+	Module         string // read: engine (default) or transmission
+	Hex            string
+	Target         string   // console: engine (default), transmission or obd
+	Codes          []string // DTCs to clear, e.g. P0171-00
+	All            bool     // clear every code
 }
 
 var sizes = map[string]int{"Auto": 0, "1.28M": 0x140000, "1.5M": 0x180000, "2M": 0x200000}
@@ -347,6 +350,38 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		reply(w, 200, event{"ok": sha256.Sum256(image) == sha256.Sum256(got), "bytes": len(got)})
+	case "/api/vin/read", "/api/vin/write":
+		write := r.URL.Path == "/api/vin/write"
+		if write {
+			if in.ExpectedVIN == nil || !in.ClearEmissions {
+				failure(w, 400, errors.New("confirm the current VIN and the emissions clear"))
+				return
+			}
+			if err := ecu.ValidateVINChange(*in.ExpectedVIN, in.VIN); err != nil {
+				failure(w, 400, err)
+				return
+			}
+		}
+		link, err := b.connect(in.Transport, strings.TrimPrefix(r.URL.Path, "/api/"))
+		if err != nil {
+			failure(w, 400, err)
+			return
+		}
+		defer link.Close()
+		if write {
+			if err := ecu.WriteVIN(r.Context(), link, *in.ExpectedVIN, in.VIN); err != nil {
+				failure(w, 502, err)
+				return
+			}
+			reply(w, 200, event{"vin": in.VIN})
+			return
+		}
+		vin, err := ecu.ReadVIN(r.Context(), link)
+		if err != nil {
+			failure(w, 502, err)
+			return
+		}
+		reply(w, 200, event{"vin": vin})
 	case "/api/dtc/read", "/api/dtc/clear":
 		var clear [][3]byte
 		if r.URL.Path == "/api/dtc/clear" && !in.All {

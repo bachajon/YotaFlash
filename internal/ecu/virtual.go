@@ -6,17 +6,20 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/bachajon/YotaFlash/internal/firmware"
+	"github.com/bachajon/YotaFlash/internal/vehicle"
 )
 
-// Virtual models the read-only Gen-2 diagnostic session at the CAN-frame boundary.
+// Virtual models the Gen-2 engine diagnostics at the CAN-frame boundary.
 type Virtual struct {
 	image       []byte
 	extended    bool
 	request     []byte
 	requestSize int
+	vinWritten  bool
 	reply       []byte
 	queue       []Frame
 	rx          uint16 // reply ID of the request in progress
@@ -29,9 +32,11 @@ type Virtual struct {
 // VirtualIdentity is what a virtual ECM reports besides its engine flash: the
 // vehicle profile's VIN and hardware ID, and the transmission core.
 type VirtualIdentity struct {
-	VIN      string // DID F190 and OBD 09 02; "" reports an unprogrammed (blank) VIN
-	Hardware string // DID 0105, framed like the truck's "04L01"
-	TCM      bool   // a transmission core answers on 0x701/0x709
+	VIN string // DID F190 and OBD 09 02; "" reports an unprogrammed (blank) VIN
+	// ProgrammedVIN shares an in-memory VIN override across ports of one virtual vehicle.
+	ProgrammedVIN *atomic.Pointer[string]
+	Hardware      string // DID 0105, framed like the truck's "04L01"
+	TCM           bool   // a transmission core answers on 0x701/0x709
 	// Gearbox is the transmission core's flash. Its calibration answers F181
 	// and 23 reads it in the extended session. Nil keeps the bench capture's
 	// ID (896650410100) and refuses reads, as the synthetic demo does.
@@ -52,6 +57,11 @@ func (v *Virtual) SetIdentity(id VirtualIdentity) {
 
 // vin is the VIN the ECM reports; an unprogrammed spare reports 17 zero bytes.
 func (v *Virtual) vin() string {
+	if v.id.ProgrammedVIN != nil {
+		if current := v.id.ProgrammedVIN.Load(); current != nil {
+			return *current
+		}
+	}
 	if v.id.VIN == "" {
 		return strings.Repeat("\x00", 17)
 	}
@@ -148,18 +158,20 @@ func (v *Virtual) Send(f Frame) error {
 		v.answer(d[1 : 1+n])
 	case 1:
 		v.requestSize = int(d[0]&15)<<8 | int(d[1])
-		if v.requestSize < 8 || v.requestSize > 13 {
+		if v.requestSize < 8 || v.requestSize > 21 {
 			return fmt.Errorf("virtual ECU: invalid first frame")
 		}
 		v.request = append(v.request[:0], d[2:]...)
 		v.queue = append(v.queue, Frame{v.rx, []byte{0x30, 0, 0, 0, 0, 0, 0, 0}})
 	case 2:
-		if len(v.request) != 6 || d[0] != 0x21 {
+		if len(v.request) < 6 || d[0] != 0x21+byte((len(v.request)-6)/7) {
 			return fmt.Errorf("virtual ECU: invalid consecutive frame")
 		}
 		v.request = append(v.request, d[1:]...)
-		v.answer(v.request[:v.requestSize])
-		v.request = nil
+		if len(v.request) >= v.requestSize {
+			v.answer(v.request[:v.requestSize])
+			v.request = nil
+		}
 	case 3:
 		if len(v.reply) <= 7 || d[0] != 0x30 || d[1] != 0 {
 			return fmt.Errorf("virtual ECU: expected unrestricted flow control")
@@ -309,6 +321,29 @@ func (v *Virtual) answerEngine(req []byte) []byte {
 				}
 			}
 		}
+	case 0x31:
+		if len(req) < 4 || req[2] != 0x11 || req[3] != 0xfe {
+			return []byte{0x7f, 0x31, 0x31}
+		}
+		switch req[1] {
+		case 1:
+			vin := string(req[4:])
+			if !vehicle.WellFormedVIN(vin) {
+				return []byte{0x7f, 0x31, 0x13}
+			}
+			if v.id.ProgrammedVIN != nil {
+				v.id.ProgrammedVIN.Store(&vin)
+			} else {
+				v.id.VIN = vin
+			}
+			v.vinWritten = true
+			return []byte{0x71, 1, 0x11, 0xfe}
+		case 3:
+			if len(req) == 4 && v.vinWritten {
+				return []byte{0x71, 3, 0x11, 0xfe, 2}
+			}
+		}
+		return []byte{0x7f, 0x31, 0x24}
 	case 0x22:
 		if len(req) == 3 {
 			did := binary.BigEndian.Uint16(req[1:])

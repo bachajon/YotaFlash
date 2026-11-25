@@ -3,6 +3,8 @@ const $ = (id) => document.getElementById(id);
 const api = (path, opts = {}) =>
   fetch(path, { ...opts, headers: { 'X-YF-Token': TOKEN, 'Content-Type': 'application/json', ...(opts.headers || {}) } });
 
+const vinEditButton = $('vinedit-template').content.firstElementChild.cloneNode(true);
+
 let currentJob = null;
 let es = null;
 let busy = false;
@@ -269,6 +271,7 @@ function setLink(state, label) {
 // disable the controls that talk to the ECU while an operation runs (cancel stays live)
 function setBusy(on) {
   busy = on;
+  vinEditButton.disabled = on;
   ['read', 'rmodule', 'identify', 'transport', 'devrefresh', 'wfile', 'wpart', 'recover', 'dtcread', 'monstart'].forEach((id) => { $(id).disabled = on; });
   updateConsoleLock();
   if (typeof updateDtcButtons === 'function') updateDtcButtons();
@@ -450,7 +453,16 @@ function renderIds(fields) {
     const value = document.createElement('td');
     const unset = f.value.startsWith('Not ');
     value.className = unset ? 'pr-0 text-right text-sm text-base-content/50' : 'pr-0 text-right font-mono text-sm break-all';
-    value.textContent = f.value;
+    if (f.name === 'VIN' && f.value !== 'Not reported') {
+      const group = document.createElement('span');
+      group.className = 'inline-flex max-w-full items-center gap-1';
+      const vin = document.createElement('span');
+      vin.textContent = f.value;
+      group.append(vin, vinEditButton);
+      value.appendChild(group);
+    } else {
+      value.textContent = f.value;
+    }
     tr.append(field, value);
     tbody.appendChild(tr);
   }
@@ -481,12 +493,20 @@ function renderVehicle(v) {
   }
 }
 
+function clearIdentity() {
+  $('idtable').replaceChildren();
+  $('idtable').hidden = true;
+  $('idempty').hidden = false;
+  renderVehicle(null);
+}
+
 // readIdentity fills the ECU identity card; it returns '' or why the ECU did not identify.
 async function readIdentity(transport) {
   log('identify on ' + transport);
   try {
     const r = await (await api('/api/identify', { method: 'POST', body: JSON.stringify({ transport }) })).json();
     if (r.error) {
+      clearIdentity();
       log('identify failed: ' + r.error);
       return r.error;
     }
@@ -495,6 +515,7 @@ async function readIdentity(transport) {
     log(`identification read (${(r.fields || []).length} fields)`);
     return '';
   } catch (e) {
+    clearIdentity();
     log('identify error: ' + e);
     return String(e);
   }
@@ -507,6 +528,56 @@ async function identify() {
   setLink(err ? 'err' : 'ok');
   if (err) toast('Identify failed: ' + err, 'error');
   setBusy(false);
+}
+
+// Take a fresh VIN from the selected ECM before asking for a replacement.
+async function editVIN() {
+  const transport = transportValue();
+  setBusy(true);
+  setLink('busy');
+  try {
+    const result = await (await api('/api/vin/read', { method: 'POST', body: JSON.stringify({ transport }) })).json();
+    if (result.error) throw new Error(result.error);
+    const form = $('vinform');
+    form.dataset.transport = transport;
+    form.dataset.current = result.vin;
+    $('vinbefore').textContent = result.vin || 'Not programmed';
+    $('vinadapter').textContent = adapterLabel(transport);
+    $('vinnew').value = '';
+    $('vindialog').showModal();
+    $('vinnew').focus();
+    setLink('ok');
+  } catch (e) {
+    setLink('err');
+    toast('VIN read failed: ' + e.message, 'error');
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function submitVIN(e) {
+  e.preventDefault();
+  const { transport, current } = e.currentTarget.dataset;
+  const vin = $('vinnew').value;
+  $('vindialog').close();
+  setBusy(true);
+  setLink('busy');
+  try {
+    const body = { transport, expectedVIN: current, vin, clearEmissions: true };
+    const result = await (await api('/api/vin/write', { method: 'POST', body: JSON.stringify(body) })).json();
+    if (result.error) throw new Error(result.error);
+    log('Verified VIN readback: ' + result.vin);
+    toast('VIN written and verified: ' + result.vin, 'success');
+    await readIdentity(transport);
+    setLink('ok');
+  } catch (e) {
+    const message = 'VIN write: ' + e.message;
+    log(message);
+    toast(message, 'error');
+    setLink('err');
+  } finally {
+    setBusy(false);
+  }
 }
 
 // ---- write & recovery ------------------------------------------------------
@@ -921,7 +992,12 @@ async function startRecovery() {
 $('read').addEventListener('click', startRead);
 $('cancel').addEventListener('click', cancel);
 $('identify').addEventListener('click', identify);
+vinEditButton.addEventListener('click', editVIN);
+$('vinnew').addEventListener('input', (e) => { e.target.value = e.target.value.toUpperCase(); });
+$('vincancel').addEventListener('click', () => $('vindialog').close());
+$('vinform').addEventListener('submit', submitVIN);
 function onDeviceChange() {
+  clearIdentity();
   setLink('idle');
   updateWifiWarning();
   if (!$('devnet').checked) $('device').open = false; // a network address still needs typing

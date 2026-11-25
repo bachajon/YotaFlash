@@ -6,6 +6,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/bachajon/YotaFlash/internal/ecu"
@@ -35,10 +36,11 @@ func SyntheticEngine() []byte {
 
 // Vehicle is a resolved profile: its images and what a tool reads from them.
 type Vehicle struct {
-	Profile Profile
-	Engine  []byte
-	Gearbox []byte // nil for the synthetic transmission core or none
-	Info    Identity
+	programmedVIN *atomic.Pointer[string] // persistent within this simulated vehicle, across diagnostic connections
+	Profile       Profile
+	Engine        []byte
+	Gearbox       []byte // nil for the synthetic transmission core or none
+	Info          Identity
 }
 
 // Identity is what a tool reads from the vehicle, for the page.
@@ -62,7 +64,7 @@ func Resolve(p Profile) (Vehicle, error) {
 	if err := p.Validate(); err != nil {
 		return Vehicle{}, err
 	}
-	v := Vehicle{Profile: p}
+	v := Vehicle{Profile: p, programmedVIN: new(atomic.Pointer[string])}
 	var err error
 	if v.Engine, v.Info.Engine.Source, err = load(p.Engine, "engine"); err != nil {
 		return Vehicle{}, fmt.Errorf("engine: %w", err)
@@ -207,7 +209,7 @@ func (v Vehicle) Faults() *ecu.VirtualFaults {
 
 // Identity is what the ECM reports besides the engine flash.
 func (v Vehicle) Identity() ecu.VirtualIdentity {
-	return ecu.VirtualIdentity{VIN: v.Profile.VIN, Hardware: v.Profile.Hardware, TCM: v.Profile.Modules.TCM, Gearbox: v.Gearbox}
+	return ecu.VirtualIdentity{VIN: v.Profile.VIN, ProgrammedVIN: v.programmedVIN, Hardware: v.Profile.Hardware, TCM: v.Profile.Modules.TCM, Gearbox: v.Gearbox}
 }
 
 // Bench builds the listener's virtual bus from the vehicle's current images.

@@ -51,6 +51,10 @@ and TCP SLCAN on macOS, Linux, and Windows, WiCAN raw CAN over TCP, and Windows 
 The reader uses stock UDS services to read internal flash over OBD-II.
 See the [read protocol](docs/read-protocol.md).
 
+In the browser, select **Read IDs**, then use the pencil beside the VIN to program
+a replacement engine ECM. YotaFlash verifies the VIN by readback. The confirmation explains the emissions-code
+clear that runs as part of the Tacoma procedure. [Web UI guide](webui/README.md)
+
 ### Writing and recovery
 
 The Tacoma reference writer verified stock and modified 04B83 writes, 04B83 → 04B82

@@ -246,9 +246,7 @@
       log(`sim:// now presents ${r.active} (${r.identity.engine.calibration})`);
       toast(`sim:// presents ${r.active}`, 'success');
       if (transportValue() === 'sim://') { // the identity card showed the previous vehicle
-        $('idtable').hidden = true;
-        $('vehicle').hidden = true;
-        $('idempty').hidden = false;
+        clearIdentity();
       }
       await loadProfiles(r.active);
     } catch (err) {
