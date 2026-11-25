@@ -7,6 +7,12 @@
 Initial testing was confirmed on a **2019 Toyota Tacoma 3.5L V6 (2GR-FKS)**. The same OBD read protocol is
 shared across a wide range of same-generation Toyota/Lexus engine ECUs.
 
+![YotaFlash writing the stock 04B03 calibration to a 2017 Tacoma bench ECM](docs/bench-write-04b03.webp)
+
+*November 25, 2026: YotaFlash writing the stock 89663-04B03 calibration to a 2017 Tacoma bench ECM
+(hardware 04K54), a downgrade from 04B04, over the WiCAN's USB serial port. The first 1.5 MiB write
+on hardware took 4.5 minutes from the arm to the loader's acknowledged `55` finalizer.*
+
 ### 🚗 Will it work on your Toyota / Lexus?
 
 🟢 Verified on a reference ECU · 🟡 Candidate · 🟠 Lower-confidence candidate.
