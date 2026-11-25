@@ -154,6 +154,13 @@ func (v *VirtualProgram) PowerCycle() {
 		c.lockouts = 0
 	}
 	if !v.blank {
+		v.broadcast(applicationFrames)
+	}
+}
+
+// broadcast queues n of the engine application's 0x1C4 frames.
+func (v *VirtualProgram) broadcast(n int) {
+	for range n {
 		v.queue = append(v.queue, Frame{ID: 0x1c4, Data: make([]byte, 8)})
 	}
 }
@@ -243,7 +250,13 @@ func (v *VirtualProgram) diagnostic(c *programCore, f Frame) error {
 	case bytes.Equal(d[:5], []byte{4, 0x31, 1, 0x10, 3}) && v.NoWrite:
 		c.emit(c.respond, []byte{0x7f, 0x31, 0x22})
 	case bytes.Equal(d[:5], []byte{4, 0x31, 1, 0x10, 3}) && c.unlocked && v.armPulses == 3 && (!v.Gateway || v.gatewayOpen):
+		// The 2017 bench ECM's cores accept the arm (71 01 10 03), and the
+		// engine application lets one more 0x1C4 out as it halts.
 		c.loader = true
+		c.emit(c.respond, []byte{0x71, 1, 0x10, 3})
+		if c == &v.programCore {
+			v.broadcast(1)
+		}
 	default:
 		return v.Virtual.Send(f)
 	}

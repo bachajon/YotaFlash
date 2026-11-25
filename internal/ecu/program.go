@@ -315,8 +315,17 @@ func (b programmingBus) seed(id uint16, active []uint16) ([]byte, error) {
 	}
 }
 
+// applicationFrames is how many 0x1C4 frames mean the engine application
+// runs. It broadcasts one every 24 ms; a successful arm can still let one more
+// out (Techstream's T-0034-18 capture: one frame 3 ms after the arm's reply,
+// then silence for the whole flash), so a single frame proves nothing.
+const applicationFrames = 3
+
+// requireQuiet watches the bus through window and reports errApplicationRunning
+// once the engine application's 0x1C4 broadcast keeps coming.
 func (b programmingBus) requireQuiet(window time.Duration) error {
 	deadline := time.Now().Add(window)
+	seen := 0
 	for {
 		f, err := b.frame(deadline)
 		if errors.Is(err, os.ErrDeadlineExceeded) {
@@ -326,7 +335,9 @@ func (b programmingBus) requireQuiet(window time.Duration) error {
 			return err
 		}
 		if f.ID == 0x1c4 {
-			return errApplicationRunning
+			if seen++; seen == applicationFrames {
+				return errApplicationRunning
+			}
 		}
 	}
 }

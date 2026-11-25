@@ -442,3 +442,38 @@ func TestArmWaitsOutTheSecurityLockout(t *testing.T) {
 		}
 	}
 }
+
+// keepsRunning is an engine whose application goes on broadcasting 0x1C4
+// after accepting the arm: a failed jump to the loader.
+type keepsRunning struct{ *VirtualProgram }
+
+func (k *keepsRunning) Send(f Frame) error {
+	err := k.VirtualProgram.Send(f)
+	if f.ID == 0x700 && bytes.Equal(f.Data[:5], []byte{4, 0x31, 1, 0x10, 3}) {
+		k.broadcast(applicationFrames)
+	}
+	return err
+}
+
+func (k *keepsRunning) Unwrap() Link { return k.VirtualProgram }
+
+// One 0x1C4 frame after the arm is the application halting; a stream is it
+// still running.
+func TestArmTellsATrailingFrameFromARunningApplication(t *testing.T) {
+	target := writeFixture(t, true)
+	v, err := NewVirtualProgram(sourceFixture(target, "89663-04B81-"), target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = ProgramBIN(context.Background(), &keepsRunning{v}, "virtual", filepath.Join(t.TempDir(), "r.json"), target, false, approve, nil, nil)
+	if !errors.Is(err, errApplicationRunning) || v.blank {
+		t.Fatalf("a running application must stop the write before erase: %v", err)
+	}
+	v.PowerCycle()
+	if err := ProgramBIN(context.Background(), v, "virtual", filepath.Join(t.TempDir(), "r2.json"), target, false, approve, nil, nil); err != nil {
+		t.Fatalf("the trailing frame after a good arm must not stop the write: %v", err)
+	}
+	if !bytes.Equal(v.image, target) {
+		t.Fatal("not written")
+	}
+}
