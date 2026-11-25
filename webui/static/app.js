@@ -269,7 +269,7 @@ function setLink(state, label) {
 // disable the controls that talk to the ECU while an operation runs (cancel stays live)
 function setBusy(on) {
   busy = on;
-  ['read', 'rmodule', 'identify', 'selftest', 'transport', 'devrefresh', 'wfile', 'wpart', 'recover', 'dtcread', 'monstart'].forEach((id) => { $(id).disabled = on; });
+  ['read', 'rmodule', 'identify', 'transport', 'devrefresh', 'wfile', 'wpart', 'recover', 'dtcread', 'monstart'].forEach((id) => { $(id).disabled = on; });
   updateConsoleLock();
   if (typeof updateDtcButtons === 'function') updateDtcButtons();
   deviceRadios().forEach((r) => { r.disabled = on || !!r.dataset.locked; });
@@ -506,25 +506,6 @@ async function identify() {
   const err = await readIdentity(transportValue());
   setLink(err ? 'err' : 'ok');
   if (err) toast('Identify failed: ' + err, 'error');
-  setBusy(false);
-}
-
-async function selftest() {
-  setBusy(true);
-  log('self-test: simulated ECU, no hardware …');
-  try {
-    const r = await (await api('/api/selftest', { method: 'POST' })).json();
-    if (r.ok) {
-      log(`self-test PASS: ${r.bytes} bytes, byte-exact`);
-      toast(`Self-test passed · ${r.bytes} bytes byte-exact`, 'success');
-    } else {
-      log('self-test FAIL ' + (r.error || ''));
-      toast('Self-test failed', 'error');
-    }
-  } catch (e) {
-    log('self-test error: ' + e);
-    toast('Self-test error', 'error');
-  }
   setBusy(false);
 }
 
@@ -940,7 +921,6 @@ async function startRecovery() {
 $('read').addEventListener('click', startRead);
 $('cancel').addEventListener('click', cancel);
 $('identify').addEventListener('click', identify);
-$('selftest').addEventListener('click', selftest);
 function onDeviceChange() {
   setLink('idle');
   updateWifiWarning();
