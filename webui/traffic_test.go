@@ -36,6 +36,9 @@ func TestTrafficReassemblesAndFilters(t *testing.T) {
 	for i, seq := 6, byte(1); i < len(long); i, seq = i+7, (seq+1)&15 {
 		tr.frame(false, ecu.Frame{ID: 0x7e8, Data: append([]byte{0x20 | seq}, long[i:min(i+7, len(long))]...)})
 	}
+	tr.frame(false, ecu.Frame{ID: 4, Data: pad(1, 0x3c)}) // nothing was sent to the TCM loader yet
+	tr.frame(true, ecu.Frame{ID: 3, Data: pad(1, 0x76)})
+	tr.frame(false, ecu.Frame{ID: 4, Data: pad(1, 0x3c)})
 	lines, last, skipped := tr.since(0)
 	var got []string
 	for _, l := range lines {
@@ -48,6 +51,8 @@ func TestTrafficReassemblesAndFilters(t *testing.T) {
 		"tx 750 5f022751aaaaaaaa 8",
 		"tx 7DF 0906 2",
 		"rx 7E8 63" + strings.Repeat("00", maxTrafficBytes-1) + " 40",
+		"tx 003 76 1",
+		"rx 004 3c 1",
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") || skipped != 0 || last != lines[len(lines)-1].Seq {
 		t.Fatalf("got\n%s\nwant\n%s\nskipped %d last %d", strings.Join(got, "\n"), strings.Join(want, "\n"), skipped, last)

@@ -115,8 +115,10 @@ func (t *traffic) frame(tx bool, f ecu.Frame) {
 			for id := uint16(0x7e8); id <= 0x7ef; id++ {
 				t.peers[id] = true
 			}
-		case 1: // native loader
+		case 1: // engine native loader
 			t.peers[2] = true
+		case 3: // transmission native loader
+			t.peers[4] = true
 		}
 	} else if !t.peers[f.ID] {
 		return
