@@ -122,7 +122,7 @@ func CheckProgrammable(image []byte) (firmware.Plan, error) {
 // receives each journal phase; programmed, if non-nil, receives the image
 // bytes programmed so far after each flash page commits.
 func ProgramBIN(ctx context.Context, link Link, adapter, journal string, image []byte, recover bool, confirm func(plan firmware.Plan, installed string) error, progress func(string), programmed func(done, total int)) error {
-	b := programmingBus{ctx: ctx, link: link, programmed: programmed, fast: simulated(link)}
+	b := programmingBus{ctx: ctx, link: link, programmed: programmed, fast: simulated(link), notify: progress}
 	return b.program(adapter, journal, image, recover, confirm, progress)
 }
 

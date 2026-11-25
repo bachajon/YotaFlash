@@ -146,7 +146,7 @@ type Change struct {
 // destination for recovery. confirm receives the changes, after the installed
 // preflight and before arming.
 func ProgramCUW(ctx context.Context, link Link, adapter, journal string, update CUWUpdate, confirm func([]Change) error, stage func(CUWPart) error, progress func(string), programmed func(done, total int)) error {
-	b := programmingBus{ctx: ctx, link: link, programmed: programmed, fast: simulated(link)}
+	b := programmingBus{ctx: ctx, link: link, programmed: programmed, fast: simulated(link), notify: progress}
 	return b.programCUW(adapter, journal, update, confirm, stage, progress)
 }
 

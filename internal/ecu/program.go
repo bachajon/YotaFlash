@@ -40,7 +40,15 @@ type programmingBus struct {
 	fast bool
 	// programmed, if set, reports image bytes programmed as each flash page commits.
 	programmed func(done, total int)
+	// notify, if set, receives notes outside the journal phases, such as
+	// "security_delay" while the arm waits out a core's power-up lockout.
+	notify func(string)
 }
+
+// securityRetries is how many times, a second apart, the arm asks again for a
+// seed refused with 7F 27 37 (required time delay not expired): the lockout a
+// core keeps for some seconds after power-up.
+const securityRetries = 10
 
 func (b programmingBus) pause(d time.Duration) error {
 	if b.fast {
@@ -244,7 +252,7 @@ func (b programmingBus) arm() error {
 		}
 	}
 	for _, id := range active {
-		seed, err := b.diagnostic(id, []byte{0x27, 1}, 1500*time.Millisecond)
+		seed, err := b.seed(id, active)
 		if err != nil {
 			return err
 		}
@@ -280,6 +288,31 @@ func (b programmingBus) arm() error {
 		}
 	}
 	return b.requireQuiet(1200 * time.Millisecond)
+}
+
+// seed requests core id's SecurityAccess seed. A core still in its power-up
+// lockout answers 7F 27 37; it is asked again every second, up to
+// securityRetries times, with every active core's programming session renewed
+// (10 02) so none times out meanwhile. A seed request is not a key attempt.
+func (b programmingBus) seed(id uint16, active []uint16) ([]byte, error) {
+	for attempt := 0; ; attempt++ {
+		seed, err := b.diagnostic(id, []byte{0x27, 1}, 1500*time.Millisecond)
+		var refused *refusedError
+		if !errors.As(err, &refused) || len(refused.reply) < 3 || refused.reply[2] != 0x37 || attempt == securityRetries {
+			return seed, err
+		}
+		if attempt == 0 && b.notify != nil {
+			b.notify("security_delay")
+		}
+		if err := b.pause(time.Second); err != nil {
+			return nil, err
+		}
+		for _, core := range active {
+			if _, err := b.diagnostic(core, []byte{0x10, 2}, 1500*time.Millisecond); err != nil {
+				return nil, err
+			}
+		}
+	}
 }
 
 func (b programmingBus) requireQuiet(window time.Duration) error {

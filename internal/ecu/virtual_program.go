@@ -21,10 +21,13 @@ type VirtualProgram struct {
 	Gateway bool
 	// NoWrite refuses the arm routine (7F 31 22), for a vehicle profile whose
 	// write path does not play along.
-	NoWrite     bool
-	gatewayOpen bool
-	armPulses   int
-	tcm         *programCore // the transmission core, once it has a target
+	NoWrite bool
+	// SecurityDelay is how many seed requests (27 01) each core refuses with
+	// 7F 27 37 after a power cycle: the lockout a core keeps after power-up.
+	SecurityDelay int
+	gatewayOpen   bool
+	armPulses     int
+	tcm           *programCore // the transmission core, once it has a target
 }
 
 // programCore is one core's diagnostic programming state and native loader.
@@ -35,6 +38,7 @@ type programCore struct {
 	tx, rx                            uint16 // native loader pair
 	setup, kind                       []byte // login words before the password
 	seed                              [4]byte
+	lockouts                          int // seed requests refused since the power cycle
 	target                            []byte
 	memoryInfo                        []byte
 	plan                              firmware.Plan
@@ -147,6 +151,7 @@ func (v *VirtualProgram) PowerCycle() {
 		c.waitingCommit = false
 		c.incoming = nil
 		c.outgoing = nil
+		c.lockouts = 0
 	}
 	if !v.blank {
 		v.queue = append(v.queue, Frame{ID: 0x1c4, Data: make([]byte, 8)})
@@ -227,6 +232,9 @@ func (v *VirtualProgram) diagnostic(c *programCore, f Frame) error {
 	switch {
 	case bytes.Equal(d[:3], []byte{2, 0x10, 2}):
 		c.emit(c.respond, []byte{0x50, 2})
+	case bytes.Equal(d[:3], []byte{2, 0x27, 1}) && c.lockouts < v.SecurityDelay:
+		c.lockouts++
+		c.emit(c.respond, []byte{0x7f, 0x27, 0x37})
 	case bytes.Equal(d[:3], []byte{2, 0x27, 1}):
 		c.emit(c.respond, append([]byte{0x67, 1}, c.seed[:]...))
 	case bytes.Equal(d[:7], key):
