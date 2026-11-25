@@ -60,8 +60,15 @@ gearbox writes and recovery. Its physical results cover the tested 2 MiB ECM
 and the 04B82/04B83 transition, including a byte-exact readback after interrupted
 04B82 write recovery.
 
-YotaFlash's Go writer accepts checksum-correct 1.5 and 2 MiB engine BINs
-with compatible installed loader metadata, plus P5-CAN CPU 87/86 CUW updates.
-Erase ranges, metadata reads, and recovery checks use the actual image size.
-Its write and recovery verification is virtual, including 1.5 MiB 04B04.
-This does not add gearbox writing or establish physical 1.5 MiB recovery. See [write findings](write-findings.md).
+YotaFlash's Go writer accepts checksum-correct 1.5 and 2 MiB engine BINs and
+1.25 MiB TCM BINs with compatible installed loader metadata, plus P5-CAN CUW
+updates of the TCM (CPU 89) and engine (CPU 87/86). Erase ranges, metadata reads,
+and recovery checks use the actual image size.
+
+On November 25, 2026 it wrote a 2017 Tacoma 1.5 MiB bench ECM (hardware
+89661-04K53) and its TCM: the stock 04B03 BIN over 04B04, then the T-0034-18 CUW
+(TCM 89665-04014 rewritten, engine 04B03 → 04B04). Cold-boot reads of both
+modules matched the CUW's images byte for byte. That ECM's TCM refuses the seed
+for a few seconds after power-up (`7F 27 37`), and its engine sends one last
+`0x1C4` after accepting the arm; the writer handles both. Physical 1.5 MiB and TCM
+recovery remain unverified. See [write findings](write-findings.md).
