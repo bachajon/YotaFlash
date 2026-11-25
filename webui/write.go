@@ -142,6 +142,8 @@ func (b *backend) serveWriteGet(w http.ResponseWriter, r *http.Request) {
 		running := !job.done
 		job.mu.Unlock()
 		if running {
+			// A running write keeps its journal; it is not interrupted.
+			status["pending"] = nil
 			status["active"] = event{"job": job.id, "recover": job.recover, "cuw": job.cuw, "transport": job.transport}
 		}
 	}

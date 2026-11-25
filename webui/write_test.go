@@ -198,6 +198,33 @@ func TestIntegrationVirtualWrite(t *testing.T) {
 	}
 }
 
+// A running write has a journal on disk but is not interrupted: status reports
+// it active, with nothing pending, so a reloaded page reattaches and shows no
+// recovery banner.
+func TestStatusDuringAWriteIsActiveNotPending(t *testing.T) {
+	h := writeBackend(t)
+	held, release := make(chan struct{}), make(chan struct{})
+	h.phaseHook = func(job *writeJob, phase string) {
+		if phase == "flash_committed" {
+			close(held)
+			<-release
+		}
+	}
+	job := startRun(t, h, "/api/write?transport=sim%3A%2F%2F", programFixture(t))
+	waitEvent(t, job, "confirm")
+	confirmRun(t, h, job, writePhrase)
+	<-held
+	if journal, _, _ := h.pendingFiles(); !fileExists(journal) {
+		t.Fatal("the journal must exist mid-write")
+	}
+	pending, active := status(t, h)
+	close(release)
+	if pending != nil || !active {
+		t.Fatalf("mid-write status: pending %+v, active %v", pending, active)
+	}
+	waitEvent(t, job, "done")
+}
+
 func TestIntegrationInterruptedWriteRecovers(t *testing.T) {
 	h := writeBackend(t)
 	image := programFixture(t)
