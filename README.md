@@ -44,6 +44,11 @@ Tacoma write results on hardware:
   YotaFlash wrote the stock 04B03 BIN over 04B04, then applied the T-0034-18 CUW: the TCM
   rewritten at 89665-04014, then the engine 04B03 → 04B04. Cold-boot reads of the engine and
   the TCM matched the CUW's images byte for byte.
+- **2019 bench ECM, 2 MiB, hardware 89661-04L01, with its TCM.** Its engine 04B31 and TCM
+  04070-A reads match the reference truck's byte for byte. On November 25, 2026, YotaFlash
+  applied the T-0022-20 CUW, TCM 04070-A → 04072 and then engine 04B31 → 04B33, in 11m46s.
+  On November 26, with consecutive frames 300 µs apart, it reflashed the TCM part in 73 s and
+  the engine part in 2m20s; cold-boot reads of both matched the CUW's images byte for byte.
 
 
 > ⚠️ **Scope.** This is for research and for tuning your **own** vehicle, for off-road /

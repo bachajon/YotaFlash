@@ -368,6 +368,16 @@ func writeDurable(path string, data []byte) error {
 	return os.Rename(file.Name(), path)
 }
 
+// closeAdapter closes a write's adapter and notes on the console when that
+// took more than a second.
+func (b *backend) closeAdapter(link ecu.Link) {
+	started := time.Now()
+	link.Close()
+	if took := time.Since(started); took > time.Second {
+		b.traffic.note(fmt.Sprintf("closing the adapter took %v", took.Round(100*time.Millisecond)))
+	}
+}
+
 func (b *backend) runProgram(ctx context.Context, job *writeJob, transport string, image []byte, update *ecu.CUWUpdate) {
 	defer b.adapter.Unlock()
 	defer job.cancel()
@@ -381,6 +391,9 @@ func (b *backend) runProgram(ctx context.Context, job *writeJob, transport strin
 			purpose = "recovery"
 		}
 		link = b.traffic.tap(link, purpose+" · "+transport)
+		// The result is published first: closing the serial adapter after a
+		// write has taken from seconds to minutes, and the job is over.
+		defer b.closeAdapter(link)
 		if job.recover {
 			job.phase("boot", "Listening for a recovery boot. Power on (cold-boot) the same ECM now.")
 			b.pace(transport, "boot")
@@ -415,7 +428,6 @@ func (b *backend) runProgram(ctx context.Context, job *writeJob, transport strin
 		} else {
 			err = ecu.ProgramBIN(ctx, link, transport, journal, image, job.recover, confirm, phase, b.programmed(job, transport))
 		}
-		link.Close()
 	}
 	// ProgramBIN creates the journal just before erase and removes it after
 	// finalization, so a journal left behind means the ECM needs recovery.
