@@ -64,7 +64,8 @@ holds five pages:
   logger with the live messages (reassembled, without flow control or
   unrelated bus traffic) of every operation. **Download log** saves every
   message with its full payload and time.
-- **Trouble codes**: reads the engine ECM's codes and clears them (see below).
+- **Diagnostics**: reads the engine ECM's trouble codes and clears them, and
+  resets learned values (see below).
 - **CAN Console**: read-only requests to the engine (`0x700`), the
   transmission core (`0x701`) or OBD (functional `0x7DF`, modes 01, 02, 03,
   06, 07, 09 and 0A), with presets and decoded values. Requests are accepted
@@ -123,7 +124,7 @@ Built-in profiles stay as shipped; edit one and save it under a new name.
 Saved profiles and the active profile's name are kept in
 `virtual-ecu/profiles.json` in the state directory (see
 [Write and recovery](#write-and-recovery)). **Use for sim://** makes a profile
-the one `sim://` presents everywhere: Read IDs, Read ECU, Trouble codes, the
+the one `sim://` presents everywhere: Read IDs, Read ECU, Diagnostics, the
 CAN Console, the bus monitor, a virtual write and Open in Tune. Switching
 starts the vehicle again from the profile's images and codes, so earlier
 virtual writes and clears are dropped. It is refused while a read, write or
@@ -167,7 +168,9 @@ The page's requests carry the per-launch token like the rest of the API:
 | `POST /api/vecu/listener/stop` and `/powercycle` | |
 | `GET /api/vecu/listener/status`, `/log?since=`, `/download` | state, capture lines after a sequence number, the session file |
 
-### Trouble codes
+### Diagnostics
+
+#### Trouble codes
 
 Codes come from UDS `19 02` with status mask `2D` (failed, pending, confirmed,
 or failed since the last clear) in the extended session, plus OBD modes `03`,

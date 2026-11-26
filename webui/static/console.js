@@ -69,7 +69,7 @@ function decodeReply(req, reply) {
     case '0142': return `${(((r[2] << 8) | r[3]) / 1000).toFixed(3)} V`;
     case '0101': return `MIL ${r[2] & 0x80 ? 'on' : 'off'} · ${r[2] & 0x7f} codes`;
     case '03': case '07': case '0A': return obdCodes(r.slice(1));
-    case '19022D': return `${Math.max(0, (r.length - 3) / 4)} codes, see the Trouble codes page`;
+    case '19022D': return `${Math.max(0, (r.length - 3) / 4)} codes, see the Diagnostics page`;
     default: return '';
   }
 }
