@@ -25,6 +25,10 @@ type Virtual struct {
 	rx          uint16 // reply ID of the request in progress
 	id          VirtualIdentity
 	tcmExtended bool // the transmission core's extended session, for its reads
+	// The learned-value resets: the engine's routine 0x1183 has run; the
+	// TCM's 0x1187 has started and answers "running" this many more times.
+	engineReset, tcmReset bool
+	tcmResetPolls         int
 	// Faults are the trouble codes it reports; the web UI shares one store.
 	Faults *VirtualFaults
 }
@@ -272,8 +276,47 @@ func (v *Virtual) answerGearbox(req []byte) []byte {
 		return []byte{0x7e, 0}
 	case req[0] == 0x23 && v.id.Gearbox != nil:
 		return readMemory(req, v.id.Gearbox, v.tcmExtended)
+	case len(req) == 4 && req[0] == 0x31 && req[2] == 0x11 && req[3] == 0x87:
+		return v.resetTransmissionLearning(req)
 	}
 	return []byte{0x7f, req[0], 0x11}
+}
+
+// resetEngineLearning answers Techstream's engine reset: routine 0x1183
+// started with option 5A, then its result, 02.
+func (v *Virtual) resetEngineLearning(req []byte) []byte {
+	switch {
+	case len(req) == 5 && req[1] == 1 && req[4] == 0x5a:
+		v.engineReset = true
+		return []byte{0x71, 1, 0x11, 0x83}
+	case len(req) == 4 && req[1] == 3 && v.engineReset:
+		return []byte{0x71, 3, 0x11, 0x83, 2}
+	}
+	return []byte{0x7f, 0x31, 0x24}
+}
+
+// resetTransmissionLearning answers the TCM's Reset Memory: routine 0x1187,
+// only in the extended session, whose result reads 01 a few times, then 00.
+// Stopping it afterwards is refused (7F 31 31), as on the bench.
+func (v *Virtual) resetTransmissionLearning(req []byte) []byte {
+	switch req[1] {
+	case 1:
+		if !v.tcmExtended {
+			return []byte{0x7f, 0x31, 0x7f}
+		}
+		v.tcmReset, v.tcmResetPolls = true, 3
+		return []byte{0x71, 1, 0x11, 0x87}
+	case 3:
+		if !v.tcmReset {
+			return []byte{0x7f, 0x31, 0x24}
+		}
+		if v.tcmResetPolls > 0 {
+			v.tcmResetPolls--
+			return []byte{0x71, 3, 0x11, 0x87, 1}
+		}
+		return []byte{0x71, 3, 0x11, 0x87, 0}
+	}
+	return []byte{0x7f, 0x31, 0x31}
 }
 
 // readMemory answers 23 15 01 <address> <size> from a flash image; the ECM
@@ -322,6 +365,9 @@ func (v *Virtual) answerEngine(req []byte) []byte {
 			}
 		}
 	case 0x31:
+		if len(req) >= 4 && req[2] == 0x11 && req[3] == 0x83 {
+			return v.resetEngineLearning(req)
+		}
 		if len(req) < 4 || req[2] != 0x11 || req[3] != 0xfe {
 			return []byte{0x7f, 0x31, 0x31}
 		}

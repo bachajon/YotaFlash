@@ -297,6 +297,22 @@
       <p class="text-xs leading-relaxed text-base-content/50">Clearing all codes sends UDS <code class="font-mono">14 FF FF FF</code>; the bench 04B82 ECM refuses it, so YotaFlash falls back to OBD mode <code class="font-mono">04</code>, which every OBD module obeys. The ECM cannot clear individual codes. Permanent codes stay until their monitor passes.</p>
     </div>
   </section>
+
+  <section class="card card-border mt-6 border-base-content/10 bg-base-100">
+    <div class="card-body gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="card-title">
+          <svg class="size-5 text-primary" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
+          Learned values
+        </h2>
+        <div class="flex gap-2">
+          <button id="learnengine" class="btn btn-soft btn-error btn-sm">Reset engine</button>
+          <button id="learntcm" class="btn btn-soft btn-error btn-sm">Reset TCM</button>
+        </div>
+      </div>
+      <p class="text-sm text-base-content/60">Clears what the ECM has learned, the same way Techstream does, so a new calibration starts fresh. <strong>Engine</strong> (Techstream: Engine, Utility) runs routine <code class="font-mono">0x1183</code> and clears the trouble codes. <strong>TCM</strong> (Techstream: Transmission, Utility, Reset Memory) runs routine <code class="font-mono">0x1187</code>, which clears the learned shift and lock-up values in about 5 seconds. Engine off, key on.</p>
+    </div>
+  </section>
 </main>
 
 <main data-page="vecu" hidden class="mx-auto grid w-full max-w-6xl items-start gap-5 px-4 py-6 sm:px-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
@@ -806,6 +822,17 @@
       <button type="submit" class="btn btn-error btn-sm">Write VIN and clear codes</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="learnconfirm" class="modal">
+  <div class="modal-box border border-error/40">
+    <h3 id="learnctitle" class="text-lg font-semibold">Reset learned values?</h3>
+    <p id="learncbody" class="mt-2 text-sm text-base-content/70"></p>
+    <div class="modal-action">
+      <button id="learncancel" class="btn btn-ghost btn-sm">Cancel</button>
+      <button id="learngo" class="btn btn-error btn-sm">Reset</button>
+    </div>
+  </div>
 </dialog>
 
 <dialog id="dtcconfirm" class="modal">

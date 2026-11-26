@@ -204,6 +204,35 @@ func program(address, input, journal, module string, recover bool) error {
 	return nil
 }
 
+// resetLearned clears the engine's, the transmission's or both modules'
+// learned values with Techstream's routines.
+func resetLearned(address, which string) error {
+	var modules []ecu.Module
+	if strings.EqualFold(which, "both") {
+		modules = []ecu.Module{ecu.Engine, ecu.Transmission}
+	} else {
+		m, err := ecu.ModuleNamed(which)
+		if err != nil {
+			return err
+		}
+		modules = []ecu.Module{m}
+	}
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer cancel()
+	link, err := ecu.Open(address)
+	if err != nil {
+		return err
+	}
+	defer link.Close()
+	for _, m := range modules {
+		if err := ecu.ResetLearning(ctx, link, m, func(note string) { fmt.Fprintln(os.Stderr, note) }); err != nil {
+			return err
+		}
+		fmt.Printf("%s: learned values reset\n", m.Label())
+	}
+	return nil
+}
+
 // probeLoaders reports each native loader's identity and memory map. The ECM
 // then waits in its loaders until it is power-cycled.
 func probeLoaders(address string) error {
@@ -271,6 +300,7 @@ func main() {
 	expected := flag.String("expect-sha256", "", "verify the dump before saving it")
 	selftest := flag.Bool("self-test", false, "verify a virtual flash read without hardware")
 	probe := flag.Bool("probe", false, "arm a cold-booted ECM, read each native loader's memory map and stop (nothing is erased)")
+	resetLearning := flag.String("reset-learning", "", "clear learned values as Techstream does: engine, transmission or both")
 	web := flag.Bool("web", false, "serve the browser UI on loopback")
 	port := flag.Int("port", 8765, "web UI port; with -blackbox, the listener port (default 6809, or 3333 for slcan)")
 	noBrowser := flag.Bool("no-browser", false, "when serving the UI, do not open a web browser")
@@ -328,6 +358,17 @@ func main() {
 	// other image options are offline-only.
 	offline := options
 	offline.module = ""
+	if *resetLearning != "" {
+		if *address == "" || *write || *recover || *web || *input != "" || *probe {
+			fmt.Fprintln(os.Stderr, "use -reset-learning with -transport alone")
+			os.Exit(2)
+		}
+		if err := resetLearned(*address, *resetLearning); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	if *probe {
 		if *address == "" || *write || *recover || *web || *input != "" {
 			fmt.Fprintln(os.Stderr, "use -probe with -transport alone")

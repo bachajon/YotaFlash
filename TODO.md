@@ -7,8 +7,9 @@ Work to do while the bench ECMs are here, before the release and the truck.
 Capture each one on the bench with the WiCAN J2534 driver log, as with T-0034-18, then
 implement it so YotaFlash can reset learning after a flash.
 
-- [ ] TCM **Reset Memory**: clears the ECT's learned shift and lock-up values.
-- [ ] Engine learned-value resets: fuel trims, idle and throttle learning.
+- [x] TCM **Reset Memory**: clears the ECT's learned shift and lock-up values (captured;
+      **Reset TCM** on the Trouble codes page, `-reset-learning transmission`).
+- [x] Engine learned-value reset (captured; **Reset engine**, `-reset-learning engine`).
 - [ ] DTC clear and readiness: what Techstream sends beyond OBD mode 04, and what the
       readiness monitors report afterwards.
 - [x] VIN write and the ECM-replacement steps (captured; YotaFlash writes the engine VIN).
