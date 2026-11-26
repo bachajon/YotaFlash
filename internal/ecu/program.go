@@ -43,6 +43,64 @@ type programmingBus struct {
 	// notify, if set, receives notes outside the journal phases, such as
 	// "security_delay" while the arm waits out a core's power-up lockout.
 	notify func(string)
+	// frameGap, if set, replaces the link's spacing of consecutive frames
+	// the receiver's flow control allows back to back.
+	frameGap time.Duration
+}
+
+// defaultFrameGap spaces consecutive frames when the receiver's flow control
+// (STmin 0) allows them back to back, as the native loaders' does, on a link
+// without a measured spacing (TCP SLCAN, J2534). Each frame is due at a fixed
+// time from the first, so timer overshoot does not add up.
+const defaultFrameGap = time.Millisecond
+
+// serialFrameGap is the spacing over WiCAN's USB SLCAN: Techstream's rate on
+// the bus, 20% slower than the 250 µs a full 2 MiB verify pass streamed at
+// without a lost frame (T-0022-20 engine, 04B33, 2026-11-26).
+const serialFrameGap = 300 * time.Microsecond
+
+// maxFrameLag is how far sending may fall behind schedule (a stalled
+// adapter or process) before the schedule restarts instead of catching up
+// with a burst. WiCAN's SLCAN drops a frame its 100-frame TX queue cannot take.
+const maxFrameLag = 5 * time.Millisecond
+
+// frameInterval is the spacing of consecutive frames for a flow control's STmin.
+func (b programmingBus) frameInterval(stmin time.Duration) time.Duration {
+	gap := b.frameGap
+	if gap <= 0 {
+		gap = linkFrameGap(b.link)
+	}
+	if gap <= 0 {
+		gap = defaultFrameGap
+	}
+	return max(gap, stmin)
+}
+
+// linkFrameGap is the frame spacing the innermost link chose, or 0.
+func linkFrameGap(link Link) time.Duration {
+	for {
+		if spaced, ok := link.(interface{ frameSpacing() time.Duration }); ok {
+			return spaced.frameSpacing()
+		}
+		wrapper, ok := link.(interface{ Unwrap() Link })
+		if !ok {
+			return 0
+		}
+		link = wrapper.Unwrap()
+	}
+}
+
+// waitUntil sleeps until due when that is at least a millisecond away; nearer
+// frames go out at once, so the average spacing holds below the timer's
+// resolution.
+func (b programmingBus) waitUntil(due time.Time) error {
+	if b.fast {
+		return b.ctx.Err()
+	}
+	if ahead := time.Until(due); ahead >= time.Millisecond {
+		return b.pause(ahead)
+	}
+	return b.ctx.Err()
 }
 
 // securityRetries is how many times, a second apart, the arm asks again for a
@@ -150,15 +208,29 @@ func (b programmingBus) sendPDU(tx, rx uint16, p []byte, timeout time.Duration) 
 			}
 			break
 		}
+		interval := b.frameInterval(gap)
+		due := time.Now()
 		for sent := 0; offset < len(p) && (block == 0 || sent < block); sent++ {
+			switch {
+			case sent == 0:
+			case gap > 0: // a receiver that sets STmin gets it between every two frames
+				if err := b.pause(interval); err != nil {
+					return err
+				}
+			default:
+				due = due.Add(interval)
+				if time.Since(due) > maxFrameLag {
+					due = time.Now()
+				}
+				if err := b.waitUntil(due); err != nil {
+					return err
+				}
+			}
 			end := min(offset+7, len(p))
 			if err := b.send(tx, []byte{0x20 | seq}, p[offset:end]); err != nil {
 				return err
 			}
 			offset, seq = end, (seq+1)&15
-			if err := b.pause(max(gap, time.Millisecond)); err != nil {
-				return err
-			}
 		}
 	}
 	return nil

@@ -157,6 +157,7 @@ go run ./cmd/yotaflash -transport tcp://192.168.0.10:3333 -size auto -out my_ecu
 go run ./cmd/yotaflash -transport serial:///dev/cu.usbserial10 -size 2M -out my_ecu.bin
 go run ./cmd/yotaflash -transport serial:///dev/cu.usbserial10 -module transmission -out my_tcm.bin
 go run ./cmd/yotaflash -transport serial:///dev/cu.usbserial10 -probe   # each loader's memory map, no erase
+go run ./cmd/yotaflash -throughput -transport serial:///dev/cu.usbserial10 -image installed.cuw -full   # loader speed, verify only
 go run ./cmd/yotaflash -transport serial:///dev/cu.usbserial10 -reset-learning both   # Techstream's learned-value resets
 ```
 

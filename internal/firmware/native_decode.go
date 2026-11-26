@@ -33,6 +33,37 @@ func NativeRecordList(data []byte) ([][]byte, error) {
 }
 
 func DecodeNativeImage(data []byte) ([]byte, error) {
+	pages, err := decodePages(data)
+	if err != nil {
+		return nil, err
+	}
+	image := make([]byte, len(pages)*PageSize)
+	for index, page := range pages {
+		inversePage(image[index*PageSize:], page, index, len(pages))
+	}
+	return image, nil
+}
+
+// DecodeNativeRecord decodes record index of a count-record image to its
+// 4 KiB page, undoing the transform when the loader takes transformed ZV.
+func DecodeNativeRecord(record []byte, index, count int, transformed bool) ([]byte, error) {
+	pages, err := decodePages(record)
+	if err != nil {
+		return nil, err
+	}
+	if len(pages) != 1 {
+		return nil, fmt.Errorf("%d ZV records, not one", len(pages))
+	}
+	if !transformed {
+		return pages[0], nil
+	}
+	page := make([]byte, PageSize)
+	inversePage(page, pages[0], index, count)
+	return page, nil
+}
+
+// decodePages decompresses each record of a ZV stream.
+func decodePages(data []byte) ([][]byte, error) {
 	var pages [][]byte
 	for len(data) > 0 {
 		if len(data) < 5 || data[0] != 0x5a || data[1] != 0x56 {
@@ -71,11 +102,7 @@ func DecodeNativeImage(data []byte) ([]byte, error) {
 	if len(pages) == 0 {
 		return nil, fmt.Errorf("empty ZV stream")
 	}
-	image := make([]byte, len(pages)*PageSize)
-	for index, page := range pages {
-		inversePage(image[index*PageSize:], page, index, len(pages))
-	}
-	return image, nil
+	return pages, nil
 }
 
 func decompressPage(data []byte) ([]byte, error) {

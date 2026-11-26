@@ -588,3 +588,21 @@ finalization, cold-boot and compare a full readback with the target.
 
 The Go write and recovery paths are exercised against the CAN-frame simulator.
 The Tacoma writer is the hardware-verified reference.
+
+#### Write speed
+
+Writes space consecutive CAN frames 300 µs apart over USB SLCAN and 1 ms apart over TCP
+SLCAN and J2534. Add `?gap=` to the transport address to change it, for example
+`serial:///dev/cu.wchusbserialDEVICE?gap=1ms`. `-throughput` measures what a cold-booted
+ECM's loader accepts without erasing anything:
+
+```sh
+go run ./cmd/yotaflash -throughput -transport serial:///dev/cu.wchusbserialDEVICE -image installed.cuw -full
+```
+
+The image must be the installed calibration: a BIN, or a CUW whose `-module` part is
+installed. After the arm and login, the loader verifies (`17`) 24 records (`-sample`) at
+each spacing in `-gaps` (default `1ms,600us,450us,350us,300us,250us`), and `-full` adds a
+pass over every record at the fastest spacing that passed. The first failure ends the
+run. The ECM then waits in its loaders until it is power-cycled, and runs its calibration
+again afterwards. See [frame pacing](../docs/write-findings.md#frame-pacing).
