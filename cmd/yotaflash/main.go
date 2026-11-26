@@ -204,6 +204,39 @@ func program(address, input, journal, module string, recover bool) error {
 	return nil
 }
 
+// probeLoaders reports each native loader's identity and memory map. The ECM
+// then waits in its loaders until it is power-cycled.
+func probeLoaders(address string) error {
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer cancel()
+	link, err := ecu.Open(address)
+	if err != nil {
+		return err
+	}
+	defer link.Close()
+	reports, err := ecu.ProbeLoaders(ctx, link, func(note string) {
+		if note == "security_delay" {
+			fmt.Fprintln(os.Stderr, "Security lockout after power-up (7F 27 37); asking again every second for up to 10 s")
+		}
+	})
+	if err != nil {
+		return err
+	}
+	for _, r := range reports {
+		if r.Error != "" {
+			fmt.Printf("%s: installed %s: %s\n", r.Module, r.Installed, r.Error)
+			continue
+		}
+		format := "plaintext ZV"
+		if r.Transformed {
+			format = "transformed ZV"
+		}
+		fmt.Printf("%s: loader %s, flash %#06x-%#06x, memory info %s (%s)\n", r.Module, r.Loader, r.Start, r.End, r.MemoryText(), format)
+	}
+	fmt.Println("The ECM now waits in its loaders: power-cycle it before anything else.")
+	return nil
+}
+
 // confirmPhrase asks for the typed phrase before an erase.
 func confirmPhrase(recover bool) error {
 	phrase := "WRITE THE BENCH ECM"
@@ -237,6 +270,7 @@ func main() {
 	block := flag.Int("block", 250, "maximum bytes per read request (1–250)")
 	expected := flag.String("expect-sha256", "", "verify the dump before saving it")
 	selftest := flag.Bool("self-test", false, "verify a virtual flash read without hardware")
+	probe := flag.Bool("probe", false, "arm a cold-booted ECM, read each native loader's memory map and stop (nothing is erased)")
 	web := flag.Bool("web", false, "serve the browser UI on loopback")
 	port := flag.Int("port", 8765, "web UI port; with -blackbox, the listener port (default 6809, or 3333 for slcan)")
 	noBrowser := flag.Bool("no-browser", false, "when serving the UI, do not open a web browser")
@@ -294,6 +328,17 @@ func main() {
 	// other image options are offline-only.
 	offline := options
 	offline.module = ""
+	if *probe {
+		if *address == "" || *write || *recover || *web || *input != "" {
+			fmt.Fprintln(os.Stderr, "use -probe with -transport alone")
+			os.Exit(2)
+		}
+		if err := probeLoaders(*address); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	if *write || *recover {
 		if *write == *recover || *input == "" || *address == "" || *journal == "" || *web || *correct || *record != "" || offline != (imageOptions{}) {
 			fmt.Fprintln(os.Stderr, "use one of -write or -recover with -transport, -image and -journal")

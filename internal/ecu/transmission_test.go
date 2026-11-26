@@ -477,3 +477,38 @@ func TestArmTellsATrailingFrameFromARunningApplication(t *testing.T) {
 		t.Fatal("not written")
 	}
 }
+
+// The probe arms both cores, logs in to each loader, reads its map and stops:
+// nothing is erased, and both cores wait in their loaders.
+func TestProbeLoadersReadsBothMapsAndErasesNothing(t *testing.T) {
+	target := tcmTarget(t, "89665-04014-")
+	v := tcmBench(t, target, target)
+	engine, gearbox := bytes.Clone(v.image), bytes.Clone(v.Gearbox())
+	reports, err := ProbeLoaders(context.Background(), v, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(reports) != 2 || reports[0].Module != "transmission" || reports[1].Module != "engine" {
+		t.Fatalf("reports %+v", reports)
+	}
+	tcm, eng := reports[0], reports[1]
+	if tcm.Installed != "89665-04014-" || tcm.Loader != tcm.Installed || tcm.End != tcmSize-1 || !tcm.Transformed ||
+		tcm.MemoryText() != "00 00 00 13 FF FF 04 9E 01" || tcm.Error != "" {
+		t.Fatalf("TCM report %+v", tcm)
+	}
+	if eng.Installed != "89663-04B82-" || eng.End != engineSize-1 || eng.Error != "" {
+		t.Fatalf("engine report %+v", eng)
+	}
+	if !v.loader || !v.tcm.loader || v.blank || v.tcm.blank || !bytes.Equal(v.image, engine) || !bytes.Equal(v.Gearbox(), gearbox) {
+		t.Fatal("the probe must leave both cores in their loaders with their flash untouched")
+	}
+
+	// Without a TCM the engine alone is probed.
+	only, err := NewVirtualProgram(engine, engine)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reports, err := ProbeLoaders(context.Background(), only, nil); err != nil || len(reports) != 1 || reports[0].Module != "engine" {
+		t.Fatalf("engine-only probe: %+v, %v", reports, err)
+	}
+}

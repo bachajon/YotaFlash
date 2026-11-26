@@ -437,6 +437,12 @@ func (b programmingBus) report(record, sent, size, records int) {
 
 // memoryInfo checks the target geometry before any erase and returns the format trailer.
 func (b programmingBus) memoryInfo(size int) ([]byte, error) {
+	return b.rawMemoryInfo(func(info []byte) error { return validateMemory(info, size) })
+}
+
+// rawMemoryInfo is GetMemoryInfo (76): 3C, the 9-byte map, 3C. check, if set,
+// judges the map before the closing acknowledgment is read.
+func (b programmingBus) rawMemoryInfo(check func([]byte) error) ([]byte, error) {
 	if err := b.command([]byte{0x76}, time.Second); err != nil {
 		return nil, err
 	}
@@ -444,8 +450,10 @@ func (b programmingBus) memoryInfo(size int) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := validateMemory(info, size); err != nil {
-		return nil, err
+	if check != nil {
+		if err := check(info); err != nil {
+			return nil, err
+		}
 	}
 	if err := b.ack(time.Second); err != nil {
 		return nil, err

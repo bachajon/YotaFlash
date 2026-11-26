@@ -272,7 +272,7 @@ function setLink(state, label) {
 function setBusy(on) {
   busy = on;
   vinEditButton.disabled = on;
-  ['read', 'rmodule', 'identify', 'transport', 'devrefresh', 'wfile', 'wpart', 'recover', 'dtcread', 'monstart'].forEach((id) => { $(id).disabled = on; });
+  ['read', 'rmodule', 'identify', 'probe', 'transport', 'devrefresh', 'wfile', 'wpart', 'recover', 'dtcread', 'monstart'].forEach((id) => { $(id).disabled = on; });
   updateConsoleLock();
   if (typeof updateDtcButtons === 'function') updateDtcButtons();
   deviceRadios().forEach((r) => { r.disabled = on || !!r.dataset.locked; });
@@ -904,7 +904,7 @@ function powerStage(stage) {
   $('wpcount').hidden = stage !== 2;
   $('wpnext').hidden = stage === 2;
   $('wpnext').disabled = stage === 0 && !checklist().every((c) => c.checked);
-  $('wpeyebrow').textContent = stage === 0 ? 'Before writing' : 'Power-cycle the ECM';
+  $('wpeyebrow').textContent = stage === 0 ? (powerAction === 'probe' ? 'Before probing the loaders' : 'Before writing') : 'Power-cycle the ECM';
   if (stage === 0) {
     $('wptitle').textContent = 'Check the setup';
     $('wpbody').textContent = 'Confirm each item before the power cycle.';
@@ -932,7 +932,7 @@ function powerStage(stage) {
   } else {
     $('wptitle').textContent = 'Turn the key on';
     $('wpbody').textContent = 'Switch the ignition back on (engine off), then start the write.';
-    $('wpnext').textContent = 'Key is on — start write';
+    $('wpnext').textContent = powerAction === 'probe' ? 'Key is on — probe loaders' : 'Key is on — start write';
   }
 }
 
@@ -952,7 +952,11 @@ async function prepareWrite() {
   openPowerCycle();
 }
 
-function openPowerCycle() {
+// powerAction is what the power cycle leads to: a write or a loader probe.
+let powerAction = 'write';
+
+function openPowerCycle(action = 'write') {
+  powerAction = action;
   clearInterval(wpowerTimer);
   checklist().forEach((c) => { c.checked = false; }); // confirmed fresh for every attempt
   powerStage(0);
@@ -962,7 +966,7 @@ function openPowerCycle() {
 function cancelPowerCycle() {
   clearInterval(wpowerTimer);
   if ($('wpower').open) $('wpower').close();
-  log('write cancelled during the power cycle');
+  log(`${powerAction === 'probe' ? 'probe' : 'write'} cancelled during the power cycle`);
 }
 
 function powerNext() {
@@ -970,7 +974,44 @@ function powerNext() {
     powerStage(wpowerStage + 1);
   } else if (wpowerStage === 3) {
     $('wpower').close();
-    startWrite();
+    if (powerAction === 'probe') probeLoaders();
+    else startWrite();
+  }
+}
+
+// probeLoaders arms the ECM and reads each native loader's memory map,
+// erasing nothing (POST /api/probe). Like a write, it needs a fresh cold boot.
+async function probeLoaders() {
+  const transport = transportValue();
+  setBusy(true);
+  setLink('busy');
+  log('loader probe on ' + transport);
+  try {
+    const r = await (await api('/api/probe', { method: 'POST', body: JSON.stringify({ transport }) })).json();
+    if (r.error) throw new Error(r.error);
+    (r.notes || []).forEach((n) => log(n));
+    const list = $('probelist');
+    list.replaceChildren();
+    for (const l of r.loaders) {
+      const dt = document.createElement('dt');
+      dt.className = 'text-base-content/60';
+      dt.textContent = MODULE_LABEL[l.module] || l.module;
+      const dd = document.createElement('dd');
+      dd.className = 'font-mono break-words';
+      const range = `0x${l.start.toString(16).padStart(6, '0').toUpperCase()}–0x${l.end.toString(16).padStart(6, '0').toUpperCase()}`;
+      dd.textContent = l.error ? `${l.installed}: ${l.error}` : `${l.loader} · ${range} · ${l.memoryInfo}${l.transformed ? ' · transformed' : ''}`;
+      list.append(dt, dd);
+      log(`${l.module} loader: ${dd.textContent}`);
+    }
+    $('probeout').hidden = false;
+    setLink('ok');
+    toast('Loaders probed. Power-cycle the ECM before anything else.', 'success');
+  } catch (e) {
+    setLink('err');
+    log('probe failed: ' + e.message);
+    toast('Probe failed: ' + e.message, 'error');
+  } finally {
+    setBusy(false);
   }
 }
 
@@ -1022,6 +1063,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('device'
 $('wfile').addEventListener('change', onImagePicked);
 checklist().forEach((c) => c.addEventListener('change', () => { if (wpowerStage === 0) powerStage(0); }));
 $('wstart').addEventListener('click', prepareWrite);
+$('probe').addEventListener('click', () => openPowerCycle('probe'));
 $('wpnext').addEventListener('click', powerNext);
 $('wpcancel').addEventListener('click', cancelPowerCycle);
 $('wpower').addEventListener('cancel', (e) => { e.preventDefault(); cancelPowerCycle(); });
