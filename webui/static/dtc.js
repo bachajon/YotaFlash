@@ -1,5 +1,5 @@
 // Diagnostics page: read the engine ECM's trouble codes, list and clear them,
-// and reset learned values.
+// read its readiness monitors, and reset learned values.
 // Shares app.js's globals ($, api, transportValue, log, toast, setBusy, busy).
 
 // Short meanings of common generic SAE J2012 codes (the ECM's own numbering
@@ -134,7 +134,7 @@ function askClear(all) {
   dtcPending = all ? { all: true } : { codes: [...dtcSelected] };
   $('dtcctitle').textContent = all ? 'Clear every trouble code?' : `Clear ${dtcSelected.size} selected code${dtcSelected.size === 1 ? '' : 's'}?`;
   $('dtccbody').textContent = all
-    ? 'YotaFlash asks the engine ECM to clear all codes (UDS 14 FF FF FF) and falls back to OBD mode 04, which clears the emission codes of every OBD module, the transmission included. Permanent codes stay.'
+    ? 'As Techstream does, YotaFlash puts the engine and then the transmission in the default session and sends OBD mode 04 to each, clearing their codes, freeze frames and readiness monitors. Permanent codes stay.'
     : `${dtcPending.codes.join(', ')}. The bench 04B82 ECM refuses individual clears; if it does, use Clear all.`;
   $('dtcconfirm').showModal();
 }
@@ -156,6 +156,7 @@ async function clearCodes() {
   }
   setBusy(false);
   await readCodes(); // show what the ECM reports now
+  if (readinessRead) await readReadiness();
 }
 
 $('dtcread').addEventListener('click', readCodes);
@@ -169,6 +170,58 @@ $('dtcall').addEventListener('change', () => {
   renderDtcs();
 });
 updateDtcButtons();
+
+// ---- readiness ---------------------------------------------------------------
+// OBD mode 01 PIDs 01 (since the codes were cleared) and 41 (this drive cycle),
+// from POST /api/readiness.
+let readinessRead = false;
+
+function readinessRow(m, thisCycle) {
+  const tr = document.createElement('tr');
+  const name = document.createElement('td');
+  name.textContent = m.name;
+  if (m.continuous) {
+    const note = document.createElement('span');
+    note.className = 'ml-2 text-xs text-base-content/50';
+    note.textContent = 'continuous';
+    name.append(note);
+  }
+  const since = document.createElement('td');
+  since.append(m.complete ? badge('Complete', 'badge-success') : badge('Incomplete', 'badge-warning'));
+  const cycle = document.createElement('td');
+  if (!thisCycle) cycle.textContent = '—';
+  else if (m.cycleComplete) cycle.append(badge('Complete', 'badge-success'));
+  else if (m.enabled) cycle.append(badge('Incomplete', 'badge-info'));
+  else cycle.append(badge('Disabled', ''));
+  cycle.title = thisCycle ? '' : 'The ECM did not answer PID 41';
+  tr.append(name, since, cycle);
+  return tr;
+}
+
+async function readReadiness() {
+  setBusy(true);
+  setLink('busy');
+  log('reading readiness monitors on ' + transportValue());
+  try {
+    const r = await (await api('/api/readiness', { method: 'POST', body: JSON.stringify({ transport: transportValue() }) })).json();
+    if (r.error) throw new Error(r.error);
+    readinessRead = true;
+    const done = r.monitors.filter((m) => m.complete).length;
+    const time = new Date().toLocaleTimeString([], { hour12: false });
+    $('readysummary').textContent = `MIL ${r.mil ? 'on' : 'off'} · ${r.codes} emission code${r.codes === 1 ? '' : 's'} · `
+      + `${done} of ${r.monitors.length} monitors complete since the last clear · read ${time}`;
+    $('readyrows').replaceChildren(...r.monitors.map((m) => readinessRow(m, r.thisCycle)));
+    log(`readiness: ${done} of ${r.monitors.length} complete, MIL ${r.mil ? 'on' : 'off'}`);
+    setLink('ok');
+  } catch (e) {
+    setLink('err');
+    log('readiness read failed: ' + e.message);
+    toast('Read failed: ' + e.message, 'error');
+  }
+  setBusy(false);
+}
+
+$('readyread').addEventListener('click', readReadiness);
 
 // ---- learned values --------------------------------------------------------
 // Techstream's learned-value resets (POST /api/learning/reset): the engine's

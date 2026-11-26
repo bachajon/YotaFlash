@@ -294,7 +294,33 @@
           <tbody id="dtcrows"></tbody>
         </table>
       </div>
-      <p class="text-xs leading-relaxed text-base-content/50">Clearing all codes sends UDS <code class="font-mono">14 FF FF FF</code>; the bench 04B82 ECM refuses it, so YotaFlash falls back to OBD mode <code class="font-mono">04</code>, which every OBD module obeys. The ECM cannot clear individual codes. Permanent codes stay until their monitor passes.</p>
+      <p class="text-xs leading-relaxed text-base-content/50">Clear all does what Techstream does: the default session (<code class="font-mono">10 01</code>) on the engine, then OBD mode <code class="font-mono">04</code> on the functional address, then the same for the transmission. The ECM refuses UDS <code class="font-mono">14</code>, so it cannot clear individual codes. Permanent codes stay until their monitor passes.</p>
+    </div>
+  </section>
+
+  <section class="card card-border mt-6 border-base-content/10 bg-base-100">
+    <div class="card-body gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="card-title">
+          <svg class="size-5 text-primary" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 0 1-1.043 3.296 3.745 3.745 0 0 1-3.296 1.043A3.745 3.745 0 0 1 12 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 0 1-3.296-1.043 3.745 3.745 0 0 1-1.043-3.296A3.745 3.745 0 0 1 3 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 0 1 1.043-3.296 3.746 3.746 0 0 1 3.296-1.043A3.746 3.746 0 0 1 12 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 0 1 3.296 1.043 3.746 3.746 0 0 1 1.043 3.296A3.745 3.745 0 0 1 21 12Z"/></svg>
+          Readiness
+        </h2>
+        <button id="readyread" class="btn btn-primary btn-sm">Read monitors</button>
+      </div>
+      <p class="text-sm text-base-content/60">The engine ECM's emission monitors, as on Techstream's Monitor screen: OBD <code class="font-mono">01 01</code> reports each one since the codes were last cleared, <code class="font-mono">01 41</code> this drive cycle. A clear sets every monitor back to incomplete until it runs again.</p>
+      <span id="readysummary" class="text-sm text-base-content/60">Not read yet.</span>
+      <div class="overflow-x-auto">
+        <table class="table table-sm">
+          <thead>
+            <tr>
+              <th>Monitor</th>
+              <th>Since codes cleared</th>
+              <th>This drive cycle</th>
+            </tr>
+          </thead>
+          <tbody id="readyrows"></tbody>
+        </table>
+      </div>
     </div>
   </section>
 

@@ -91,15 +91,17 @@ func ReadDTCs(ctx context.Context, link Link) ([]DTC, error) {
 }
 
 // ClearDTCs clears the given 3-byte DTCs with UDS 14, or every code when dtcs
-// is nil. The bench 04B82 ECM refuses UDS 14 (NRC 11) in both sessions and
-// answers OBD only on the functional address, so clearing all falls back to
-// OBD mode 04 on 0x7DF, which every OBD module obeys: the transmission's
-// emission codes are cleared too. Permanent codes stay until their monitor
-// passes. It returns how the codes were cleared.
+// is nil. It returns how the codes were cleared.
+//
+// Clearing all codes does what Techstream does (captured on the 2019 bench
+// ECM, November 25, 2026): the default session (10 01) on the engine, then the
+// functional OBD clear (04), and the same again for the transmission when it
+// answers. Techstream never sends UDS 14; the bench ECMs refuse it (NRC 11)
+// in both sessions, so individual codes cannot be cleared. Permanent codes
+// stay until their monitor passes.
 func ClearDTCs(ctx context.Context, link Link, dtcs [][3]byte) (string, error) {
-	all := dtcs == nil
-	if all {
-		dtcs = [][3]byte{{0xff, 0xff, 0xff}}
+	if dtcs == nil {
+		return clearAll(ctx, link)
 	}
 	for _, d := range dtcs {
 		reply, err := transact(ctx, link, toyota, []byte{0x14, d[0], d[1], d[2]})
@@ -112,9 +114,6 @@ func ClearDTCs(ctx context.Context, link Link, dtcs [][3]byte) (string, error) {
 		if len(reply) < 3 || reply[0] != 0x7f {
 			return "", fmt.Errorf("unexpected reply clearing %s: % X", groupName(d), reply)
 		}
-		if all && (reply[2] == 0x11 || reply[2] == 0x7f) {
-			return clearOBD(ctx, link)
-		}
 		if reply[2] == 0x11 || reply[2] == 0x7f {
 			return "", fmt.Errorf("this ECM cannot clear individual codes (UDS 14: %s); clear all codes instead", NRCText(reply[2]))
 		}
@@ -123,18 +122,41 @@ func ClearDTCs(ctx context.Context, link Link, dtcs [][3]byte) (string, error) {
 	return "UDS 14", nil
 }
 
-func clearOBD(ctx context.Context, link Link) (string, error) {
-	reply, err := transact(ctx, link, obd, []byte{0x04})
-	if err != nil {
+// obdTransmission is the transmission's reply to a functional OBD request.
+var obdTransmission = address{0x7df, 0x7e1, 0x7e9}
+
+func clearAll(ctx context.Context, link Link) (string, error) {
+	if _, err := routine(ctx, link, toyota, []byte{0x10, 1}); err != nil {
+		return "", fmt.Errorf("clear codes, engine default session: %w", err)
+	}
+	if err := clearOBD(ctx, link, obd, "engine"); err != nil {
 		return "", err
+	}
+	// A vehicle without a TCM leaves 0x701 silent.
+	if _, err := routine(ctx, link, gearbox, []byte{0x10, 1}); err != nil {
+		if ctx.Err() != nil {
+			return "", ctx.Err()
+		}
+		return "OBD 04", nil
+	}
+	if err := clearOBD(ctx, link, obdTransmission, "transmission"); err != nil {
+		return "", err
+	}
+	return "OBD 04, engine and transmission", nil
+}
+
+func clearOBD(ctx context.Context, link Link, from address, module string) error {
+	reply, err := transact(ctx, link, from, []byte{0x04})
+	if err != nil {
+		return fmt.Errorf("clear codes, %s: %w", module, err)
 	}
 	if len(reply) < 1 || reply[0] != 0x44 {
 		if len(reply) >= 3 && reply[0] == 0x7f {
-			return "", fmt.Errorf("the ECM refused OBD mode 04: %s", NRCText(reply[2]))
+			return fmt.Errorf("the %s refused OBD mode 04: %s", module, NRCText(reply[2]))
 		}
-		return "", fmt.Errorf("unexpected reply to OBD mode 04: % X", reply)
+		return fmt.Errorf("unexpected reply to OBD mode 04 from the %s: % X", module, reply)
 	}
-	return "OBD 04", nil
+	return nil
 }
 
 func groupName(d [3]byte) string {

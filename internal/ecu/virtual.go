@@ -214,6 +214,9 @@ func (v *Virtual) answer(req []byte) {
 		v.reply = reply
 	}
 	v.queue = append(v.queue, Frame{v.rx, data})
+	if v.rx == obd.rx && len(req) == 1 && req[0] == 4 && v.id.TCM { // the transmission acknowledges a functional clear too
+		v.queue = append(v.queue, Frame{obdTransmission.rx, []byte{1, 0x44, 0, 0, 0, 0, 0, 0}})
+	}
 }
 
 // answerOBD answers the functional OBD modes the bench ECM supports, from its capture.

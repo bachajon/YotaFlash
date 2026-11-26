@@ -52,6 +52,8 @@ const (
 var capturedPIDs = map[byte]string{
 	0x00: "bf9fa893", 0x04: "00", 0x05: "00", 0x0c: "0000", 0x0d: "00", 0x0f: "00", 0x11: "fe",
 	0x1f: "0000", 0x20: "9107b11f", 0x40: "fedcaf01", 0x42: "3420", 0x46: "00", 0x51: "01",
+	// Monitor status this drive cycle, from the 2019 bench ECM (04B33) on November 25, 2026.
+	0x41: "002540e5",
 }
 
 func unhex(s string) []byte {
