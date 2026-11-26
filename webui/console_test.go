@@ -29,7 +29,7 @@ func TestDTCReadAndClearOnTheVirtualECM(t *testing.T) {
 	}
 	call(t, h, "POST", "/api/dtc/clear", `{"transport":"sim://","codes":["nonsense"]}`, h.token, 400)
 	call(t, h, "POST", "/api/dtc/clear", `{"transport":"sim://"}`, h.token, 400)
-	if rec := call(t, h, "POST", "/api/dtc/clear", `{"transport":"sim://","all":true}`, h.token, 200); !strings.Contains(rec.Body.String(), `"OBD 04"`) {
+	if rec := call(t, h, "POST", "/api/dtc/clear", `{"transport":"sim://","all":true}`, h.token, 200); !strings.Contains(rec.Body.String(), `"OBD 04, engine and transmission"`) {
 		t.Fatalf("clear all: %s", rec.Body.String())
 	}
 	json.Unmarshal(call(t, h, "POST", "/api/dtc/read", `{"transport":"sim://"}`, h.token, 200).Body.Bytes(), &read)

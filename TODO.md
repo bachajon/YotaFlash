@@ -10,8 +10,8 @@ implement it so YotaFlash can reset learning after a flash.
 - [x] TCM **Reset Memory**: clears the ECT's learned shift and lock-up values (captured;
       **Reset TCM** on the Diagnostics page, `-reset-learning transmission`).
 - [x] Engine learned-value reset (captured; **Reset engine**, `-reset-learning engine`).
-- [ ] DTC clear and readiness: what Techstream sends beyond OBD mode 04, and what the
-      readiness monitors report afterwards.
+- [x] DTC clear and readiness (captured: `10 01` then OBD `04` per module, never UDS
+      `14`; **Clear all** does the same, and **Readiness** decodes OBD `01 01` / `01 41`).
 - [x] VIN write and the ECM-replacement steps (captured; YotaFlash writes the engine VIN).
 
 ## Write speed

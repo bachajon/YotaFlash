@@ -79,7 +79,7 @@ func WriteVIN(ctx context.Context, link Link, expected, next string) error {
 	if !bytes.Equal(resp, []byte{0x71, 1, 0x11, 0xfe}) {
 		return fmt.Errorf("unexpected VIN write response % X; read the VIN before retrying", resp)
 	}
-	if _, err := clearOBD(ctx, link); err != nil {
+	if err := clearOBD(ctx, link, obd, "engine"); err != nil {
 		return fmt.Errorf("VIN write acknowledged, emissions clear failed; read the VIN before retrying: %w", err)
 	}
 	deadline := time.Now().Add(5 * time.Second)

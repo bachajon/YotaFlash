@@ -68,7 +68,7 @@ func TestVirtualDTCsMatchTheBenchCapture(t *testing.T) {
 		t.Fatalf("individual clear: %v", err)
 	}
 	how, err := ClearDTCs(ctx, v, nil)
-	if err != nil || how != "OBD 04" {
+	if err != nil || how != "OBD 04, engine and transmission" {
 		t.Fatalf("clear all: %q, %v", how, err)
 	}
 	if dtcs, err = ReadDTCs(ctx, v); err != nil {
@@ -97,5 +97,42 @@ func TestVirtualIgnoresPhysicalOBD(t *testing.T) {
 	}
 	if r, err := RequestTo(context.Background(), v, "transmission", []byte{0x22, 0xf1, 0x81}); err != nil || !strings.Contains(string(r), "896650410100") {
 		t.Fatalf("gearbox calibration = % X, %v", r, err)
+	}
+}
+
+// clearLink records the single-frame requests a clear sends.
+type clearLink struct {
+	*Virtual
+	sent []string
+}
+
+func (l *clearLink) Send(f Frame) error {
+	if d := f.Data; d[0] >= 1 && d[0] <= 7 {
+		l.sent = append(l.sent, fmt.Sprintf("%03X:% X", f.ID, d[1:1+d[0]]))
+	}
+	return l.Virtual.Send(f)
+}
+
+// Clear all sends what Techstream sends, captured on the 2019 bench ECM: the
+// default session and the functional OBD clear, per module, and never UDS 14.
+func TestClearAllMatchesTechstream(t *testing.T) {
+	ctx := context.Background()
+	l := &clearLink{Virtual: NewVirtual(VirtualImage(0x200000))}
+	how, err := ClearDTCs(ctx, l, nil)
+	if err != nil || how != "OBD 04, engine and transmission" {
+		t.Fatalf("clear all: %q, %v", how, err)
+	}
+	if got := strings.Join(l.sent, " "); got != "700:10 01 7DF:04 701:10 01 7DF:04" {
+		t.Fatalf("sent %s", got)
+	}
+
+	// Without a TCM, 0x701 stays silent and only the engine is cleared.
+	l = &clearLink{Virtual: NewVirtual(VirtualImage(0x200000))}
+	l.SetIdentity(VirtualIdentity{VIN: DemoIdentity.VIN, Hardware: DemoIdentity.Hardware})
+	if how, err = ClearDTCs(ctx, l, nil); err != nil || how != "OBD 04" {
+		t.Fatalf("clear all without a TCM: %q, %v", how, err)
+	}
+	if got := strings.Join(l.sent, " "); got != "700:10 01 7DF:04 701:10 01" {
+		t.Fatalf("sent %s", got)
 	}
 }

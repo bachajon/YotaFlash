@@ -330,7 +330,7 @@ func TestBenchProfileTroubleCodes(t *testing.T) {
 	if strings.Join(ids, " ") != "P0171-00:stored+pending P0300-00:stored+pending P0705-00:stored+pending" {
 		t.Fatalf("codes %v", ids)
 	}
-	if how, err := ClearDTCs(context.Background(), link, nil); err != nil || how != "OBD 04" {
+	if how, err := ClearDTCs(context.Background(), link, nil); err != nil || how != "OBD 04, engine and transmission" {
 		t.Fatalf("clear: %q, %v", how, err)
 	}
 	if dtcs, _ = ReadDTCs(context.Background(), link); len(dtcs) != 0 {

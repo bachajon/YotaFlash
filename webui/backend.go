@@ -427,6 +427,22 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			list = append(list, event{"id": d.ID(), "code": d.Code, "ftb": d.FTB, "status": d.Status, "uds": d.UDS, "obd": obd})
 		}
 		reply(w, 200, event{"dtcs": list})
+	case "/api/readiness":
+		link, err := b.connect(in.Transport, "readiness")
+		if err != nil {
+			failure(w, 400, err)
+			return
+		}
+		defer link.Close()
+		ready, err := ecu.ReadReadiness(r.Context(), link)
+		if err != nil {
+			failure(w, 502, err)
+			return
+		}
+		if ready.Monitors == nil {
+			ready.Monitors = []ecu.Monitor{}
+		}
+		reply(w, 200, ready)
 	case "/api/learning/reset":
 		b.serveLearningReset(w, r, in.Transport, in.Module)
 	case "/api/identify", "/api/send":
