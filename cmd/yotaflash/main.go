@@ -167,7 +167,15 @@ func program(address, input, journal, module string, recover bool) error {
 	if err != nil {
 		return err
 	}
-	defer link.Close()
+	defer func() {
+		// Closing the serial adapter after a write has taken minutes; the
+		// write itself is over once its result is printed.
+		started := time.Now()
+		link.Close()
+		if took := time.Since(started); took > time.Second {
+			fmt.Fprintf(os.Stderr, "Closing the adapter took %v.\n", took.Round(100*time.Millisecond))
+		}
+	}()
 	if recover {
 		fmt.Fprintln(os.Stderr, "Listening for a recovery boot. Power on the isolated bench ECM now if it is off.")
 	}

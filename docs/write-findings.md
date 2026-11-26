@@ -238,6 +238,13 @@ J2534 until those are measured. A transport's `?gap=` overrides either, for exam
 `serial:///dev/cu.wchusbserialDEVICE?gap=1ms`. A loader's mismatch report to `17` has not
 yet been seen on hardware.
 
+The first write at 300 µs, T-0022-20's TCM part reflashing 04072 on the same ECM over USB
+SLCAN (2026-11-26), took 73 s from the arm to `80` on `0x720`: 40 s to erase and write and
+32 s for the loader's verify pass, against 3m11s for the same part at the old pacing. A full
+readback after a cold boot matched the destination (SHA-256 `76ed9d9a…c380`). The engine
+part, reflashing 04B33, then took 2m20s (70 s to erase and write, 70 s to verify) against
+8m32s, and its full readback matched too (`ff829349…e659`).
+
 ## Evidence by profile
 - **Bench-verified on 04B83:** the physical loader entry, identity and memory range, erase and
   transfer sequence, finalizer, reboot and full readback. The status and erase arguments

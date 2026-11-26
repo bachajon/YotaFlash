@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -399,5 +400,50 @@ func TestIntegrationVirtualCUWUpdate(t *testing.T) {
 	}
 	if !bytes.Equal(h.virtualImage(), programFixture(t)) {
 		t.Fatal("the virtual ECM does not hold the CUW's destination")
+	}
+}
+
+// slowClose is an adapter whose Close blocks until released.
+type slowClose struct {
+	ecu.Link
+	release chan struct{}
+}
+
+func (s *slowClose) Close() error     { <-s.release; return s.Link.Close() }
+func (s *slowClose) Unwrap() ecu.Link { return s.Link }
+
+// A write reports its result before its adapter has closed, holds the
+// adapter until it has, and notes a slow close on the console.
+func TestWriteReportsDoneBeforeTheAdapterCloses(t *testing.T) {
+	h := writeBackend(t)
+	image := programFixture(t)
+	h.mu.Lock()
+	installed := h.currentVirtualImage()
+	h.mu.Unlock()
+	v, err := ecu.NewVirtualProgram(installed, image)
+	if err != nil {
+		t.Fatal(err)
+	}
+	release := make(chan struct{})
+	var once sync.Once
+	defer once.Do(func() { close(release) })
+	h.open = func(string) (ecu.Link, error) { return &slowClose{Link: v, release: release}, nil }
+	job := startRun(t, h, "/api/write?transport=serial%3A%2F%2F%2Fdev%2Fcu.slow", image)
+	waitEvent(t, job, "confirm")
+	confirmRun(t, h, job, writePhrase)
+	waitEvent(t, job, "done")
+	if h.adapter.TryLock() {
+		t.Fatal("the adapter was released before it closed")
+	}
+	time.Sleep(1100 * time.Millisecond)
+	once.Do(func() { close(release) })
+	for deadline := time.Now().Add(5 * time.Second); !h.adapter.TryLock(); time.Sleep(10 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatal("the adapter stayed held after closing")
+		}
+	}
+	h.adapter.Unlock()
+	if log := string(h.traffic.download()); !strings.Contains(log, "closing the adapter took 1.") {
+		t.Fatalf("no slow-close note in the console log:\n%s", log[max(0, len(log)-400):])
 	}
 }
