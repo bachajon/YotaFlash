@@ -1,4 +1,5 @@
-// Trouble codes page: read the engine ECM's codes, list them, clear them.
+// Diagnostics page: read the engine ECM's trouble codes, list and clear them,
+// and reset learned values.
 // Shares app.js's globals ($, api, transportValue, log, toast, setBusy, busy).
 
 // Short meanings of common generic SAE J2012 codes (the ECM's own numbering
