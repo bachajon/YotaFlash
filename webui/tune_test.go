@@ -19,6 +19,15 @@ import (
 	"github.com/bachajon/YotaFlash/internal/tune"
 )
 
+func TestTuneRuntimeAssets(t *testing.T) {
+	h := writeBackend(t)
+	for _, name := range []string{"editor.js", "worker.js", "editor.css", "flash-shell.css", "inter.woff2", "mono.woff2"} {
+		if call(t, h, "GET", "/static/tunerbro/"+name, "", "", 200).Body.Len() == 0 {
+			t.Fatalf("empty Tune asset %s", name)
+		}
+	}
+}
+
 func openTune(t *testing.T, h *backend, image []byte) tune.Summary {
 	t.Helper()
 	var summary tune.Summary

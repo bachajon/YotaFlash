@@ -209,9 +209,9 @@ The CLI does the same with `-reset-learning engine`, `transmission` or `both`.
 
 The Tune page embeds TunerBro inside YotaFlash. Open or drop an engine or TCM BIN, choose **Open in Tune** after a completed read, or try **Open demo** with synthetic data. The editor loads from the executable on first use and keeps the session when you switch pages. [Editor source and update instructions](tunerbro.md)
 
-Use **Maps** to edit a table or expand its floating plot, **Constants** for scalar values, **Hex** to inspect or define a byte range, and **Diffs** to review edits. **Definitions** accepts local XDF, A2L and native JSON files. **Definitions → Calibration patches** lists the existing CUW-backed toggles.
+Use **Maps** to edit a table or expand its floating plot, **Constants** for scalar values, **Hex** to inspect or define a byte range, and **Diffs** to review edits. **Definitions** accepts local XDF, A2L and native JSON files. **Toggles** lists the existing CUW-backed calibration changes.
 
-**Save image → Download BIN** returns the edited bytes. **Download with YotaFlash checksums** sends the edited and original bytes to YotaFlash’s finalizer and downloads its result. **Send to Read & Write** uses the same finalizer, then loads the candidate into the writer’s offline checks. Starting a write requires the separate Read & Write controls. The finalizer reports its reason when it cannot correct or validate an image.
+**Save BIN** reviews a checksum-corrected download on supported Toyota images. **More tune actions → Export raw BIN** returns the edited bytes directly. **Send to Read & Write** uses the same finalizer, then loads the candidate into the writer’s offline checks. Starting a write requires the separate Read & Write controls. The finalizer reports its reason when it cannot correct or validate an image.
 
 #### Built-in definitions
 

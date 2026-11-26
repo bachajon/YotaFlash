@@ -59,8 +59,13 @@
       mounted = import('/static/tunerbro/editor.js').then(({ mountTuneEditor }) => {
         const handle = mountTuneEditor(mount, {
           hostName: 'YotaFlash', accent: 'toyota', theme: 'dark', persistence: 'none', resolveDefinition, listPatches,
+          flashShell: {
+            imageHint: 'Open an engine or TCM BIN, or read the ECU and choose Open in Tune.',
+            introduction: 'Open a 2 MiB or 1.5 MiB engine BIN, or a 1.25 MiB TCM BIN. YotaFlash loads its built-in Tacoma definition when the table headers match. Edit maps as tables, surfaces or curves, adjust constants, and review individual changes in Diffs. Toggles apply Toyota’s calibration updates. Save BIN corrects the checksums on supported images. Send to Read & Write stages the result for the writer.',
+            dropHint: 'Or drop a BIN anywhere on this page. You can also read the virtual ECU and choose Open in Tune.',
+          },
           actions: [
-            { id: 'corrected-download', label: 'Download with YotaFlash checksums', available,
+            { id: 'corrected-download', toolbar: 'save', label: 'Download with YotaFlash checksums', available,
               confirmLabel: 'Download checksum-corrected BIN', marksSaved: true, async run(image) {
                 const { name, data } = await finalize(image);
                 const link = document.createElement('a');
@@ -69,7 +74,7 @@
                 link.click();
                 setTimeout(() => URL.revokeObjectURL(link.href), 10000);
               } },
-            { id: 'read-write', label: 'Send to Read & Write', available, async run(image) {
+            { id: 'read-write', toolbar: 'send', label: 'Send to Read & Write', available, async run(image) {
                 const { name, data } = await finalize(image);
                 const ready = await setWriteImage(name, data);
                 location.hash = '#/rw';
