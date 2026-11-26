@@ -272,7 +272,7 @@ function setLink(state, label) {
 function setBusy(on) {
   busy = on;
   vinEditButton.disabled = on;
-  ['read', 'rmodule', 'identify', 'transport', 'devrefresh', 'wfile', 'wpart', 'recover', 'dtcread', 'monstart'].forEach((id) => { $(id).disabled = on; });
+  ['read', 'rmodule', 'identify', 'learnengine', 'learntcm', 'transport', 'devrefresh', 'wfile', 'wpart', 'recover', 'dtcread', 'monstart'].forEach((id) => { $(id).disabled = on; });
   updateConsoleLock();
   if (typeof updateDtcButtons === 'function') updateDtcButtons();
   deviceRadios().forEach((r) => { r.disabled = on || !!r.dataset.locked; });

@@ -186,6 +186,22 @@ or failed since the last clear) in the extended session, plus OBD modes `03`,
 The virtual ECU replays this capture, so the page behaves the same without
 hardware.
 
+#### Learned values
+
+Below the codes, **Reset engine** and **Reset TCM** clear what the ECM has learned,
+replaying Techstream's own requests captured on the 2017 bench ECM. Neither needs
+SecurityAccess.
+
+- **Engine** (Techstream: Engine, Utility): in the default session, routine
+  `31 01 11 83 5A`, the functional OBD clear (`04`), then the result
+  `31 03 11 83` → `71 03 11 83 02`.
+- **TCM** (Techstream: Transmission, Utility, Reset Memory, the learned shift and
+  lock-up values): in the extended session, routine `31 01 11 87`, then
+  `31 03 11 87` every 250 ms while it answers `01`, until `00` (about 5 s), then
+  back to the default session.
+
+The CLI does the same with `-reset-learning engine`, `transmission` or `both`.
+
 ### Tune
 
 Open a BIN (a 2 MiB or 1.5 MiB engine BIN, or a 1.25 MiB TCM BIN), or choose

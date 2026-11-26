@@ -168,3 +168,44 @@ $('dtcall').addEventListener('change', () => {
   renderDtcs();
 });
 updateDtcButtons();
+
+// ---- learned values --------------------------------------------------------
+// Techstream's learned-value resets (POST /api/learning/reset): the engine's
+// routine 0x1183 with an OBD clear, and the TCM's Reset Memory, 0x1187.
+let learnModule = '';
+
+function askLearningReset(module) {
+  learnModule = module;
+  const engine = module === 'engine';
+  $('learnctitle').textContent = engine ? 'Reset the engine\'s learned values?' : 'Reset the TCM\'s learned values?';
+  $('learncbody').textContent = engine
+    ? 'The engine ECM forgets its learned values (routine 0x1183), and its trouble codes, freeze frames and readiness monitors are cleared, as Techstream does.'
+    : 'The transmission forgets its learned shift and lock-up values (Reset Memory, routine 0x1187). Shifts can feel firm until it relearns.';
+  $('learngo').textContent = engine ? 'Reset engine' : 'Reset TCM';
+  $('learnconfirm').showModal();
+}
+
+async function runLearningReset() {
+  $('learnconfirm').close();
+  const module = learnModule;
+  const label = module === 'engine' ? 'engine' : 'TCM';
+  setBusy(true);
+  log(`resetting the ${label}'s learned values on ${transportValue()}`);
+  try {
+    const r = await (await api('/api/learning/reset', { method: 'POST', body: JSON.stringify({ transport: transportValue(), module }) })).json();
+    if (r.error) throw new Error(r.error);
+    (r.notes || []).forEach((n) => log(n));
+    log(`${label} learned values reset`);
+    toast(`${label === 'engine' ? 'Engine' : 'TCM'} learned values reset`, 'success');
+  } catch (e) {
+    log(`${label} reset failed: ${e.message}`);
+    toast(`Reset failed: ${e.message}`, 'error');
+  } finally {
+    setBusy(false);
+  }
+}
+
+$('learnengine').addEventListener('click', () => askLearningReset('engine'));
+$('learntcm').addEventListener('click', () => askLearningReset('transmission'));
+$('learncancel').addEventListener('click', () => $('learnconfirm').close());
+$('learngo').addEventListener('click', runLearningReset);
