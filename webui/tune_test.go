@@ -276,6 +276,20 @@ func TestTuneSavesEveryBuiltinCalibration(t *testing.T) {
 	}
 }
 
+func TestEditorGetsOnlyAMatchingLocalDefinition(t *testing.T) {
+	h := testBackend()
+	const path = "/api/tune/definition"
+	call(t, h, "POST", path, string(h.virtualImage()), "", 403)
+	call(t, h, "POST", path, string(h.virtualImage()), h.token, 409)
+	call(t, h, "POST", path, string(make([]byte, 0x200000)), h.token, 204)
+	image := headerImage(t, "89663-04B83-")
+	response := call(t, h, "POST", path, string(image), h.token, 200)
+	source, err := tune.BuiltinFor("89663-04B83-").Original()
+	if err != nil || !bytes.Equal(response.Body.Bytes(), source) {
+		t.Fatal("expected the original XDF after checking the table layout", err)
+	}
+}
+
 func TestTuneBuiltinXDFDownload(t *testing.T) {
 	h := testBackend()
 	const path = "/api/tune/xdf/builtin?file="

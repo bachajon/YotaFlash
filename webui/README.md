@@ -207,39 +207,11 @@ The CLI does the same with `-reset-learning engine`, `transmission` or `both`.
 
 ### Tune
 
-Open a BIN (a 2 MiB or 1.5 MiB engine BIN, or a 1.25 MiB TCM BIN), or choose
-**Open in Tune** after a read. The model profile names recognized maps, and a
-recognized calibration gets its built-in definition (see below). Use
-**Definitions** to apply or download the built-in XDF, download the working
-XDF, load an XDF alongside found maps, or reset to the model base. **Edit
-definition** changes an item’s layout and display without editing the BIN.
-**Toggles** applies Toyota's own calibration updates to a build that lacks
-them (see below).
+The Tune page embeds TunerBro inside YotaFlash. Open or drop an engine or TCM BIN, choose **Open in Tune** after a completed read, or try **Open demo** with synthetic data. The editor loads from the executable on first use and keeps the session when you switch pages. [Editor source and update instructions](tunerbro.md)
 
-Switch to **Hex** to inspect bytes. Enter a hex offset in **Go to** and select
-a range with the mouse or Shift and the arrow keys. **Map selection** opens the
-side panel with a live outline. Save a table, value, or flag, then download the
-XDF to keep its definition. **Save BIN** downloads the checksum-corrected image.
+Use **Maps** to edit a table or expand its floating plot, **Constants** for scalar values, **Hex** to inspect or define a byte range, and **Diffs** to review edits. **Definitions** accepts local XDF, A2L and native JSON files. **Definitions → Calibration patches** lists the existing CUW-backed toggles.
 
-
-The Tune page edits a BIN in the browser and fills the space beside the menu.
-**Open BIN** (or drop a file, or **Open in Tune** on a finished read) lists the
-image's maps; pick one to edit it as a table with a 3D surface or curves plot
-beside it. Select cells by click, drag, Shift-click or the arrow keys, then
-type a value and press Enter, press `+` / `-` to step, or use the percent and
-Revert buttons. Click a row or column header to select it, or the top-left
-corner to select the whole grid. Hold Command (macOS) or Ctrl to add a
-cell, row, or column to the current selection. **Smooth** averages each selected cell with
-its selected neighbors in one pass. Undo and redo cover every edit. **Save BIN** downloads the
-image with its ROM checksums corrected, past the writer's offline checks.
-The rule comes from the image's module. For a calibration outside the verified
-list, Save BIN sends the image as opened along with the edit, and the opened
-image's own checksums must satisfy the rule; an image opened already edited
-cannot vouch for itself. The info line says "self-checked, unverified
-calibration" for such an image. **Send to Read & Write** loads that corrected
-image as the write image; engine and TCM images both go to the writer. For an image that fails those checks both
-buttons are off, with the reason in their tooltip. Nothing is written to an ECU
-from this page.
+**Save image → Download BIN** returns the edited bytes. **Download with YotaFlash checksums** sends the edited and original bytes to YotaFlash’s finalizer and downloads its result. **Send to Read & Write** uses the same finalizer, then loads the candidate into the writer’s offline checks. Starting a write requires the separate Read & Write controls. The finalizer reports its reason when it cannot correct or validate an image.
 
 #### Built-in definitions
 
@@ -257,17 +229,7 @@ count at X-4 (`[n][sh]`) and a table's X and Y counts in the slots of
 the tables sit elsewhere, and the Virtual ECU's synthetic image carries the
 real ID `89663-04B82-`.
 
-An image that passes gets the definition the way **Load XDF** applies a file:
-the status line and the Definitions menu name it, and maps found in the image
-stay listed where it does not cover them. One that fails gets nothing; the log
-and the menu say why (on the Virtual ECU's image, `286 of 286 table headers
-differ from 89663-04B81-04B82-04B83.xdf`). **Reset to the model base** drops
-it, **Apply the built-in definition** puts it back, and a loaded XDF replaces
-it. Either file replaces the custom items over its tables, and the toast
-counts them. **Load XDF** checks its file's size and headers against the image
-the same way and says in the toast and the log when they differ; the file
-loads either way. **Download the built-in XDF** saves the file as shipped, for
-TunerPro.
+When the host confirms a match, the editor imports the original XDF. Structural maps outside its coverage remain available. On a mismatch, the editor can still show scanned maps and accept a local definition. **Reset to structural scan**, **Restore host definition**, and **Download original definition** are under **Definitions**.
 
 Maps are found, not looked up by address. The images describe their own maps:
 a header of signed 16-bit little-endian words gives the sizes and an output
@@ -302,16 +264,7 @@ address:
   emissions-relevant. The idle target is the warm base byte table and the
   coolant curves, which the built-in XDFs define.
 
-The editor and plots run in the browser; the Go backend finds the maps and
-checks the built-in definition and its families (`POST /api/tune/open`),
-corrects the checksums and applies the writer's offline checks
-(`POST /api/tune/finalize`, with `?reference=opened` when the body is the edited
-image followed by the image as opened), and serves a bundled XDF by its file name
-(`GET /api/tune/xdf/builtin?file=`). The plots are drawn on a canvas with no
-library, since the page loads only its own files. The virtual ECU's image
-carries three synthetic demo maps (an after-start enrichment map with made-up
-values, a 16×12 surface and a two-plane map), so the whole loop can be tried
-without a file: Read ECU, Open in Tune, edit, Send to Read & Write, write.
+The browser worker scans and parses local files. YotaFlash checks and returns its own XDF through the authenticated `POST /api/tune/definition` endpoint. Corrected downloads and writer handoffs use `POST /api/tune/finalize?reference=opened`.
 
 #### Families
 
@@ -350,11 +303,11 @@ missing.
 
 #### Calibration toggles
 
-**Toggles** lists named calibration changes with their state for the open
+**Calibration patches** lists named calibration changes with their state for the open
 image: stock, applied, partly applied, incompatible or unavailable, with the
 reason. **Apply** writes the new values and **Revert** puts back the opened
 file's own bytes in the toggle's tables. Each is one entry on the undo stack,
-the changed cells are marked as for any edit, and **Save BIN** corrects the
+the changed cells are marked as for any edit, and **Download with YotaFlash checksums** corrects the
 checksums. A toggle names its tables by title in the build's built-in XDF and
 checks every one before it writes: a table must hold its stock values or the
 toggle's. Another build, a layout that fails the built-in XDF's check, or a
@@ -371,7 +324,7 @@ the stock 04B31 and 04B33 images. Both builds have the same code and table
 addresses, so the result equals 04B33 except for the 23 bytes Toyota also
 changed outside the tables, which it leaves alone: the calibration ID blocks at
 `0x1004`, `0x1084` and `0x1FFFE0`, the ID digit at `0x49DC`, the version stamp
-at `0x64881` and the checksum fields at `0x3080`–`0x3087`, which Save BIN
+at `0x64881` and the checksum fields at `0x3080`–`0x3087`, which the host finalizer
 recomputes. The image keeps its 04B31 ID. There is no TCM toggle: the gearbox
 half of the bulletin (04070 to 04072) moves the tables by 8 bytes and changes
 code, so it is not a change of values at the same addresses; flash Toyota's
