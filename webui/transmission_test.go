@@ -169,33 +169,3 @@ func TestIntegrationVirtualCUWUpdatesTCMAndEngine(t *testing.T) {
 		}
 	})
 }
-
-// The loader probe on sim:// reads both loaders' maps and leaves the virtual
-// vehicle's flash as it was.
-func TestProbeLoadersOnTheVirtualVehicle(t *testing.T) {
-	h := testBackend()
-	tcm := tcmFixture(t, "89665-04014-")
-	withGearbox(h, tcm)
-	engine := h.virtualImage()
-	var out struct {
-		Loaders []struct {
-			Module, Installed, Loader, MemoryInfo, Error string
-			End                                          int
-			Transformed                                  bool
-		}
-	}
-	if err := json.Unmarshal(call(t, h, "POST", "/api/probe", `{"transport":"sim://"}`, h.token, 200).Body.Bytes(), &out); err != nil {
-		t.Fatal(err)
-	}
-	if len(out.Loaders) != 2 || out.Loaders[0].Module != "transmission" || out.Loaders[0].MemoryInfo != "00 00 00 13 FF FF 04 9E 01" ||
-		out.Loaders[0].Installed != "89665-04014-" || out.Loaders[1].Module != "engine" || out.Loaders[1].End != len(engine)-1 ||
-		out.Loaders[1].Error != "" || !out.Loaders[1].Transformed {
-		t.Fatalf("probe = %+v", out.Loaders)
-	}
-	if !bytes.Equal(h.virtualImage(), engine) || !bytes.Equal(h.gearboxImage(), tcm) {
-		t.Fatal("the probe must not change the virtual vehicle")
-	}
-	if lines, _, _ := h.traffic.since(0); len(lines) == 0 {
-		t.Fatal("the probe is logged in the CAN logger")
-	}
-}

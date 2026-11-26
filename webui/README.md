@@ -29,14 +29,6 @@ the WiCAN raw-CAN server. Starting with `-transport` preselects that device.
 session; a TCM dump is named from the TCM's own `F181` and `0x100C`, for
 example `896650407000_89665-04070-A-….bin`.
 
-**Probe loaders** (in the identity card) walks through the same power cycle as a
-write, then arms the ECM, logs in to each native loader (the TCM's, then the
-engine's) with the installed calibration's password and reads its memory map
-(`76`), and stops. Nothing is erased. The card lists each loader's range and
-GetMemoryInfo bytes; the 2017 bench ECM's engine reports `00 00 00 17 FF FF 04 9C
-01`. Afterwards the ECM waits in its loaders until it is power-cycled. The CLI
-does the same with `-probe -transport …`.
-
 **Read ECU** and **Start write** first read the ECU identity into the identity
 card. The card also decodes the vehicle offline, with nothing looked up
 online: the model year from VIN position 10 (position 7 picks the 30-year

@@ -86,15 +86,12 @@
   <div class="flex flex-col gap-5">
     <section class="card card-border border-base-content/10 bg-base-100">
       <div class="card-body gap-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="card-title text-base whitespace-nowrap">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="card-title text-base">
             <svg class="size-5 text-primary" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 9h3.75M15 12h3.75M15 15h3.75M4.5 19.5h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Zm6-10.125a1.875 1.875 0 1 1-3.75 0 1.875 1.875 0 0 1 3.75 0Zm1.294 6.336a6.721 6.721 0 0 1-3.17.789 6.721 6.721 0 0 1-3.168-.789 3.376 3.376 0 0 1 6.338 0Z"/></svg>
             ECU identity
           </h2>
-          <div class="flex gap-2">
-            <button id="probe" class="btn btn-ghost btn-sm" title="Arm the ECM and read each native loader's memory map. Nothing is erased; the ECM then waits in its loaders until power-cycled.">Probe loaders</button>
-            <button id="identify" class="btn btn-soft btn-sm">Read IDs</button>
-          </div>
+          <button id="identify" class="btn btn-soft btn-sm">Read IDs</button>
         </div>
         <p id="idempty" class="text-sm leading-relaxed text-base-content/55">VIN, software and hardware IDs, CVN and flash size, as PCMflash's identification shows them. Read-only.</p>
         <div id="vehicle" class="rounded-box border border-base-content/10 bg-base-200 p-3" hidden>
@@ -103,11 +100,6 @@
           <div id="vehiclesub" class="mt-0.5 text-xs leading-relaxed text-base-content/55"></div>
         </div>
         <table id="idtable" class="table table-sm" hidden></table>
-        <div id="probeout" class="rounded-box border border-base-content/10 bg-base-200 p-3 text-sm" hidden>
-          <div class="font-medium">Native loaders</div>
-          <dl id="probelist" class="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-xs"></dl>
-          <p class="mt-2 text-xs text-warning">The ECM now waits in its loaders. Power-cycle it before anything else.</p>
-        </div>
         <template id="vinedit-template">
           <button id="vinedit" type="button" class="btn btn-ghost btn-xs btn-square shrink-0"
                   aria-label="Edit VIN" title="Edit VIN" aria-haspopup="dialog" aria-controls="vindialog">
