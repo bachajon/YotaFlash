@@ -156,6 +156,7 @@ go run ./cmd/yotaflash -self-test
 go run ./cmd/yotaflash -transport tcp://192.168.0.10:3333 -size auto -out my_ecu.bin
 go run ./cmd/yotaflash -transport serial:///dev/cu.usbserial10 -size 2M -out my_ecu.bin
 go run ./cmd/yotaflash -transport serial:///dev/cu.usbserial10 -module transmission -out my_tcm.bin
+go run ./cmd/yotaflash -transport serial:///dev/cu.usbserial10 -probe   # each loader's memory map, no erase
 ```
 
 See the [reader guide](reader/README.md) for manual sizing and Windows PassThru setup.
