@@ -23,6 +23,26 @@ type slcan struct {
 	timeout func(time.Duration) error
 	pending []byte
 	lease   *os.File
+	// gap spaces the consecutive frames of a programming transfer (0:
+	// defaultFrameGap).
+	gap time.Duration
+}
+
+// frameSpacing is the consecutive-frame spacing chosen for this adapter.
+func (s *slcan) frameSpacing() time.Duration { return s.gap }
+
+// frameGapOption reads a transport address's ?gap= (for example 1ms or
+// 300us), which overrides the spacing of consecutive programming frames.
+func frameGapOption(u *url.URL, fallback time.Duration) (time.Duration, error) {
+	value := u.Query().Get("gap")
+	if value == "" {
+		return fallback, nil
+	}
+	gap, err := time.ParseDuration(value)
+	if err != nil || gap < 100*time.Microsecond || gap > 10*time.Millisecond {
+		return 0, fmt.Errorf("invalid frame gap %q (100us to 10ms, for example 1ms)", value)
+	}
+	return gap, nil
 }
 
 func Open(address string) (Link, error) {
@@ -55,6 +75,10 @@ func Open(address string) (Link, error) {
 				return nil, fmt.Errorf("invalid serial baud rate")
 			}
 		}
+		gap, err := frameGapOption(u, serialFrameGap)
+		if err != nil {
+			return nil, err
+		}
 		lease, err := acquireAdapter("serial:" + port)
 		if err != nil {
 			return nil, err
@@ -69,7 +93,7 @@ func Open(address string) (Link, error) {
 			lease.Close()
 			return nil, err
 		}
-		return &slcan{ReadWriteCloser: device, timeout: device.SetReadTimeout, lease: lease}, nil
+		return &slcan{ReadWriteCloser: device, timeout: device.SetReadTimeout, lease: lease, gap: gap}, nil
 	case "j2534":
 		port := u.Port()
 		if port == "" {
@@ -82,6 +106,10 @@ func Open(address string) (Link, error) {
 			port = "3333"
 		}
 		endpoint := net.JoinHostPort(strings.ToLower(u.Hostname()), port)
+		gap, err := frameGapOption(u, 0)
+		if err != nil {
+			return nil, err
+		}
 		lease, err := acquireAdapter("tcp:" + endpoint)
 		if err != nil {
 			return nil, err
@@ -91,7 +119,7 @@ func Open(address string) (Link, error) {
 			lease.Close()
 			return nil, err
 		}
-		return &slcan{lease: lease, ReadWriteCloser: socket, timeout: func(d time.Duration) error { return socket.SetReadDeadline(time.Now().Add(d)) }}, nil
+		return &slcan{lease: lease, ReadWriteCloser: socket, gap: gap, timeout: func(d time.Duration) error { return socket.SetReadDeadline(time.Now().Add(d)) }}, nil
 	default:
 		return nil, fmt.Errorf("unsupported CAN transport scheme %q", u.Scheme)
 	}

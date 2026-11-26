@@ -291,7 +291,7 @@ func main() {
 		}
 		return
 	}
-	address := flag.String("transport", "", "CAN transport (serial://, tcp://, j2534:// or j2534dll://)")
+	address := flag.String("transport", "", "CAN transport (serial://, tcp://, j2534:// or j2534dll://); ?gap=1ms on serial or tcp sets the frame spacing of writes")
 	output := flag.String("out", "ecu_dump.bin", "new output file")
 	start := flag.Int("start", 0, "first flash offset")
 	end := flag.Int("end", 0, "exclusive flash end offset, overrides -size")
@@ -301,6 +301,10 @@ func main() {
 	selftest := flag.Bool("self-test", false, "verify a virtual flash read without hardware")
 	probe := flag.Bool("probe", false, "arm a cold-booted ECM, read each native loader's memory map and stop (nothing is erased)")
 	resetLearning := flag.String("reset-learning", "", "clear learned values as Techstream does: engine, transmission or both")
+	throughput := flag.Bool("throughput", false, "arm a cold-booted ECM and time verify-only passes (17) of -image, the installed calibration's BIN or CUW (nothing is erased)")
+	gaps := flag.String("gaps", defaultGaps, "with -throughput: frame spacings to try, slowest first")
+	sample := flag.Int("sample", 24, "with -throughput: records per spacing")
+	fullPass := flag.Bool("full", false, "with -throughput: then verify every record at the fastest spacing that passed")
 	web := flag.Bool("web", false, "serve the browser UI on loopback")
 	port := flag.Int("port", 8765, "web UI port; with -blackbox, the listener port (default 6809, or 3333 for slcan)")
 	noBrowser := flag.Bool("no-browser", false, "when serving the UI, do not open a web browser")
@@ -364,6 +368,17 @@ func main() {
 			os.Exit(2)
 		}
 		if err := resetLearned(*address, *resetLearning); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
+	if *throughput {
+		if *address == "" || *input == "" || *write || *recover || *web || *probe || *correct || *record != "" {
+			fmt.Fprintln(os.Stderr, "use -throughput with -transport and -image (and optionally -module, -gaps, -sample, -full)")
+			os.Exit(2)
+		}
+		if err := measureThroughput(*address, *input, options.module, *gaps, *sample, *fullPass); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}

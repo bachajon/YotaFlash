@@ -56,6 +56,8 @@ type programCore struct {
 	length                            int      // size of the CUW record being received
 	current                           []byte   // CUW record being received
 	written                           [][]byte // CUW records received in the write pass
+	checkLast                         int      // last record of a verify-only pass (stage 20)
+	mismatch                          bool     // a verify-only pass found a record unlike flash
 }
 
 // tcmMemory is the TCM loader's GetMemoryInfo, as the bench TCM reported it on
@@ -417,6 +419,17 @@ func (c *programCore) nativeRequest(p []byte) error {
 		}
 	case c.stage == 11 && bytes.Equal(p, c.rangeCommand(0x17)):
 		c.stage, c.record, c.offset = 12, 0, 0
+	case (c.stage == 1 || c.stage == 21) && len(p) == 6 && p[0] == 0x17 && p[5] == 0xff:
+		// A verify pass with nothing erased compares records with flash.
+		first, last := int(p[1])<<8|int(p[2]), int(p[3])<<8|int(p[4])
+		if first > last || last >= len(c.pages) {
+			return fmt.Errorf("verify range %d-%d outside %d records", first, last, len(c.pages))
+		}
+		c.stage, c.record, c.offset, c.checkLast, c.current = 20, first, 0, last, nil
+	case c.stage == 20:
+		if err := c.checkPiece(p); err != nil {
+			return err
+		}
 	case c.stage == 13 && c.name == Transmission.Name && bytes.Equal(p, []byte{0x65}):
 		c.commit(14) // Toyota closes the TCM's update with 65
 	case c.stage == 6 && bytes.Equal(p, c.plan.Finalizer[:]):
@@ -425,6 +438,40 @@ func (c *programCore) nativeRequest(p []byte) error {
 		return fmt.Errorf("unexpected %s loader command % X in stage %d", c.name, p[:min(8, len(p))], c.stage)
 	}
 	c.emit(c.rx, ack)
+	return nil
+}
+
+// checkPiece takes one piece of a verify-only pass and compares each whole
+// record with the page in flash. A mismatch is reported by the last status
+// poll of the pass instead of 00.
+func (c *programCore) checkPiece(p []byte) error {
+	if c.offset == 0 {
+		if c.length = recordLength(p); c.length == 0 {
+			return fmt.Errorf("loader rejected record %d header", c.record)
+		}
+		c.current = nil
+	}
+	if len(p) != min(1024, c.length-c.offset) {
+		return fmt.Errorf("loader rejected record %d piece at %d", c.record, c.offset)
+	}
+	c.current = append(c.current, p...)
+	c.offset += len(p)
+	c.waitingCommit = true
+	if c.offset < c.length {
+		return nil
+	}
+	page, err := firmware.DecodeNativeRecord(c.current, c.record, len(c.pages), c.memoryInfo[7]&0x80 != 0)
+	at := c.record * firmware.PageSize
+	if err != nil || !bytes.Equal(page, c.flash()[at:at+firmware.PageSize]) {
+		c.mismatch = true
+	}
+	c.record, c.offset = c.record+1, 0
+	if c.record > c.checkLast {
+		c.stage, c.busy = 21, 0x20
+		if c.mismatch {
+			c.busy, c.mismatch = 0x77, false
+		}
+	}
 	return nil
 }
 

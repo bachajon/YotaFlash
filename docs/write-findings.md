@@ -197,6 +197,47 @@ is excluded. Virtual-ECU captures from PCMflash independently matched this calcu
 for 04A61, 04C21, 1.5 MiB 04B04 and 1.25 MiB 04070. See the
 [finalizer evidence](https://github.com/bachajon/tacoma/tree/b393623/evidence/2026-11-19-finalizer-families).
 
+## Frame pacing
+The native loaders answer flow control with block size 0 and STmin 0, so every 1,024-byte
+message goes out as one first frame and 146 consecutive frames. Write time is almost all
+consecutive-frame sending: on the 2019 bench ECM, YotaFlash's T-0022-20 update streamed the
+engine's write and verify passes as 375,354 frames in 496.5 of 511.7 s, about 1.32 ms
+apart, and the loader reported each commit done on its first status poll. YotaFlash then
+paused at least 1 ms after every frame, which the macOS timer stretched to 1.15–1.32 ms.
+Techstream's T-0034-18 log sends a message in about 40 ms, roughly 0.27 ms per frame,
+close to the 500 kbit/s bus's limit.
+
+YotaFlash now schedules each consecutive frame at a fixed time from the first, so timer
+overshoot does not add up, and falls back to the current time if sending runs more than
+5 ms late. WiCAN's SLCAN firmware drops a frame its 100-frame TX queue cannot take without
+reporting it, so a burst must not get far ahead of the bus.
+
+`-throughput` measures the loaders without erasing. After the usual arm and login it asks
+the loader to verify (`17 <first> <last> FF`) the installed calibration's own records and
+streams them at each spacing in `-gaps`. The loader takes `17` with nothing erased, compares
+against flash, and answers status `20` while it checks. 2026-11-26, 2019 bench ECM over
+WiCAN USB SLCAN, T-0022-20 CUW records, 24 records per spacing and then a full pass:
+
+| Spacing | Engine 04B33, per frame | TCM 04072, per frame |
+|---|---|---|
+| 1 ms | 1.042 ms | 1.044 ms |
+| 600 µs | 650 µs | 650 µs |
+| 450 µs | 501 µs | 498 µs |
+| 350 µs | 402 µs | 397 µs |
+| 300 µs | 354 µs | 344 µs |
+| 250 µs | 306 µs | 308 µs |
+| 250 µs, every record | 512 records, 1,306,359 bytes, 61.4 s | 320 records, 524,121 bytes, 28.1 s |
+
+Every pass completed and every record matched, so the full passes also confirmed the
+installed 04B33 and 04072 against Toyota's images. Per-frame times include the first frames,
+flow control and status polls. At 250 µs a CUW update's two passes would stream in about
+2 minutes for the engine and 1 minute for the TCM, against 8.5 and 3.2 minutes at the old
+pacing. The writer uses 300 µs over USB SLCAN (`serialFrameGap`), which is Techstream's
+rate and 20% over the spacing that passed the full passes, and 1 ms over TCP SLCAN and
+J2534 until those are measured. A transport's `?gap=` overrides either, for example
+`serial:///dev/cu.wchusbserialDEVICE?gap=1ms`. A loader's mismatch report to `17` has not
+yet been seen on hardware.
+
 ## Evidence by profile
 - **Bench-verified on 04B83:** the physical loader entry, identity and memory range, erase and
   transfer sequence, finalizer, reboot and full readback. The status and erase arguments
