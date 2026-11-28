@@ -183,7 +183,7 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			fmt.Fprint(w, strings.ReplaceAll(string(page), "{{TOKEN}}", b.token))
 		case "/static/app.js", "/static/console.js", "/static/dtc.js", "/static/vecu.js", "/static/tune-host.js", "/static/tunerbro/editor.js", "/static/tunerbro/editor.css",
-			"/static/tunerbro/flash-shell.css", "/static/tunerbro/worker.js", "/static/tunerbro/inter.woff2", "/static/tunerbro/mono.woff2", "/static/style.css":
+			"/static/tunerbro/flash-shell.css", "/static/tunerbro/worker.js", "/static/tunerbro/LICENSE.txt", "/static/tunerbro/NOTICE.txt", "/static/style.css":
 			http.FileServer(http.FS(assets)).ServeHTTP(w, r)
 		case vehicleImage(r.URL.Path):
 			http.FileServer(http.FS(assets)).ServeHTTP(w, r)

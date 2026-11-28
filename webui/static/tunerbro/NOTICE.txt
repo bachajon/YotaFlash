@@ -42,6 +42,6 @@ The GitHub mark in packages/editor/src/Landing.tsx is from Primer Octicons
 (https://github.com/primer/octicons), under the MIT license above.
 
 The distribution includes Preact (MIT), saxes (ISC and upstream notices), and
-xmlchars (MIT). The font files are Inter and IBM Plex Mono (SIL OFL).
-The build copies their license files alongside the bundled scripts and fonts.
+xmlchars (MIT).
+The build copies their license files alongside the bundled scripts.
 The native JSON validator is generated using Ajv (MIT).
