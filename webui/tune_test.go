@@ -21,7 +21,7 @@ import (
 
 func TestTuneRuntimeAssets(t *testing.T) {
 	h := writeBackend(t)
-	for _, name := range []string{"editor.js", "worker.js", "editor.css", "flash-shell.css", "inter.woff2", "mono.woff2"} {
+	for _, name := range []string{"editor.js", "worker.js", "editor.css", "flash-shell.css", "LICENSE.txt", "NOTICE.txt"} {
 		if call(t, h, "GET", "/static/tunerbro/"+name, "", "", 200).Body.Len() == 0 {
 			t.Fatalf("empty Tune asset %s", name)
 		}
