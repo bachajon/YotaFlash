@@ -16,6 +16,7 @@ const (
 	ModeVerify   = "verify"
 	ModeWrite    = "write"
 	ModeRecover  = "recover"
+	ModeRead     = "read"
 )
 
 // Part is one core a job programs or checks.
@@ -57,10 +58,13 @@ func (j Job) ScriptPath() string { return j.Dir + "/toyota_gen2.be" }
 // RecordsPath is where the job puts a part's records.
 func (j Job) RecordsPath(p Part) string { return j.Dir + "/" + p.Module.Name + ".yfr" }
 
+// ReadPath is where a read puts the part's image.
+func (j Job) ReadPath(p Part) string { return j.Dir + "/" + p.Module.Name + "-read.bin" }
+
 // Stage returns the files the job uploads (SD path to content) and the run's params.
 func (j Job) Stage() (map[string][]byte, map[string]any, error) {
 	switch j.Mode {
-	case ModeIdentify, ModeVerify, ModeWrite, ModeRecover:
+	case ModeIdentify, ModeVerify, ModeWrite, ModeRecover, ModeRead:
 	default:
 		return nil, nil, fmt.Errorf("unknown mode %q", j.Mode)
 	}
@@ -76,6 +80,9 @@ func (j Job) Stage() (map[string][]byte, map[string]any, error) {
 	if j.Mode == ModeRecover && len(j.Parts) != 1 {
 		return nil, nil, fmt.Errorf("recover one part at a time")
 	}
+	if j.Mode == ModeRead && len(j.Parts) != 1 {
+		return nil, nil, fmt.Errorf("read one part at a time")
+	}
 	if len(j.Parts) > 1 && (j.Parts[0].BIN() || j.Parts[1].BIN()) {
 		return nil, nil, fmt.Errorf("a BIN programs one core: a job of its own")
 	}
@@ -88,6 +95,17 @@ func (j Job) Stage() (map[string][]byte, map[string]any, error) {
 	for _, p := range j.Parts {
 		name := p.Module.Name
 		names = append(names, name)
+		if j.Mode == ModeRead {
+			// size 0: the script finds it, as YotaFlash's read does
+			if p.Size != 0 && !p.Module.Sized(p.Size) {
+				return nil, nil, fmt.Errorf("%#x bytes is not a %s flash size", p.Size, p.Module.Label())
+			}
+			if p.Size != 0 {
+				params[name+"_size"] = p.Size
+			}
+			params["read_path"] = j.ReadPath(p)
+			continue
+		}
 		if !p.Module.Sized(p.Size) {
 			return nil, nil, fmt.Errorf("%#x bytes is not a %s flash size", p.Size, p.Module.Label())
 		}
@@ -136,6 +154,54 @@ type Identity struct {
 	Header   []byte // the 36-byte block at 0x1000
 	Aux      []byte // the 0x3082 field
 	Mirrored bool   // the block at the end of flash is the same
+}
+
+// ReadLine is what a read run logged at its end: "read <part> <size>
+// <Adler-32 of the bytes received> <SHA-256 of the file on the SD card>".
+type ReadLine struct {
+	Module  string
+	Size    int
+	Adler32 uint32
+	SHA256  string
+}
+
+// ParseRead reads a read run's last line.
+func ParseRead(line string) (ReadLine, bool) {
+	f := strings.Fields(line)
+	if len(f) != 5 || f[0] != "read" || len(f[3]) != 8 || len(f[4]) != 64 {
+		return ReadLine{}, false
+	}
+	var r ReadLine
+	if _, err := fmt.Sscanf(f[2]+" "+f[3], "%d %x", &r.Size, &r.Adler32); err != nil || r.Size <= 0 {
+		return ReadLine{}, false
+	}
+	if _, err := hex.DecodeString(f[4]); err != nil {
+		return ReadLine{}, false
+	}
+	r.Module, r.SHA256 = f[1], strings.ToLower(f[4])
+	return r, true
+}
+
+// ParseReading reads a read run's first line, "reading <part> into <path>".
+func ParseReading(line string) (module, path string, ok bool) {
+	f := strings.Fields(line)
+	if len(f) != 4 || f[0] != "reading" || f[2] != "into" || !strings.HasPrefix(f[3], "/sd/") {
+		return "", "", false
+	}
+	return f[1], f[3], true
+}
+
+// ParseIDs reads a read run's "ids <part> <22 F1 81 reply>" line.
+func ParseIDs(line string) (module string, reply []byte, ok bool) {
+	f := strings.Fields(line)
+	if len(f) != 3 || f[0] != "ids" {
+		return "", nil, false
+	}
+	reply, err := hex.DecodeString(f[2])
+	if err != nil || len(reply) < 3 {
+		return "", nil, false
+	}
+	return f[1], reply, true
 }
 
 // ParseIdentity reads an identify run's log line:

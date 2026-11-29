@@ -266,6 +266,16 @@ func DumpModule(ctx context.Context, link Link, m Module, start, end, block int,
 			if last != nil {
 				continue
 			}
+			if len(reply) >= 3 && reply[0] == 0x7f && reply[2] == 0x7f {
+				// The ECU dropped back to its default session: its S3 timer
+				// ran out while the link stalled. Enter the extended session
+				// again and ask for the block once more.
+				last = fmt.Errorf("the ECU left its extended session")
+				if again, err := request(ctx, []byte{0x10, 3}); err != nil || !matches([]byte{0x10, 3}, again) {
+					last = fmt.Errorf("the ECU left its extended session and did not enter it again: % X %v", again, err)
+				}
+				continue
+			}
 			if reply[0] == 0x7f {
 				return nil, fmt.Errorf("read at 0x%06X refused: % X", off, reply)
 			}

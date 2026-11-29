@@ -87,17 +87,53 @@ func confirmRun(t *testing.T, h *backend, job *writeJob, phrase string) {
 	call(t, h, "POST", "/api/write/confirm?job="+job.id, string(body), h.token, 200)
 }
 
+// status reads the write status; active is a running write (an ended one is
+// listed too until a stream sends its end, for a reloaded page).
 func status(t *testing.T, h *backend) (pending *pendingWrite, active bool) {
 	t.Helper()
 	rec := call(t, h, "GET", "/api/write/status?token="+h.token, "", "", 200)
 	var out struct {
 		Pending *pendingWrite
-		Active  *struct{ Job string }
+		Active  *struct {
+			Job  string
+			Done bool
+		}
 	}
 	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 		t.Fatal(err)
 	}
-	return out.Pending, out.Active != nil
+	return out.Pending, out.Active != nil && !out.Active.Done
+}
+
+// A write that ended while no page watched is listed for a reloaded page
+// until a stream sends its end.
+func TestWriteStatusListsAnUnseenEnd(t *testing.T) {
+	h := writeBackend(t)
+	image := programFixture(t)
+	job := startRun(t, h, "/api/write?transport=sim%3A%2F%2F", image)
+	waitEvent(t, job, "confirm")
+	call(t, h, "POST", "/api/write/abort?job="+job.id, "", h.token, 200)
+	waitEvent(t, job, "error")
+	listed := func() (id string, done bool) {
+		var out struct {
+			Active *struct {
+				Job  string
+				Done bool
+			}
+		}
+		json.Unmarshal(call(t, h, "GET", "/api/write/status?token="+h.token, "", "", 200).Body.Bytes(), &out)
+		if out.Active == nil {
+			return "", false
+		}
+		return out.Active.Job, out.Active.Done
+	}
+	if id, done := listed(); id != job.id || !done {
+		t.Fatalf("an unseen end: %q %v", id, done)
+	}
+	call(t, h, "GET", "/api/write/stream?job="+job.id+"&token="+h.token, "", "", 200)
+	if id, _ := listed(); id != "" {
+		t.Fatalf("listed after a stream sent its end: %q", id)
+	}
 }
 
 func TestWriteCheckReportsReadiness(t *testing.T) {

@@ -2,6 +2,7 @@ package webui
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -276,6 +277,9 @@ func (b *backend) serveWiCANStatus(w http.ResponseWriter, r *http.Request) {
 		out["reachable"], out["flash"] = true, true
 		out["enabled"], out["allow_reflash"], out["max_runtime_ms"] = sc.Enabled, st.AllowReflash == nil || *st.AllowReflash, sc.MaxRuntimeMS
 		out["lock"], out["ecu_state"], out["running"], out["run"], out["phase"] = st.Lock, st.ECUState, st.Running || sc.Busy, st.Run, st.Phase
+		if m, ok := wicanjob.ReadingModule(st); ok {
+			out["reading"] = m.Name
+		}
 		out["problem"] = wicanjob.Problem(sc, st, wicanjob.ModeWrite)
 		out["dry_problem"] = wicanjob.Problem(sc, st, wicanjob.ModeVerify)
 		if st.Result != nil {
@@ -797,6 +801,118 @@ func wicanPhase(phase string, dry bool) (string, string) {
 		return "arming", label + ": finding the loader"
 	}
 	return "wican", phase
+}
+
+// wicanReadClient reaches the WiCAN a read runs on. The virtual WiCAN reads
+// the rehearsal ECM a virtual write left, or one holding the virtual ECU's
+// flash.
+func (b *backend) wicanReadClient(device string) (*wicanjob.Client, error) {
+	c, device, err := b.wicanClient(device)
+	if err != nil || device != wicanVirtual {
+		return c, err
+	}
+	b.mu.Lock()
+	have := b.sim != nil
+	b.mu.Unlock()
+	if !have {
+		if _, err := b.programLink("sim://", b.virtualImage(), false, nil); err != nil {
+			return nil, err
+		}
+	}
+	return c, nil
+}
+
+// followWiCANRead is POST /api/read/follow?device=: take over the read the
+// WiCAN runs (one this server does not follow: started before it restarted,
+// or by the CLI), as a read job a reloaded page attaches to.
+func (b *backend) followWiCANRead(w http.ResponseWriter, device string) {
+	c, err := b.wicanReadClient(device)
+	if err != nil {
+		failure(w, 400, err)
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	st, err := c.Status(ctx, 0)
+	cancel()
+	if err != nil {
+		failure(w, 502, fmt.Errorf("the WiCAN at %s: %w", device, err))
+		return
+	}
+	module, ok := wicanjob.ReadingModule(st)
+	if !ok {
+		failure(w, 409, fmt.Errorf("the WiCAN runs no read (run %d, phase %q)", st.Run, st.Phase))
+		return
+	}
+	if !b.adapter.TryLock() {
+		failure(w, 409, b.busyError())
+		return
+	}
+	rctx, rcancel := context.WithCancel(context.Background())
+	job := &readJob{id: randomID(), cancel: rcancel, changes: make(chan struct{}),
+		about: event{"device": device, "module": module.Name}}
+	b.mu.Lock()
+	b.latest = job
+	b.mu.Unlock()
+	go b.runWiCANRead(rctx, job, c, module, fmt.Sprintf("Following run %d, the read of the %s on the WiCAN Pro at %s", st.Run, module.Label(), strings.TrimPrefix(c.Base, "http://")),
+		func(logf func(string), show func(wicanjob.Status)) (wicanjob.ReadResult, error) {
+			return wicanjob.FollowRead(rctx, c, st.Run, 0, module, 0, logf, show)
+		})
+	reply(w, 202, event{"job": job.id, "device": device, "module": module.Name})
+}
+
+// startWiCANRead reads one module's flash on the WiCAN.
+func (b *backend) startWiCANRead(ctx context.Context, job *readJob, c *wicanjob.Client, size int, module ecu.Module) {
+	b.runWiCANRead(ctx, job, c, module, fmt.Sprintf("Reading the %s on the WiCAN Pro at %s", module.Label(), strings.TrimPrefix(c.Base, "http://")),
+		func(logf func(string), show func(wicanjob.Status)) (wicanjob.ReadResult, error) {
+			if err := wicanjob.Preflight(ctx, c, wicanjob.ModeRead); err != nil {
+				return wicanjob.ReadResult{}, err
+			}
+			return wicanjob.Read(ctx, c, wicanjob.JobDir(time.Now()), module, size, logf, show)
+		})
+}
+
+// runWiCANRead runs a read on the WiCAN with the read's events: the WiCAN
+// reads into its SD card on its own, then the image is downloaded and
+// checked. A read commits nothing, so Cancel stops the run.
+func (b *backend) runWiCANRead(ctx context.Context, job *readJob, c *wicanjob.Client, module ecu.Module, intro string,
+	read func(logf func(string), show func(wicanjob.Status)) (wicanjob.ReadResult, error)) {
+	defer b.adapter.Unlock()
+	defer job.cancel()
+	logf := func(msg string) { job.publish(event{"type": "log", "msg": msg}, false, nil) }
+	logf(intro)
+	var res wicanjob.ReadResult
+	var err error
+	{
+		var shown throttle
+		var began time.Time
+		base := 0
+		res, err = read(logf, func(s wicanjob.Status) {
+			done, total := s.Progress.Done, s.Progress.Total
+			if total == 0 {
+				return
+			}
+			if began.IsZero() {
+				began, base = time.Now(), done
+			}
+			rate := 0.0
+			if t := time.Since(began).Seconds(); t > 0 {
+				rate = float64(done-base) / 1024 / t
+			}
+			if shown.due(done, total) {
+				job.publish(progressEvent(done, total, rate), false, nil)
+			}
+		})
+	}
+	switch {
+	case errors.Is(err, context.Canceled):
+		job.publish(event{"type": "cancelled"}, true, nil)
+	case err != nil:
+		job.publish(event{"type": "error", "msg": err.Error()}, true, nil)
+	default:
+		logf(fmt.Sprintf("Downloaded %s from the WiCAN (a copy stays on its card)", res.Path))
+		name := dumpName(parseCalibrationIDs(res.IDs), partNumber(res.Image), time.Now())
+		job.publish(event{"type": "done", "bytes": len(res.Image), "sha256": fmt.Sprintf("%x", sha256.Sum256(res.Image)), "name": name}, true, res.Image)
+	}
 }
 
 // progressEvent is a progress event in the read's shape (rate in KiB/s).

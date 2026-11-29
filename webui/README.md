@@ -24,6 +24,14 @@ executable's bitness. USB serial runs SLCAN at 2 Mbaud. **Network address** is
 the fallback for WiFi: `tcp://host:3333` for SLCAN or `j2534://host:6809` for
 the WiCAN raw-CAN server. Starting with `-transport` preselects that device.
 
+**Reloading the page** keeps the picked device, unless the server was since
+started with another `-transport`. A read or write that runs shows again, with
+its device, progress and log, and one that ended while no page was open shows
+its result once. With the WiCAN Pro picked, a read the WiCAN runs that this
+server does not follow (the server restarted, or the CLI started it) is taken
+over, downloaded and served as the page's read. A WiCAN write the server lost
+track of is followed again on its own.
+
 **Read ECU** reads the module chosen in the card's header: **Engine ECM**
 (`0x700`, 1.5 or 2 MiB) or **TCM** (`0x701`, 1.25 MiB). Both use `23 15 01` in the extended
 session; a TCM dump is named from the TCM's own `F181` and `0x100C`, for
@@ -518,21 +526,29 @@ flashing*. It flashes in two stages:
    computer sleeping stops it. A write that fails after the erase is retried in the same power cycle.
 
 The WiCAN needs firmware with the script engine's flash bindings, an SD card, and these Scripts
-settings: the script engine on, **Allow reflash** on, and a max runtime of at least 600000 ms.
+settings: the script engine on, **Allow reflash** on, and a max runtime of at least 600000 ms
+(1200000 ms to read).
 
 - **Picking the entry.** Enter the WiCAN's IP address (`10.0.0.210`) and select **Check**.
   The browser remembers the address, and a `tcp://` or `j2534://` device fills in its host. The
   check reports the WiCAN's firmware, settings and flash lock, and what keeps a run from
   starting. Hovering over the **two-stage** badge explains the two stages.
-- **Reads and diagnostics.** Reads, Read IDs, Diagnostics and the console go through the
-  WiCAN's own SLCAN at `tcp://<host>:3333` (the Virtual ECU for `virtual`).
+- **Reads.** **Read** runs on the WiCAN too. It reads the core's flash into its SD card
+  (`10 03`, `23 15 01` in 250-byte blocks, `10 01`), then YotaFlash downloads the file and
+  checks its size, the Adler-32 of the bytes the WiCAN received, and the file's SHA-256. A
+  dropped connection only delays the download. Cancel stops the run, since a read commits
+  nothing. The ECU sets the pace at 115 ms for each block, so a 2 MiB engine read takes about 16
+  minutes, as over any adapter. On November 29, 2026, the CLI read the bench engine this way over
+  WiFi in 995 s, byte-identical to its 04B33 image.
+- **Diagnostics.** Read IDs, Diagnostics and the console go through the WiCAN's own SLCAN at
+  `tcp://<host>:3333` (the Virtual ECU for `virtual`).
 - **The address.** Use any network address this computer reaches the WiCAN at. A dropped
   connection costs only the page's view of the run: the run goes on, and reopening the page
   reattaches to it.
   - With its USB role set to `device` (Settings, USB; class NCM), the WiCAN's USB-C port is a
     network link too: the WiCAN is at `192.168.82.1`, and the computer gets `192.168.82.2`
     by DHCP. macOS asks once to allow the accessory. In this role the CH342 serial ports go
-    away, so reads use the WiCAN's SLCAN at `tcp://192.168.82.1:3333`.
+    away, so diagnostics use the WiCAN's SLCAN at `tcp://192.168.82.1:3333`.
   - On the bench WiCAN (November 28, 2026), that link uploaded 1.3 MB in 4.7 s, identified both
     cores in 0.9 s, and read IDs over the SLCAN in under 50 ms.
 - **BINs.** The entry writes a 1.5 or 2 MiB engine BIN or a 1.25 MiB TCM BIN as YotaFlash's
@@ -600,6 +616,9 @@ process.
 | Request | Purpose |
 | --- | --- |
 | `GET /api/wican/status?device=` | the WiCAN's script engine, flash lock and problems (`problem`, `dry_problem`) |
+| `POST /api/read` with `"device"` | read a core on the WiCAN; the read's usual stream and download |
+| `GET /api/read/status` | the read a reloaded page reattaches to (running, or ended unseen) |
+| `POST /api/read/follow?device=` | take over the read the WiCAN runs (`reading` in `/api/wican/status`) |
 | `POST /api/write?route=wican&device=&module=&dry=1` | start an update or a dry run (the CUW in the body) |
 | `POST /api/write/stop?job=` and `/api/write/answer?job=` | Stop on the WiCAN; answer the script's question |
 | `POST /api/recover?route=wican&powered=&password=&part=` | recover the recorded write (`powered` is `still-powered` or `power-cycled`) |

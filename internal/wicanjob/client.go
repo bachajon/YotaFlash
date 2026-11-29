@@ -18,6 +18,9 @@ import (
 type Client struct {
 	Base string // e.g. http://10.0.0.210
 	HTTP *http.Client
+	// Silence is how long Follow waits for a WiCAN that stopped answering
+	// before it gives up following (0: two minutes). The run goes on either way.
+	Silence time.Duration
 }
 
 // NewClient returns a client for an address, adding http:// where it is missing.
@@ -135,6 +138,34 @@ func (c *Client) Upload(ctx context.Context, path string, data []byte) error {
 	return c.do(ctx, http.MethodPost, "/api/fs/upload"+pathQuery(path), data, "application/octet-stream", nil)
 }
 
+// Download reads a file from the card, refusing one longer than limit bytes.
+// It allows five minutes whatever the client's timeout: 2 MiB over a weak
+// WiFi link takes a while.
+func (c *Client) Download(ctx context.Context, path string, limit int) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.Base+"/api/fs/download"+pathQuery(path), nil)
+	if err != nil {
+		return nil, err
+	}
+	hc := *c.HTTP
+	hc.Timeout = 5 * time.Minute
+	resp, err := hc.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	data, err := io.ReadAll(io.LimitReader(resp.Body, int64(limit)+1))
+	if err != nil {
+		return nil, err
+	}
+	if resp.StatusCode/100 != 2 {
+		return nil, &HTTPError{Code: resp.StatusCode, Msg: fmt.Sprintf("GET %s: %s: %s", path, resp.Status, strings.TrimSpace(string(data[:min(len(data), 200)])))}
+	}
+	if len(data) > limit {
+		return nil, fmt.Errorf("%s is larger than %d bytes", path, limit)
+	}
+	return data, nil
+}
+
 // Scripts reads the script engine's state and limits.
 func (c *Client) Scripts(ctx context.Context) (Scripts, error) {
 	var s Scripts
@@ -242,7 +273,7 @@ const pollTimeout = 8 * time.Second
 // status to show, and each prompt of this run to ask, whose answer it posts.
 // since is the log cursor to start from (a status's Next before the run, so
 // older lines are skipped; 0 reads what the WiCAN still holds). It returns an
-// error when the WiCAN has not answered for two minutes, restarted, or shows
+// error when the WiCAN has not answered for two minutes (Silence), restarted, or shows
 // another run: the run may then still go on, and the caller must say so. How
 // the run ended is in Result. ctx ends following only, never the run.
 func (c *Client) Follow(ctx context.Context, run, since int, every time.Duration, logf func(string), show func(Status), ask func(text, choices string) (string, error)) (Result, error) {
@@ -252,6 +283,10 @@ func (c *Client) Follow(ctx context.Context, run, since int, every time.Duration
 		since--
 	}
 	started, lastOK, lastNote := time.Now(), time.Now(), time.Now()
+	silence := c.Silence
+	if silence <= 0 {
+		silence = 2 * time.Minute
+	}
 	for {
 		pctx, cancel := context.WithTimeout(ctx, pollTimeout)
 		s, err := c.Status(pctx, since)
@@ -261,7 +296,7 @@ func (c *Client) Follow(ctx context.Context, run, since int, every time.Duration
 			if ctx.Err() != nil {
 				return res, ctx.Err()
 			}
-			if time.Since(lastOK) > 2*time.Minute {
+			if time.Since(lastOK) > silence {
 				return res, fmt.Errorf("no answer from the WiCAN for %s: %w", time.Since(lastOK).Round(time.Second), err)
 			}
 			if time.Since(lastNote) > 10*time.Second {

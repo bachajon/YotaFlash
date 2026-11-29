@@ -2,6 +2,7 @@
 
 `toyota_gen2.be` reflashes the 2GR-FKS ECM's engine and TCM cores from the WiCAN Pro's own
 script engine: a Toyota CUW update, or one BIN (an engine or TCM image, a tune included).
+It also reads either core's whole flash into the WiCAN's SD card.
 Once a run starts, it no longer depends on this computer or its network link. YotaFlash
 checks the CUW, identifies the ECU, applies its gates, stages the records on the WiCAN's SD
 card and follows the run.
@@ -30,8 +31,10 @@ bench ECMs at 300 µs per frame.
 - These settings under Settings, Scripts:
   - **Enabled** on;
   - **Allow reflash** on;
-  - **max runtime** at least 600000 ms. A verify run never commits, so the whole run counts
-    against the budget.
+  - **max runtime** at least 600000 ms, and 1200000 ms to read. A verify run or a read never
+    commits, so the whole run counts against the budget. The ECU sends one consecutive frame
+    about every 3 ms whatever the flow control asks, 115 ms for each 250-byte block, so a
+    2 MiB engine read takes about 16 minutes on the WiCAN as over any adapter.
 
 ## Use
 
@@ -70,6 +73,13 @@ yotaflash wican write -device <wican-ip> -image "cuw/T-0022-20 - 04B33.cuw" -mod
     password such a loader takes after an update, so the single login sends the installed one
     (`-password installed`, the default). If that gets no answer, nothing is erased; after the
     next power cycle, try `-password target`.
+- **`read [-module engine|transmission] [-size auto|1.28M|1.5M|2M] -out <file>`** reads a
+  core's flash on the WiCAN: `10 03`, `23 15 01` in 250-byte blocks, `10 01`, with no arm and
+  no cold boot. The WiCAN appends the image to `/sd/yotaflash/<job>/<part>-read.bin` 16 KB at a
+  time and logs the size, the Adler-32 of the bytes it received and the file's SHA-256. YotaFlash
+  then downloads the file and checks all three. A `7F 23 7F` (the ECU left its extended session)
+  enters `10 03` again. Ctrl-C stops the run. In the web UI, **Read** reads this way while
+  **WiCAN Pro** is picked.
 - **`follow`** re-attaches to the WiCAN's current or last run, for example after this computer
   lost track of it.
 - **`release`** leaves a failed flash's lock once the ECM holds a complete image. It asks you
@@ -118,6 +128,7 @@ meatpi-components' script_engine README, "Memory in a long pass").
 | Writing a part again in the same power cycle | **assumed**: `VirtualProgram.Restartable`, never seen on a loader |
 | `recover` | **simulator only** |
 | Berry heap under the WiCAN's PSRAM | simulator, capped at 2.0 MB (peak 1.67 MB for T-0022-20's two parts) |
+| `read` | simulator: engine 2 MiB and TCM byte-exact, a session drop, Stop; heap peak 174 KB. On hardware: the bench engine's 2 MiB over WiFi in 995 s on the WiCAN, size found, no block asked twice, byte-identical to its 04B33 image. A TCM read has not run on hardware yet |
 
 ## The simulator
 

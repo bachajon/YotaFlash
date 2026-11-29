@@ -42,6 +42,12 @@ type readJob struct {
 	done    bool
 	result  []byte
 	name    string // download filename of result
+	// what a read runs on, for a page that reattaches: transport, device (a
+	// WiCAN's address) and module
+	about event
+	// delivered: a stream sent the job's end, or its image was downloaded; a
+	// page that loads after that does not reattach
+	delivered bool
 }
 
 func (j *readJob) publish(e event, done bool, result []byte) {
@@ -119,6 +125,7 @@ type input struct {
 	Transport      string
 	Size           string
 	Module         string // read: engine (default) or transmission
+	Device         string // read: a WiCAN Pro's address: the read runs on the WiCAN
 	Hex            string
 	Target         string   // console: engine (default), transmission or obd
 	Codes          []string // DTCs to clear, e.g. P0171-00
@@ -234,6 +241,12 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			default:
 				attach(w, "yotaflash-bus-"+stamp+".log", b.bus.candump())
 			}
+		case "/api/read/status":
+			if !b.authorized(query.Get("token")) {
+				failure(w, 403, errors.New("invalid token"))
+				return
+			}
+			reply(w, 200, b.readStatus())
 		case "/api/read/stream", "/api/read/download":
 			if !b.authorized(query.Get("token")) {
 				failure(w, 403, errors.New("invalid token"))
@@ -250,6 +263,9 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 			job.mu.Lock()
 			result, name := job.result, job.name
+			if result != nil {
+				job.delivered = true
+			}
 			job.mu.Unlock()
 			if result == nil {
 				failure(w, 409, errors.New("read is incomplete"))
@@ -315,6 +331,10 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		replyDevices(w, b.probe())
 		return
 	}
+	if r.URL.Path == "/api/read/follow" {
+		b.followWiCANRead(w, query.Get("device"))
+		return
+	}
 	if r.URL.Path == "/api/read/cancel" {
 		job := b.job(query.Get("job"))
 		if job == nil {
@@ -351,12 +371,29 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			failure(w, 400, err)
 			return
 		}
+		var c *wicanjob.Client
+		if in.Device != "" {
+			c, err = b.wicanReadClient(in.Device)
+			if err != nil {
+				b.adapter.Unlock()
+				failure(w, 400, err)
+				return
+			}
+		}
 		ctx, cancel := context.WithCancel(context.Background())
-		job := &readJob{id: randomID(), cancel: cancel, changes: make(chan struct{})}
+		job := &readJob{id: randomID(), cancel: cancel, changes: make(chan struct{}),
+			about: event{"transport": in.Transport, "module": module.Name}}
+		if c != nil {
+			job.about["device"] = in.Device
+		}
 		b.mu.Lock()
 		b.latest = job
 		b.mu.Unlock()
-		go b.runRead(ctx, job, in.Transport, size, module)
+		if c != nil {
+			go b.startWiCANRead(ctx, job, c, size, module)
+		} else {
+			go b.runRead(ctx, job, in.Transport, size, module)
+		}
 		reply(w, 202, event{"job": job.id})
 		return
 	}
@@ -529,6 +566,27 @@ func attach(w http.ResponseWriter, name string, data []byte) {
 	w.Write(data)
 }
 
+// readStatus is GET /api/read/status: the read a reloaded page reattaches
+// to, running or ended since no page saw its end.
+func (b *backend) readStatus() event {
+	b.mu.Lock()
+	job := b.latest
+	b.mu.Unlock()
+	if job == nil {
+		return event{}
+	}
+	job.mu.Lock()
+	defer job.mu.Unlock()
+	if job.done && job.delivered {
+		return event{}
+	}
+	active := event{"job": job.id, "done": job.done}
+	for k, v := range job.about {
+		active[k] = v
+	}
+	return event{"active": active}
+}
+
 // operation names the read, write, recovery or bus monitor holding the adapter, or "".
 func (b *backend) operation() string {
 	b.bus.mu.Lock()
@@ -680,7 +738,13 @@ func stream(w http.ResponseWriter, r *http.Request, job *readJob) {
 			}
 			index++
 		}
-		if err := flusher.Flush(); err != nil || done {
+		if err := flusher.Flush(); err != nil {
+			return
+		}
+		if done {
+			job.mu.Lock()
+			job.delivered = true
+			job.mu.Unlock()
 			return
 		}
 		select {

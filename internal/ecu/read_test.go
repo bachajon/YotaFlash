@@ -184,6 +184,19 @@ func TestRequestFlowControlWaitAndRefusal(t *testing.T) {
 	})
 }
 
+// An ECU whose extended session timed out while the link stalled (7F 23 7F)
+// is put back in it, and the block asked for again.
+func TestDumpReentersLostSession(t *testing.T) {
+	steps := append([]exchange{session(3)}, readBlock(0, 1, frame(3, 0x7f, 0x23, 0x7f))...)
+	steps = append(steps, session(3))
+	steps = append(steps, readBlock(0, 1, frame(2, 0x63, 9))...)
+	link := &scripted{t: t, steps: append(steps, session(1))}
+	image, err := Dump(context.Background(), link, 0, 1, nil)
+	if err != nil || !bytes.Equal(image, []byte{9}) || len(link.steps) != 0 {
+		t.Fatalf("image %v, error %v, remaining steps %d", image, err, len(link.steps))
+	}
+}
+
 func TestDumpRejectsInvalidRangesBeforeEnteringSession(t *testing.T) {
 	for _, bounds := range [][2]int{{-1, 1}, {0, 0}, {12, 1}, {0, 0x200001}} {
 		link := &scripted{t: t}
