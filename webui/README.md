@@ -504,6 +504,113 @@ With **Virtual ECU** selected, reads, writes and recovery run against a
 simulated bench ECM that keeps what you write, so a readback shows it. Its
 read and write are deliberately slowed (about 10 s each) so progress is visible.
 
+### CUW updates on the WiCAN Pro
+
+The device menu lists **WiCAN Pro** (two-stage) under *Safest for
+flashing*. It flashes in two stages:
+
+1. **Stage**, from this computer. The WiCAN reads each core's identity, and YotaFlash applies
+   the gates: a CUW's, or for a BIN the BIN writer's (checksums, and a loader layout that
+   matches the running core). You hold to confirm, and the records go to the WiCAN's SD card.
+2. **Flash**, on the WiCAN. Its script engine runs
+   [`wican/toyota_gen2.be`](../wican/README.md): it arms the ECM, writes, verifies every record
+   and ends reprogramming on its own. Once stage 2 starts, neither a dropped connection nor this
+   computer sleeping stops it. A write that fails after the erase is retried in the same power cycle.
+
+The WiCAN needs firmware with the script engine's flash bindings, an SD card, and these Scripts
+settings: the script engine on, **Allow reflash** on, and a max runtime of at least 600000 ms.
+
+- **Picking the entry.** Enter the WiCAN's IP address (`10.0.0.210`) and select **Check**.
+  The browser remembers the address, and a `tcp://` or `j2534://` device fills in its host. The
+  check reports the WiCAN's firmware, settings and flash lock, and what keeps a run from
+  starting. Hovering over the **two-stage** badge explains the two stages.
+- **Reads and diagnostics.** Reads, Read IDs, Diagnostics and the console go through the
+  WiCAN's own SLCAN at `tcp://<host>:3333` (the Virtual ECU for `virtual`).
+- **The address.** Use any network address this computer reaches the WiCAN at. A dropped
+  connection costs only the page's view of the run: the run goes on, and reopening the page
+  reattaches to it.
+  - With its USB role set to `device` (Settings, USB; class NCM), the WiCAN's USB-C port is a
+    network link too: the WiCAN is at `192.168.82.1`, and the computer gets `192.168.82.2`
+    by DHCP. macOS asks once to allow the accessory. In this role the CH342 serial ports go
+    away, so reads use the WiCAN's SLCAN at `tcp://192.168.82.1:3333`.
+  - On the bench WiCAN (November 28, 2026), that link uploaded 1.3 MB in 4.7 s, identified both
+    cores in 0.9 s, and read IDs over the SLCAN in under 50 ms.
+- **BINs.** The entry writes a 1.5 or 2 MiB engine BIN or a 1.25 MiB TCM BIN as YotaFlash's
+  BIN writer does, a tune included. The sequence is `3C`, `05`, `75` and the `76` map, then
+  `05`, the header record over the last page, the records, and the `55` finalizer, with no
+  `17` and no `80`.
+  - The script's write sends the BIN writer's frames, one for one, in the simulator: an engine
+    tune at 1.5 and 2 MiB, an engine reflash, and a TCM reflash and tune.
+  - A BIN's dry run compares its records with `17`, as the throughput check does. On the
+    bench ECM, the CLI dry-ran the TCM's own 04072 BIN through the WiCAN: 320 records
+    in 30 s, all matching. It then wrote that BIN over the same calibration: the header record,
+    320 records in 39.5 s, and an acknowledged `55`. After a power cycle, the TCM identified as
+    04072 and set the same DTCs as before, and a second dry run matched all 320 records.
+  - Once a BIN's header record is written, the loader takes the destination's password, so a
+    recovery after a power cycle preselects it. The script logs `header page erased` and
+    `header record written`, and the default follows the last of these.
+  - A recovery checks that the loader reports the same 9-byte memory map as the interrupted
+    write, as the BIN writer does.
+  - A failure before the first erase (the write's `05`) ends with nothing written: power-cycle.
+  - A dry run of another image (a tune, an update) finds a difference (`02`) by design and
+    reports the path as working.
+  - With another device picked, a checked image gets a **Use the WiCAN Pro** suggestion.
+- **Dry run.** In the write card's two-stage panel, it has the loaders compare every record with
+  their flash (`17`) and erases nothing. It asks for no hold, and its steps read *Check,
+  Identify, Stage* and *Arm, Log in, Compare*.
+- **The run.** **Write on the WiCAN** opens the checklist and the power cycle. The steps then
+  read *Check, Confirm, Stage* (stage 1) and *Arm, Flash, Verify* (stage 2):
+  - the activity log shows the script's log, and the bar its progress per pass;
+  - **Stop on the WiCAN**, before the erase, ends the run with nothing erased; after the erase,
+    the part being written still finishes, and a part that has not started does not start;
+  - reloading the page reattaches to the run.
+
+How the run ended decides what the result says and what the banner offers.
+`pending/wican.json` in the state directory keeps the staged script, the params
+and the outcome:
+
+| The script's outcome | Banner |
+| --- | --- |
+| a part is half-written (`next: recover`) | **Recover**. You say whether the ECM stayed powered. After a power cycle, you also choose the password of its single login: the installed calibration's, or the destination's. It reruns the part from its erase with the files already on the SD card. The WiCAN refuses uploads while it holds its lock. |
+| nothing is half-written, but the lock is held | **Release the lock**, after you power-cycle the ECM |
+| the TCM is verified, but its `65` went unanswered | **Release the lock**, after you power-cycle the ECM and check that the TCM answers. Never recover. |
+| a BIN's records are written, but its `55` finalizer went unanswered | **Release the lock** once a power cycle shows the ECM runs. If it does not boot, recover with the CLI (`-force -password target`). The script asks for the finalizer three times on its own and never erases the written records for it. |
+| this computer lost track of the run | **Follow the run** while it goes on. Once it has ended, the page reads its result back, and the banner then follows that result. |
+| the WiCAN's lock is idle again | **Forget**. For a record that may hold a half-written part, it asks first. |
+
+The rules:
+- Recover rewrites only the part the script named, or the part of the run's last
+  phase. A record that names neither goes to the CLI (`yotaflash wican recover -part`).
+- Release and Forget never drop the record of a part that may be half-written.
+- The ECU state `unknown` under a failed lock means a verified TCM. Neither the page
+  nor the CLI recovers it without `-force`.
+- While the banner shows, every other write is refused, local or on the WiCAN.
+- **Stop on the WiCAN** pressed before the run starts (during the identify run, the
+  hold or the upload) keeps it from starting.
+
+With `YOTAFLASH_WICAN_SIM` set to a `wican-flash-sim` built by
+`wican/sim/build.sh`, the address `virtual` is a WiCAN running in this
+process.
+- It runs the real script and the firmware's flash bindings against `sim://`'s
+  vehicle, at four times real time.
+- The vehicle profile must run a source calibration of the CUW: for example,
+  the 2019 profile for T-0022-20.
+- A completed write becomes `sim://`'s flash.
+
+| Request | Purpose |
+| --- | --- |
+| `GET /api/wican/status?device=` | the WiCAN's script engine, flash lock and problems (`problem`, `dry_problem`) |
+| `POST /api/write?route=wican&device=&module=&dry=1` | start an update or a dry run (the CUW in the body) |
+| `POST /api/write/stop?job=` and `/api/write/answer?job=` | Stop on the WiCAN; answer the script's question |
+| `POST /api/recover?route=wican&powered=&password=&part=` | recover the recorded write (`powered` is `still-powered` or `power-cycled`) |
+| `POST /api/wican/follow`, `/release`, `/forget` | the banner's actions |
+
+The same steps run in the CLI (`yotaflash wican`), through the same library
+(`internal/wicanjob`). On November 28, 2026, the CLI dry-ran and wrote the
+bench ECM's TCM and engine with T-0022-20 through the WiCAN. The page dry-ran the
+TCM through the real WiCAN (320 records matching in 30 s); its writes have run only
+against the virtual WiCAN so far.
+
 ### Styling
 
 The page uses Tailwind CSS and daisyUI, compiled into `static/style.css`. The

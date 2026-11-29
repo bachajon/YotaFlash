@@ -17,6 +17,7 @@ import (
 	"github.com/bachajon/YotaFlash/internal/ecu"
 	"github.com/bachajon/YotaFlash/internal/firmware"
 	"github.com/bachajon/YotaFlash/internal/vecu"
+	"github.com/bachajon/YotaFlash/internal/wicanjob"
 )
 
 // The confirmation phrases match the CLI's. The page sends the phrase after a
@@ -62,6 +63,7 @@ type writeJob struct {
 	answers   chan answer
 	awaiting  bool      // guarded by readJob.mu
 	askedAt   time.Time // guarded by readJob.mu: when confirmation was requested
+	wican     *wicanRun // a run on the WiCAN's script engine (wican.go); nil for this computer's adapter
 }
 
 // pendingWrite describes a write that stopped after erase may have begun.
@@ -133,7 +135,12 @@ func (b *backend) serveWriteGet(w http.ResponseWriter, r *http.Request) {
 		failure(w, 500, err)
 		return
 	}
-	status := event{"pending": pending}
+	rec, err := b.wicanPending()
+	if err != nil {
+		failure(w, 500, err)
+		return
+	}
+	status := event{"pending": pending, "wican": rec, "wican_virtual": b.wicanSim != ""}
 	b.mu.Lock()
 	job := b.writer
 	b.mu.Unlock()
@@ -144,7 +151,12 @@ func (b *backend) serveWriteGet(w http.ResponseWriter, r *http.Request) {
 		if running {
 			// A running write keeps its journal; it is not interrupted.
 			status["pending"] = nil
-			status["active"] = event{"job": job.id, "recover": job.recover, "cuw": job.cuw, "transport": job.transport}
+			active := event{"job": job.id, "recover": job.recover, "cuw": job.cuw, "transport": job.transport}
+			if job.wican != nil {
+				status["wican"] = nil // the running job is its record's run
+				active["wican"], active["dry"], active["bin"] = true, job.wican.dry, job.wican.bin
+			}
+			status["active"] = active
 		}
 	}
 	reply(w, 200, status)
@@ -160,7 +172,8 @@ func (b *backend) serveWritePost(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if firmware.IsCUW(image) {
-			result := event{"kind": "cuw", "bytes": len(image)}
+			// the WiCAN runs it too (route=wican)
+			result := event{"kind": "cuw", "bytes": len(image), "wican": true}
 			if update, err := ecu.CheckCUW(image); err != nil {
 				result["ok"], result["error"] = false, printable(err.Error())
 			} else {
@@ -179,6 +192,7 @@ func (b *backend) serveWritePost(w http.ResponseWriter, r *http.Request) {
 			result["module"], result["label"] = m.Name, m.Label()
 		}
 		result["verified"] = firmware.Verified(image)
+		result["wican"] = true // the WiCAN writes a BIN as ProgramBIN does
 		if _, err := ecu.CheckProgrammable(image); err != nil {
 			result["ok"], result["error"] = false, printable(err.Error())
 		} else {
@@ -189,6 +203,16 @@ func (b *backend) serveWritePost(w http.ResponseWriter, r *http.Request) {
 		image, err := readImage(w, r)
 		if err != nil {
 			failure(w, 400, err)
+			return
+		}
+		if query.Get("route") == "wican" {
+			// the WiCAN runs a CUW update (module: one part) or one BIN
+			src, err := wicanjob.SourceOf(image, query.Get("module"))
+			if err != nil {
+				failure(w, 400, err)
+				return
+			}
+			b.startWiCAN(w, query.Get("device"), src, query.Get("dry") == "1")
 			return
 		}
 		var update *ecu.CUWUpdate
@@ -208,7 +232,36 @@ func (b *backend) serveWritePost(w http.ResponseWriter, r *http.Request) {
 		}
 		b.startProgram(w, query.Get("transport"), image, false, update)
 	case "/api/recover":
+		if query.Get("route") == "wican" {
+			b.startWiCANRecover(w, r)
+			return
+		}
 		b.startProgram(w, "", nil, true, nil)
+	case "/api/write/stop", "/api/write/answer":
+		job := b.findWrite(query.Get("job"))
+		if job == nil || job.wican == nil {
+			failure(w, 404, errors.New("WiCAN job not found"))
+			return
+		}
+		if r.URL.Path == "/api/write/stop" {
+			abort, err := b.stopWiCAN(r.Context(), job)
+			if err != nil {
+				failure(w, 409, err)
+				return
+			}
+			reply(w, 200, event{"ok": true, "abort_requested": abort})
+			return
+		}
+		var in struct{ Value string }
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&in); err != nil {
+			failure(w, 400, err)
+			return
+		}
+		if err := job.answerPrompt(in.Value); err != nil {
+			failure(w, 409, err)
+			return
+		}
+		reply(w, 200, event{"ok": true})
 	case "/api/write/confirm", "/api/write/abort":
 		job := b.findWrite(query.Get("job"))
 		if job == nil {
@@ -290,8 +343,8 @@ func (b *backend) startProgram(w http.ResponseWriter, transport string, image []
 		}
 		transport, phrase = pending.Transport, recoverPhrase
 	} else {
-		if pending != nil {
-			failure(w, 409, errors.New("an interrupted write is pending; recover it before starting another"))
+		if err := b.refusePending(); err != nil {
+			failure(w, 409, err)
 			return
 		}
 		if transport == "" {
@@ -562,7 +615,7 @@ func (j *writeJob) confirmChanges(ctx context.Context, changes []ecu.Change) err
 func (j *writeJob) change(c ecu.Change) event {
 	return event{"type": "confirm", "module": c.Module, "calibration": c.Plan.Calibration, "sha256": c.Plan.SHA256, "bytes": c.Plan.Bytes,
 		"adapter": j.transport, "phrase": j.phrase, "recover": j.recover, "cuw": j.cuw, "from": c.Installed,
-		"downgrade": ecu.IsDowngrade(c.Installed, c.Plan.Calibration)}
+		"downgrade": ecu.IsDowngrade(c.Installed, c.Plan.Calibration), "wican": j.wican != nil, "bin": j.wican != nil && j.wican.bin}
 }
 
 // moduleOf names the module a plan's calibration belongs to.
@@ -589,7 +642,11 @@ func (j *writeJob) ask(ctx context.Context, ev event) error {
 		case a.phrase != j.phrase:
 			return errors.New("programming confirmation declined")
 		}
-		j.phase("arming", "Confirmed. Taking control of the loader")
+		if j.wican != nil {
+			j.phase("confirmed", "Confirmed. The WiCAN takes it from here")
+		} else {
+			j.phase("arming", "Confirmed. Taking control of the loader")
+		}
 		return nil
 	case <-timer.C:
 	case <-ctx.Done():

@@ -36,6 +36,34 @@
         </label>
 
         <div class="flex items-center justify-between px-1 pt-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-base-content/50">Safest for flashing</span>
+        </div>
+        <div class="rounded-box border border-success/30 bg-success/5 p-3 transition-colors has-checked:border-success">
+          <label class="flex cursor-pointer items-start gap-3">
+            <input id="devwican" type="radio" name="device" value="wican" class="radio radio-sm radio-success mt-0.5">
+            <span class="min-w-0">
+              <span class="block text-sm font-medium">
+                <svg class="mr-0.5 inline size-4 align-[-3px] text-success" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z"/></svg>
+                WiCAN Pro
+                <span class="tooltip tooltip-bottom ml-0.5 align-[1px]">
+                  <span id="wtwostage" role="tooltip" class="tooltip-content w-64 p-2 text-left text-xs font-normal leading-relaxed">
+                    <span class="block"><b class="font-semibold">1 · Stage.</b> YotaFlash checks the CUW or BIN and the ECU, then copies the records to the WiCAN's SD card.</span>
+                    <span class="mt-1 block"><b class="font-semibold">2 · Flash.</b> The WiCAN writes and verifies it on its own. A dropped connection or this computer sleeping cannot cut the write, and a failure is retried without a power cycle.</span>
+                  </span>
+                  <span class="badge badge-success badge-soft badge-xs cursor-help" tabindex="0" aria-describedby="wtwostage">two-stage</span>
+                </span>
+              </span>
+            </span>
+          </label>
+          <div class="mt-3 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2">
+            <label for="wdevice" class="text-xs text-base-content/60">Address</label>
+            <input id="wdevice" type="text" class="input input-sm min-w-0 bg-base-100 font-mono text-xs" placeholder="10.0.0.210" autocomplete="off" spellcheck="false" aria-label="The WiCAN's IP address">
+            <button id="wcheckdev" type="button" class="btn btn-soft btn-sm">Check</button>
+          </div>
+          <div id="wdevstatus" class="mt-1.5 text-xs leading-relaxed text-base-content/60" aria-live="polite">Enter the WiCAN's address and check it.</div>
+        </div>
+
+        <div class="flex items-center justify-between px-1 pt-2">
           <span class="text-xs font-semibold uppercase tracking-wider text-base-content/50">USB</span>
           <button id="devrefresh" type="button" class="btn btn-ghost btn-xs gap-1 font-normal text-base-content/60" title="Ask each USB serial port for an SLCAN adapter and hide the ones that don't answer">
             <svg class="size-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
@@ -68,7 +96,7 @@
 <div class="drawer-content flex min-h-[calc(100dvh-4rem-1px)] min-w-0 flex-col">
 
 
-<div id="recoverywrap" class="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6">
+<div id="recoverywrap" class="mx-auto w-full max-w-6xl space-y-3 px-4 pt-6 sm:px-6">
     <div id="recoverybar" role="alert" class="alert alert-error alert-soft alert-vertical sm:alert-horizontal" hidden>
       <svg class="size-6 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/></svg>
       <div class="min-w-0 text-left">
@@ -77,6 +105,20 @@
         <div class="mt-1 text-xs opacity-80">Keep the same ECM and adapter connected. Click Recover, then cold-boot the ECM when prompted.</div>
       </div>
       <button id="recover" class="btn btn-error btn-sm">Recover</button>
+    </div>
+    <div id="wicanbar" role="alert" class="alert alert-warning alert-soft alert-vertical sm:alert-horizontal" hidden>
+      <svg class="size-6 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.288 15.038a5.25 5.25 0 0 1 7.424 0M5.106 11.856c3.807-3.808 9.98-3.808 13.788 0M1.924 8.674c5.565-5.565 14.587-5.565 20.152 0M12.53 18.22l-.53.53-.53-.53a.75.75 0 0 1 1.06 0Z"/></svg>
+      <div class="min-w-0 text-left">
+        <div id="wicantitle" class="font-medium"></div>
+        <div id="wicaninfo" class="mt-0.5 break-all font-mono text-xs opacity-80"></div>
+        <div id="wicanadvice" class="mt-1 text-xs leading-relaxed opacity-80"></div>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button id="wicanfollow" class="btn btn-warning btn-sm" hidden>Follow the run</button>
+        <button id="wicanrecover" class="btn btn-error btn-sm" hidden>Recover</button>
+        <button id="wicanrelease" class="btn btn-soft btn-sm" hidden>Release the lock</button>
+        <button id="wicanforget" class="btn btn-ghost btn-sm" hidden>Forget</button>
+      </div>
     </div>
 </div>
 
@@ -138,9 +180,10 @@
                 <option value="transmission">TCM</option>
               </select>
               <button id="cancel" class="btn btn-outline btn-error btn-sm" hidden>Cancel</button>
+              <button id="wstop" class="btn btn-outline btn-error btn-sm" hidden title="Before the erase the run ends with nothing erased; after it, a part that has not started does not start">Stop on the WiCAN</button>
             </div>
           </div>
-          <p class="mt-1 text-sm text-base-content/60">Key ON, engine OFF, battery maintainer connected. Reads are non-destructive and detect the flash size automatically. Read the engine ECM or the transmission (TCM). Writes program any checksum-correct 1.5 or 2 MiB engine BIN or 1.25 MiB TCM BIN whose loader layout matches the running core (a calibration change or downgrade included), or apply a Toyota CUW update to the TCM and engine, after a checklist, a power cycle and a 5-second hold; an interrupted write can be recovered.</p>
+          <p class="mt-1 text-sm text-base-content/60">Key ON, engine OFF, battery maintainer connected. Reads are non-destructive and detect the flash size automatically. Read the engine ECM or the transmission (TCM). Writes program any checksum-correct 1.5 or 2 MiB engine BIN or 1.25 MiB TCM BIN whose loader layout matches the running core (a calibration change or downgrade included), or apply a Toyota CUW update to the TCM and engine, after a checklist, a power cycle and a 5-second hold; an interrupted write can be recovered. A CUW update can also run on the WiCAN Pro itself.</p>
         </div>
 
         <div class="space-y-2">
@@ -159,7 +202,7 @@
             </button>
             <button id="wstart" class="btn btn-error btn-sm" disabled>
               <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5"/></svg>
-              Start write
+              <span id="wstartlabel">Start write</span>
             </button>
           </div>
         </div>
@@ -182,9 +225,33 @@
           <div id="wproblem" class="mt-1 text-xs text-error" hidden></div>
         </div>
 
-        <div id="wwifi" role="alert" class="alert alert-warning alert-soft text-sm" hidden>WiFi can drop mid-write. Use the WiCAN's USB serial port for writing.</div>
+        <div id="wroute" class="rounded-box border border-success/30 bg-success/5 p-3 text-sm" hidden>
+          <div class="font-medium">
+            <svg class="mr-0.5 inline size-4 align-[-3px] text-success" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z"/></svg>
+            Two-stage flashing on the <span id="wroutedev"></span>
+          </div>
+          <ol class="mt-2 space-y-1 text-xs leading-relaxed text-base-content/65">
+            <li><b class="font-semibold text-base-content/85">1 · Stage, from this computer.</b> The WiCAN reads each core's identity, YotaFlash applies its checks, you hold to confirm, and the records go to the WiCAN's SD card.</li>
+            <li><b class="font-semibold text-base-content/85">2 · Flash, on the WiCAN.</b> It arms the ECM, writes, verifies every record and ends reprogramming on its own. This page only watches: closing it, a dropped connection or this computer sleeping changes nothing.</li>
+          </ol>
+          <div id="wroutestatus" class="mt-2 text-xs leading-relaxed text-base-content/60" aria-live="polite"></div>
+          <label class="mt-3 flex cursor-pointer items-start gap-3 text-xs leading-relaxed">
+            <input id="wdry" type="checkbox" class="checkbox checkbox-sm checkbox-success mt-0.5">
+            <span>Dry run: the loaders compare every record with their flash (17), and nothing is erased. The ECM still needs the cold boot first, and a power cycle afterwards to leave its loaders.</span>
+          </label>
+        </div>
+        <div id="wsafer" class="flex flex-wrap items-center justify-between gap-2 rounded-box border border-success/30 bg-success/5 p-3 text-sm" hidden>
+          <span class="min-w-0 text-base-content/70"><b class="font-medium text-success">Safer:</b> flash this update on the WiCAN Pro in two stages. Once staged, nothing on this computer can interrupt it.</span>
+          <button id="wusewican" type="button" class="btn btn-success btn-soft btn-sm">Use the WiCAN Pro</button>
+        </div>
+
+        <div id="wwifi" role="alert" class="alert alert-warning alert-soft text-sm" hidden>WiFi can drop mid-write. Use the WiCAN's USB serial port for writing, or flash on the WiCAN itself.</div>
 
         <div class="rounded-box border border-base-content/10 bg-base-200 p-4">
+          <div id="wstages" class="mb-1 hidden grid-cols-2 gap-2 text-center text-[0.7rem] font-semibold uppercase tracking-wider sm:grid" hidden>
+            <span class="rounded-full bg-base-content/5 py-0.5 text-base-content/60">1 · Stage · this computer</span>
+            <span id="wstage2" class="rounded-full bg-success/10 py-0.5 text-success">2 · Flash · the WiCAN, on its own</span>
+          </div>
           <ul id="wsteps" hidden class="mb-4 steps steps-vertical w-full text-xs sm:steps-horizontal">
             <li class="step">Preflight</li>
             <li class="step">Confirm</li>
@@ -789,7 +856,8 @@
     <div id="wpchecks" class="mt-4 space-y-2">
       <label class="flex cursor-pointer items-start gap-3 text-sm"><input type="checkbox" data-wcheck class="checkbox checkbox-sm checkbox-primary mt-0.5"> The engine is off and nothing else is using the adapter</label>
       <label class="flex cursor-pointer items-start gap-3 text-sm"><input type="checkbox" data-wcheck class="checkbox checkbox-sm checkbox-primary mt-0.5"> Power is stable (battery maintainer or bench supply)</label>
-      <label class="flex cursor-pointer items-start gap-3 text-sm"><input type="checkbox" data-wcheck class="checkbox checkbox-sm checkbox-primary mt-0.5"> The adapter is wired (USB serial), not WiFi</label>
+      <label data-route="local" class="flex cursor-pointer items-start gap-3 text-sm"><input type="checkbox" data-wcheck class="checkbox checkbox-sm checkbox-primary mt-0.5"> The adapter is wired (USB serial), not WiFi</label>
+      <label data-route="wican" class="flex cursor-pointer items-start gap-3 text-sm" hidden><input type="checkbox" data-wcheck class="checkbox checkbox-sm checkbox-primary mt-0.5"> The WiCAN stays powered and on the ECM's CAN bus until the run ends</label>
     </div>
     <div class="mt-5 flex justify-center">
       <div id="wpcount" class="radial-progress text-primary font-mono text-2xl tabular-nums" style="--value:100; --size:6.5rem; --thickness:6px" role="progressbar" hidden>10</div>
@@ -828,6 +896,36 @@
     <div class="modal-action">
       <button id="wcabort" class="btn btn-ghost btn-sm">Abort</button>
     </div>
+  </div>
+</dialog>
+
+<dialog id="wrecdlg" class="modal" aria-labelledby="wrectitle">
+  <div class="modal-box">
+    <h3 id="wrectitle" class="text-lg font-semibold">Recover on the WiCAN</h3>
+    <p id="wrecbody" class="mt-2 text-sm text-base-content/70"></p>
+    <fieldset class="mt-4 space-y-2">
+      <legend class="text-sm font-medium">Since the write stopped, the ECM has</legend>
+      <label class="flex cursor-pointer items-start gap-3 text-sm"><input type="radio" name="wrecpow" value="still-powered" class="radio radio-sm radio-primary mt-0.5"><span>stayed powered. The WiCAN reaches the loader that took the write with a status poll.</span></label>
+      <label class="flex cursor-pointer items-start gap-3 text-sm"><input type="radio" name="wrecpow" value="power-cycled" class="radio radio-sm radio-primary mt-0.5"><span>been power-cycled. The WiCAN listens, then logs in once to the loader a blank application leaves running.</span></label>
+    </fieldset>
+    <fieldset id="wrecpass" class="mt-4 space-y-2" hidden>
+      <legend class="text-sm font-medium">Its single login sends</legend>
+      <label class="flex cursor-pointer items-start gap-3 text-sm"><input type="radio" name="wrecpw" value="installed" class="radio radio-sm radio-primary mt-0.5" checked><span>the installed calibration's password. Try this first.</span></label>
+      <label class="flex cursor-pointer items-start gap-3 text-sm"><input type="radio" name="wrecpw" value="target" class="radio radio-sm radio-primary mt-0.5"><span>the destination's password, after the installed one got no answer, on the next power cycle.</span></label>
+      <p class="text-xs leading-relaxed text-base-content/55">Nobody knows yet which password such a loader takes after an update. A login that gets no answer erases nothing.</p>
+    </fieldset>
+    <div class="modal-action">
+      <button id="wreccancel" type="button" class="btn btn-ghost btn-sm">Cancel</button>
+      <button id="wrecgo" type="button" class="btn btn-error btn-sm" disabled>Continue</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="wask" class="modal" aria-labelledby="wasktitle">
+  <div class="modal-box">
+    <h3 id="wasktitle" class="text-lg font-semibold"></h3>
+    <p id="waskbody" class="mt-2 whitespace-pre-line text-sm text-base-content/70"></p>
+    <div id="waskactions" class="modal-action flex-wrap"></div>
   </div>
 </dialog>
 
