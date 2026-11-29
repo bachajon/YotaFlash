@@ -30,9 +30,11 @@
 #   identify read each part's identity block (UDS 10 03, 23, 10 01) and log it
 #            as "identity <part> <0x1000 block> <0x3082 field> mirrored". Only
 #            "parts" and "<part>_size" are needed; nothing is armed.
-#   verify   arm, log in, and have each loader compare the records with its
-#            flash (17). Nothing is erased and nothing is committed. The ECM
-#            then waits in its loaders: power-cycle it afterwards.
+#   verify   arm, log in, and have the part's loader compare the records with
+#            its flash (17). Nothing is erased and nothing is committed. The
+#            ECM then waits in its loaders: power-cycle it afterwards. One part
+#            per power cycle: after the TCM's compare, which no 65 closes, the
+#            bench engine loader did not answer its login.
 #   write    the update. flash_commit() comes just before the first erase.
 #   recover  a part whose write was interrupted, with the same params. It asks
 #            whether the ECM stayed powered: if it did, the logged-in loader is
@@ -494,18 +496,22 @@ def stream(lh, part, rec, busy, pass)
   var label = part['m']['label']
   var what = label + ' ' + pass
   flash_phase(label + ': ' + pass)
-  var total = rec['bytes']
-  var done = 0
+  # progress in flash covered: each record is one 4 KiB page, however few
+  # bytes its compressed form takes (an engine's 512 records are 1.25 MiB)
+  var total = rec['count'] * 4096
   var i = 0
   var result = 'done'
   var t0 = now_ms()
   try
     for pieces: rec['pieces']
+      var size = 0
+      for p: pieces size += p.size() end
+      var sent = 0
       for p: pieces
         command(lh, p, 5000, what)
         if status(lh, busy, what) == 'mismatch' result = 'mismatch' end
-        done += p.size()
-        flash_progress(done, total)
+        sent += p.size()
+        flash_progress(i * 4096 + sent * 4096 / size, total)
         if result != 'done' break end
       end
       if result != 'done' break end
@@ -1027,6 +1033,11 @@ def run()
   end
   if mode == 'recover' && parts.size() != 1 fail('recover one part at a time') end
   if mode == 'read' && parts.size() != 1 fail('read one part at a time') end
+  # The bench engine loader did not answer a login after the TCM's loader had
+  # compared its records (17): only a write closes the TCM with 65 first.
+  if mode == 'verify' && parts.size() != 1
+    fail('verify one part per power cycle: after the TCM\'s compare the engine loader does not answer')
+  end
   var read_path = mode == 'read' ? p_str('read_path', nil) : nil
   for part: parts
     if part['kind'] == 'bin' && parts.size() != 1 fail('a BIN programs one core: a job of its own') end

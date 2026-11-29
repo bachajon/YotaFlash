@@ -3,6 +3,7 @@ package wicanjob
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -18,6 +19,11 @@ const (
 	ModeRecover  = "recover"
 	ModeRead     = "read"
 )
+
+// ErrVerifyOnePart refuses a dry run of two cores in one power cycle. The
+// bench ECM's engine loader did not answer a login after the TCM's loader had
+// compared its records: only a write closes the TCM with 65 first.
+var ErrVerifyOnePart = errors.New("a dry run compares one core per power cycle: pick the TCM or the engine (after the TCM's compare, the engine loader does not answer until the ECM is power-cycled)")
 
 // Part is one core a job programs or checks.
 type Part struct {
@@ -82,6 +88,9 @@ func (j Job) Stage() (map[string][]byte, map[string]any, error) {
 	}
 	if j.Mode == ModeRead && len(j.Parts) != 1 {
 		return nil, nil, fmt.Errorf("read one part at a time")
+	}
+	if j.Mode == ModeVerify && len(j.Parts) != 1 {
+		return nil, nil, ErrVerifyOnePart
 	}
 	if len(j.Parts) > 1 && (j.Parts[0].BIN() || j.Parts[1].BIN()) {
 		return nil, nil, fmt.Errorf("a BIN programs one core: a job of its own")

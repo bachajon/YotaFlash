@@ -73,6 +73,7 @@ type programCore struct {
 	length                            int      // size of the CUW record being received
 	current                           []byte   // CUW record being received
 	written                           [][]byte // CUW records received in the write pass
+	compared                          bool     // a 17 pass started since the login
 	checkLast                         int      // last record of a verify-only pass (stage 20)
 	mismatch                          bool     // a verify-only pass found a record unlike flash
 }
@@ -169,6 +170,7 @@ func (v *VirtualProgram) PowerCycle() {
 	for _, c := range v.cores() {
 		c.loader = c.blank
 		c.loggedIn = false
+		c.compared = false
 		c.unlocked = false
 		c.loginStep = 0
 		c.stage = 0
@@ -359,6 +361,15 @@ func (c *programCore) commit(stage int) {
 
 func (c *programCore) nativeRequest(p []byte) error {
 	ack := []byte{0x3c}
+	if !c.loggedIn && c.name == Engine.Name && c.v.tcm != nil && c.v.tcm.compared && c.v.tcm.stage != 14 {
+		// The bench engine loader did not acknowledge a login after the TCM's
+		// loader had compared its records (17) and was not closed with 65 (two
+		// TCM and engine dry runs on the WiCAN, November 29, 2026). An engine
+		// login 11 s after the arm, the TCM never logged in, did answer, as
+		// one 0.5 s after the TCM's 65 does in Toyota's update. A TCM loader
+		// only logged in (the loader probe) has not been tried.
+		return nil
+	}
 	if !c.loggedIn {
 		// The installed calibration's password logs in. Writing the header record
 		// stores the destination's, which a blank loader then expects.
@@ -476,6 +487,7 @@ func (c *programCore) nativeRequest(p []byte) error {
 			return fmt.Errorf("verify range %d-%d outside %d records", first, last, len(c.pages))
 		}
 		c.stage, c.record, c.offset, c.checkLast, c.current = 20, first, 0, last, nil
+		c.compared = true
 	case c.stage == 20:
 		if err := c.checkPiece(p); err != nil {
 			return err
