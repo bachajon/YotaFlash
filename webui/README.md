@@ -629,8 +629,9 @@ process.
 The same steps run in the CLI (`yotaflash wican`), through the same library
 (`internal/wicanjob`). On November 28, 2026, the CLI dry-ran and wrote the
 bench ECM's TCM and engine with T-0022-20 through the WiCAN. The page dry-ran the
-TCM through the real WiCAN (320 records matching in 30 s); its writes have run only
-against the virtual WiCAN so far.
+TCM through the real WiCAN (320 records matching in 30 s). On November 29 it wrote both
+cores of T-0022-20 in one run on the WiCAN: the TCM in 70 s with its verify, then the
+engine in 2m18s. Both booted and identified.
 
 ### Styling
 
