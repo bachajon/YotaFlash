@@ -2,8 +2,11 @@ package wicanjob
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
+	"hash/adler32"
 	"slices"
 	"sort"
 	"strings"
@@ -112,6 +115,13 @@ func GateBIN(image []byte, id Identity) (Part, Change, error) {
 // verify pass runs before any commit, so the whole run counts against it.
 const MinRuntimeMS = 600000
 
+// ReadRuntimeMS is the script engine's max runtime a read needs. The ECU
+// sends one consecutive frame about every 3 ms whatever the flow control asks
+// (115 ms for a 250-byte block, measured on the bench engine on 2026-11-29), so
+// a 2 MiB engine read takes about 16 minutes on the WiCAN as over any adapter,
+// and a read never commits: all of it counts against the budget.
+const ReadRuntimeMS = 1200000
+
 // JobDir is a new job's folder on the SD card.
 func JobDir(now time.Time) string { return "/sd/yotaflash/" + now.UTC().Format("20060102-150405") }
 
@@ -126,7 +136,9 @@ func Problem(sc Scripts, st Status, mode string) string {
 		return "a script is running on the WiCAN"
 	case st.Lock != "idle":
 		return fmt.Sprintf("the WiCAN holds a flash lock (%s, ECU %s): recover or release it first", st.Lock, st.ECUState)
-	case mode != ModeIdentify && sc.MaxRuntimeMS < MinRuntimeMS:
+	case mode == ModeRead && sc.MaxRuntimeMS < ReadRuntimeMS:
+		return fmt.Sprintf("raise the script engine's max runtime to at least %d ms (now %d): a 2 MiB read takes about 16 minutes", ReadRuntimeMS, sc.MaxRuntimeMS)
+	case mode != ModeIdentify && mode != ModeRead && sc.MaxRuntimeMS < MinRuntimeMS:
 		return fmt.Sprintf("raise the script engine's max runtime to at least %d ms (now %d): a verify pass runs before any commit", MinRuntimeMS, sc.MaxRuntimeMS)
 	}
 	return ""
@@ -219,6 +231,147 @@ func Identify(ctx context.Context, c *Client, dir string, cores []Part, note fun
 		}
 	}
 	return found, nil
+}
+
+// ReadResult is a read run's image, checked against what the run logged.
+type ReadResult struct {
+	Image []byte
+	IDs   []byte // the 22 F1 81 reply (calibration IDs), or nil
+	Path  string // the image's copy on the WiCAN's SD card
+	Log   []string
+}
+
+// readSilence is how long a read is followed through a WiCAN that stopped
+// answering: the run does not need this computer, so a dropped link only
+// delays the download.
+const readSilence = 30 * time.Minute
+
+// Read runs the script's read mode for one module (size 0: the script finds
+// the size), staged in dir, then follows it and downloads the image
+// (FollowRead). A read never commits, so when ctx ends the run is stopped.
+func Read(ctx context.Context, c *Client, dir string, m ecu.Module, size int, logf func(string), show func(Status)) (ReadResult, error) {
+	part := Part{Module: m, Size: size}
+	job := Job{Mode: ModeRead, Parts: []Part{part}, Dir: dir}
+	files, params, err := job.Stage()
+	if err != nil {
+		return ReadResult{}, err
+	}
+	if err := Upload(ctx, c, dir, files, nil); err != nil {
+		return ReadResult{}, err
+	}
+	before, err := c.Status(ctx, 0)
+	if err != nil {
+		return ReadResult{}, err
+	}
+	run, err := c.Run(ctx, job.ScriptPath(), params)
+	if err != nil {
+		return ReadResult{}, err
+	}
+	return FollowRead(ctx, c, run, before.Next, m, size, logf, show)
+}
+
+// ReadingModule is the module a running read run reads, from its phase
+// ("engine read", "TCM read"); false when the WiCAN runs no read.
+func ReadingModule(st Status) (ecu.Module, bool) {
+	if !st.Running {
+		return ecu.Module{}, false
+	}
+	for _, m := range []ecu.Module{ecu.Engine, ecu.Transmission} {
+		if st.Phase == PartLabel(m.Name)+" read" {
+			return m, true
+		}
+	}
+	return ecu.Module{}, false
+}
+
+// FollowRead follows a read run from the log cursor since (0: every line the
+// WiCAN still holds, to take over a run another program started), then
+// downloads the image from the SD card and checks it against the run's last
+// line: its size (size 0: any), the Adler-32 of the bytes the WiCAN received
+// and the SHA-256 of its file. logf gets each log line and show each status
+// while the run goes on. When ctx ends the run is stopped.
+func FollowRead(ctx context.Context, c *Client, run, since int, m ecu.Module, size int, logf func(string), show func(Status)) (ReadResult, error) {
+	if since == 0 {
+		// start at the run's first line, not at earlier runs' still in the log
+		if st, err := c.Status(ctx, 0); err == nil {
+			for _, l := range st.Log {
+				if _, _, ok := ParseReading(l.Msg); ok {
+					since = l.N
+				}
+			}
+		}
+	}
+	var out ReadResult
+	var end ReadLine
+	var ended bool
+	patient := *c
+	patient.Silence = readSilence
+	res, err := patient.Follow(ctx, run, since, time.Second, func(line string) {
+		if logf != nil {
+			logf(line)
+		}
+		// a run's first line: what came before it is an earlier run's
+		if mod, path, ok := ParseReading(line); ok {
+			if mod == m.Name {
+				out.Path = path
+			}
+			end, ended, out.IDs = ReadLine{}, false, nil
+		}
+		if r, ok := ParseRead(line); ok && r.Module == m.Name {
+			end, ended = r, true
+		}
+		if mod, reply, ok := ParseIDs(line); ok && mod == m.Name {
+			out.IDs = reply
+		}
+	}, show, nil)
+	out.Log = res.Log
+	if err != nil {
+		if ctx.Err() != nil {
+			sctx, cancel := context.WithTimeout(context.Background(), pollTimeout)
+			c.Stop(sctx) // nothing is committed: the read just ends
+			cancel()
+		}
+		return out, err
+	}
+	if !res.OK {
+		return out, fmt.Errorf("read: %s", res.FullError())
+	}
+	if !ended || out.Path == "" {
+		return out, errors.New("read: the run's log has no read line, or no longer its first line")
+	}
+	if size != 0 && end.Size != size {
+		return out, fmt.Errorf("read: %d bytes, not the %d asked for", end.Size, size)
+	}
+	// the image stays on the card, so a download the link cut is tried again
+	var data []byte
+	for try := 1; ; try++ {
+		data, err = c.Download(ctx, out.Path, 0x200000)
+		var he *HTTPError
+		if err == nil || ctx.Err() != nil || errors.As(err, &he) || try == 5 {
+			break
+		}
+		if logf != nil {
+			logf(fmt.Sprintf("(the download of %s failed: %v; trying again)", out.Path, err))
+		}
+		select {
+		case <-ctx.Done():
+		case <-time.After(3 * time.Second):
+		}
+	}
+	if err != nil {
+		return out, fmt.Errorf("download %s (it stays on the WiCAN's card): %w", out.Path, err)
+	}
+	digest := sha256.Sum256(data)
+	switch {
+	case len(data) != end.Size:
+		return out, fmt.Errorf("download %s: %d bytes, the run read %d", out.Path, len(data), end.Size)
+	case hex.EncodeToString(digest[:]) != end.SHA256:
+		return out, fmt.Errorf("download %s: its SHA-256 is not the file's on the card", out.Path)
+	case adler32.Checksum(data) != end.Adler32:
+		return out, fmt.Errorf("%s: the file on the card differs from the bytes the WiCAN received (Adler-32)", out.Path)
+	}
+	out.Image = data
+	return out, nil
 }
 
 // Change is one part of a job, as the gates found it.

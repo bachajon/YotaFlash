@@ -132,7 +132,8 @@ const (
 )
 
 // NewVirtual returns a WiCAN with the script engine and Allow reflash on,
-// the max runtime a write needs, and an empty SD card in a temp folder.
+// the max runtime a read needs (more than a write's), and an empty SD card in
+// a temp folder.
 func NewVirtual(sim string, link func() ecu.Link) (*Virtual, error) {
 	if _, err := os.Stat(sim); err != nil {
 		return nil, fmt.Errorf("wican-flash-sim: %w", err)
@@ -146,7 +147,7 @@ func NewVirtual(sim string, link func() ecu.Link) (*Virtual, error) {
 		os.RemoveAll(root)
 		return nil, err
 	}
-	return &Virtual{Sim: sim, Link: link, Enabled: true, AllowReflash: true, MaxRuntimeMS: MinRuntimeMS,
+	return &Virtual{Sim: sim, Link: link, Enabled: true, AllowReflash: true, MaxRuntimeMS: ReadRuntimeMS,
 		root: root, sd: sd, born: time.Now(), quit: make(chan struct{}), lock: "idle", next: 1}, nil
 }
 
@@ -198,6 +199,8 @@ func (v *Virtual) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h = v.upload
 	case "GET /api/fs/list":
 		h = v.list
+	case "GET /api/fs/download":
+		h = v.download
 	default:
 		writeJSON(w, http.StatusNotFound, map[string]any{"error": "not found"})
 		return
@@ -851,6 +854,30 @@ func (v *Virtual) upload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "size": n, "path": p})
+}
+
+// download streams a file from the card, as the device's /api/fs/download.
+func (v *Virtual) download(w http.ResponseWriter, r *http.Request) {
+	p, host, ok := v.fsPath(w, r)
+	if !ok {
+		return
+	}
+	f, err := os.Open(host)
+	var info os.FileInfo
+	if err == nil {
+		info, err = f.Stat()
+	}
+	if err != nil || info.IsDir() {
+		if f != nil {
+			f.Close()
+		}
+		writeJSON(w, http.StatusNotFound, map[string]any{"error": "not found"})
+		return
+	}
+	defer f.Close()
+	w.Header().Set("Content-Type", "application/octet-stream")
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", filepath.Base(p)))
+	io.Copy(w, f)
 }
 
 func (v *Virtual) list(w http.ResponseWriter, r *http.Request) {

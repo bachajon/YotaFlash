@@ -13,17 +13,19 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bachajon/YotaFlash/internal/ecu"
 	"github.com/bachajon/YotaFlash/internal/wicanjob"
 )
 
-// runWiCAN is "yotaflash wican <identify|verify|write|recover>": a CUW update
-// run by the WiCAN Pro's script engine, which keeps going without this
+// runWiCAN is "yotaflash wican <identify|verify|write|recover|read>": a CUW
+// update run by the WiCAN Pro's script engine, which keeps going without this
 // computer once it starts. The CUW is checked here, the ECU identified by an
 // identify run, the gates applied, the records staged on the SD card, and the
-// run followed until it ends.
+// run followed until it ends. read reads one module's flash on the WiCAN
+// into its SD card and downloads it.
 func runWiCAN(args []string) error {
 	if len(args) == 0 {
-		return errors.New("usage: yotaflash wican identify|verify|write|recover|follow|release -device <wican-ip> [-image <cuw>] [-module transmission|engine]")
+		return errors.New("usage: yotaflash wican identify|verify|write|recover|read|follow|release -device <wican-ip> [-image <cuw>] [-module transmission|engine]")
 	}
 	mode, args := args[0], args[1:]
 	fs := flag.NewFlagSet("wican "+mode, flag.ContinueOnError)
@@ -37,10 +39,12 @@ func runWiCAN(args []string) error {
 	part := fs.String("part", "", "recover: the part to recover (transmission or engine) when the job had two")
 	password := fs.String("password", "installed", "recover after a power cycle: the one password its single login sends, installed or target (a BIN's loader takes target once its header record was written)")
 	force := fs.Bool("force", false, "recover without a held flash lock, or with the ECU reported untouched")
+	out := fs.String("out", "ecu_dump.bin", "read: the new file the image is saved to")
+	size := fs.String("size", "auto", "read: flash size: auto, 1.28M, 1.5M or 2M")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
-	bare := mode == wicanjob.ModeRecover || mode == "follow" || mode == "release"
+	bare := mode == wicanjob.ModeRecover || mode == wicanjob.ModeRead || mode == "follow" || mode == "release"
 	if *device == "" || (*input == "" && !bare) {
 		return errors.New("-device and -image are required")
 	}
@@ -55,6 +59,8 @@ func runWiCAN(args []string) error {
 		return ses.follow(ctx)
 	case "release":
 		return releaseWiCAN(ctx, c)
+	case wicanjob.ModeRead:
+		return readWiCAN(ctx, c, *module, *size, *out)
 	}
 	if mode != wicanjob.ModeIdentify && mode != wicanjob.ModeVerify && mode != wicanjob.ModeWrite {
 		return fmt.Errorf("unknown mode %q", mode)
@@ -127,6 +133,37 @@ func runWiCAN(args []string) error {
 }
 
 func printUpload(path string, size int) { fmt.Printf("Uploading %s (%d bytes)\n", path, size) }
+
+// readWiCAN reads a module's flash on the WiCAN (into its SD card), then
+// downloads and checks the image and saves it to out. Ctrl-C stops the run:
+// a read commits nothing.
+func readWiCAN(ctx context.Context, c *wicanjob.Client, module, size, out string) error {
+	m, err := ecu.ModuleNamed(module)
+	if err != nil {
+		return err
+	}
+	n, ok := map[string]int{"auto": 0, "1.28M": 0x140000, "1.5M": 0x180000, "2M": 0x200000}[size]
+	if !ok {
+		return fmt.Errorf("unknown flash size %q (auto, 1.28M, 1.5M or 2M)", size)
+	}
+	if _, err := os.Stat(out); err == nil {
+		return fmt.Errorf("%s exists", out)
+	}
+	if err := wicanjob.Preflight(ctx, c, wicanjob.ModeRead); err != nil {
+		return err
+	}
+	fmt.Printf("Reading the %s on the WiCAN; it goes on if this computer stops (Ctrl-C stops it).\n", m.Label())
+	res, err := wicanjob.Read(ctx, c, wicanjob.JobDir(time.Now()), m, n, printLine, showProgress)
+	endProgress()
+	if err != nil {
+		if ctx.Err() != nil {
+			return errors.New("read stopped")
+		}
+		return err
+	}
+	fmt.Printf("Downloaded %s from the WiCAN (a copy stays on its card)\n", res.Path)
+	return saveImage(out, res.Image)
+}
 
 // session is one CLI command against a WiCAN.
 type session struct {

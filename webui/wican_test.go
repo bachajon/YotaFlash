@@ -2,11 +2,15 @@ package webui
 
 import (
 	"bytes"
+	"context"
+	"crypto/sha256"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -631,5 +635,165 @@ func TestIntegrationWiCANBINDryRunOfATune(t *testing.T) {
 	}
 	if !bytes.Equal(h.virtualImage(), installed) {
 		t.Fatal("the dry run changed sim://")
+	}
+}
+
+// A read with the WiCAN Pro picked runs on the (virtual) WiCAN: the image is
+// read into its card, downloaded and served as the read's result.
+func TestIntegrationWiCANRead(t *testing.T) {
+	h, _ := wicanBench(t)
+	for _, c := range []struct {
+		module, label, part string
+		image               func() []byte
+	}{
+		{"engine", "engine ECM", "89663-04B33-", h.virtualImage},
+		{"transmission", "transmission (TCM)", "89665-04072-", h.gearboxImage},
+	} {
+		want := c.image()
+		rec := call(t, h, "POST", "/api/read", `{"transport":"sim://","size":"Auto","module":"`+c.module+`","device":"virtual"}`, h.token, 202)
+		var job struct{ Job string }
+		if err := json.Unmarshal(rec.Body.Bytes(), &job); err != nil {
+			t.Fatal(err)
+		}
+		// the stream request gives up after 5 s: let the read end first
+		for deadline := time.Now().Add(time.Minute); !h.job(job.Job).finished(); time.Sleep(20 * time.Millisecond) {
+			if time.Now().After(deadline) {
+				t.Fatalf("the %s read did not end", c.module)
+			}
+		}
+		query := "?job=" + url.QueryEscape(job.Job) + "&token=" + url.QueryEscape(h.token)
+		sse := call(t, h, "GET", "/api/read/stream"+query, "", "", 200).Body.String()
+		if !strings.Contains(sse, "Reading the "+c.label+" on the WiCAN Pro at 127.0.0.1:") || !strings.Contains(sse, `"type":"progress"`) ||
+			!strings.Contains(sse, fmt.Sprintf("%x", sha256.Sum256(want))) {
+			t.Fatalf("%s read events: ...%s", c.module, sse[max(0, len(sse)-1500):])
+		}
+		result := call(t, h, "GET", "/api/read/download"+query, "", "", 200)
+		named := regexp.MustCompile(`_` + c.part + `\d{8}-\d{6}\.bin$`)
+		if !bytes.Equal(result.Body.Bytes(), want) || !named.MatchString(result.Header().Get("Content-Disposition")) {
+			t.Fatalf("%s dump bytes or name differ: %q", c.module, result.Header().Get("Content-Disposition"))
+		}
+	}
+	if op := h.operation(); op != "" {
+		t.Fatalf("still busy: %s", op)
+	}
+}
+
+// readHold stands a virtual WiCAN read still at its first 23 request until
+// released.
+type readHold struct {
+	ecu.Link
+	once    sync.Once
+	held    chan struct{}
+	release chan struct{}
+}
+
+func newReadHold() *readHold {
+	return &readHold{held: make(chan struct{}), release: make(chan struct{})}
+}
+
+func (r *readHold) Send(f ecu.Frame) error {
+	if f.ID == 0x700 && len(f.Data) >= 3 && f.Data[0] == 0x10 && f.Data[2] == 0x23 {
+		r.once.Do(func() {
+			close(r.held)
+			<-r.release
+		})
+	}
+	return r.Link.Send(f)
+}
+
+func (r *readHold) Unwrap() ecu.Link { return r.Link }
+
+// readJobOf decodes a 202's job id.
+func readJobOf(t *testing.T, body []byte) string {
+	t.Helper()
+	var job struct{ Job string }
+	if err := json.Unmarshal(body, &job); err != nil || job.Job == "" {
+		t.Fatalf("no job: %s", body)
+	}
+	return job.Job
+}
+
+func waitReadEnd(t *testing.T, h *backend, id string) {
+	t.Helper()
+	for deadline := time.Now().Add(time.Minute); !h.job(id).finished(); time.Sleep(20 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatal("the read did not end")
+		}
+	}
+}
+
+// A reloaded page finds the read the server runs, with its device and module,
+// and still finds it once it ended until a page saw its end.
+func TestIntegrationWiCANReadReattach(t *testing.T) {
+	h, _ := wicanBench(t)
+	hold := newReadHold()
+	h.wicanWrap = func(l ecu.Link) ecu.Link { hold.Link = l; return hold }
+	id := readJobOf(t, call(t, h, "POST", "/api/read", `{"transport":"sim://","size":"Auto","module":"engine","device":"virtual"}`, h.token, 202).Body.Bytes())
+	<-hold.held
+	var s struct {
+		Active *struct {
+			Job, Device, Module, Transport string
+			Done                           bool
+		}
+	}
+	status := func() {
+		s.Active = nil
+		if err := json.Unmarshal(call(t, h, "GET", "/api/read/status?token="+url.QueryEscape(h.token), "", "", 200).Body.Bytes(), &s); err != nil {
+			t.Fatal(err)
+		}
+	}
+	status()
+	if s.Active == nil || s.Active.Job != id || s.Active.Device != "virtual" || s.Active.Module != "engine" || s.Active.Transport != "sim://" || s.Active.Done {
+		t.Fatalf("while reading: %+v", s.Active)
+	}
+	if w := wicanStatus(t, h, "virtual"); w["reading"] != "engine" {
+		t.Fatalf("the WiCAN's status: %v", w)
+	}
+	close(hold.release)
+	waitReadEnd(t, h, id)
+	status()
+	if s.Active == nil || !s.Active.Done {
+		t.Fatalf("an unseen end: %+v", s.Active)
+	}
+	call(t, h, "GET", "/api/read/stream?job="+id+"&token="+url.QueryEscape(h.token), "", "", 200)
+	status()
+	if s.Active != nil {
+		t.Fatalf("after a page saw the end: %+v", s.Active)
+	}
+}
+
+// A read the server did not start (the CLI's, or one from before a restart)
+// is taken over from the WiCAN, and its image served as the read's.
+func TestIntegrationWiCANReadTakeOver(t *testing.T) {
+	h, _ := wicanBench(t)
+	call(t, h, "POST", "/api/read/follow?device=virtual", "", h.token, 409) // nothing runs
+	hold := newReadHold()
+	h.wicanWrap = func(l ecu.Link) ecu.Link { hold.Link = l; return hold }
+	if _, err := h.wicanReadClient("virtual"); err != nil {
+		t.Fatal(err)
+	}
+	h.mu.Lock()
+	c := wicanjob.NewClient(h.wicanURL)
+	h.mu.Unlock()
+	done := make(chan error, 1)
+	go func() {
+		_, err := wicanjob.Read(context.Background(), c, "/sd/yotaflash/cli", ecu.Engine, 0, nil, nil)
+		done <- err
+	}()
+	<-hold.held
+	id := readJobOf(t, call(t, h, "POST", "/api/read/follow?device=virtual", "", h.token, 202).Body.Bytes())
+	close(hold.release)
+	waitReadEnd(t, h, id)
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	sse := call(t, h, "GET", "/api/read/stream?job="+id+"&token="+url.QueryEscape(h.token), "", "", 200).Body.String()
+	want := h.virtualImage()
+	if !strings.Contains(sse, "Following run") || !strings.Contains(sse, fmt.Sprintf("%x", sha256.Sum256(want))) {
+		t.Fatalf("take-over events: ...%s", sse[max(0, len(sse)-1500):])
+	}
+	got := call(t, h, "GET", "/api/read/download?job="+id+"&token="+url.QueryEscape(h.token), "", "", 200).Body.Bytes()
+	if !bytes.Equal(got, want) {
+		t.Fatal("the image differs")
 	}
 }

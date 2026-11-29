@@ -6,6 +6,9 @@ const api = (path, opts = {}) =>
 const vinEditButton = $('vinedit-template').content.firstElementChild.cloneNode(true);
 
 let currentJob = null;
+// read and write jobs this page has shown: a status that still lists one (its
+// end not yet marked seen) is not reattached twice
+const attached = new Set();
 let es = null;
 let busy = false;
 let defaultTransport = '';
@@ -333,10 +336,23 @@ async function init() {
   }
   setDeviceFields(storedDevice());
   await scanDevices();
-  if (defaultTransport) selectTransport(defaultTransport); // else the virtual ECU stays selected
+  // the device picked before the reload, else -transport, else the virtual ECU
+  const pick = storedPick();
+  if (pick && pick.under === defaultTransport && pickDevice(pick)) {
+    if (pick.id === 'adapter') await scanDevices(); // a picked port stays usable
+  } else if (defaultTransport) {
+    selectTransport(defaultTransport);
+  }
   setLink('idle');
+  updateRoute();
   updateWifiWarning();
-  refreshWriteStatus();
+  // a read or write that runs (on the server, or on the WiCAN) shows again
+  const reading = await refreshReadStatus();
+  await refreshWriteStatus();
+  if (!reading && !wjob && wicanSelected() && deviceValue()) {
+    const c = wicanCheck || await checkWiCAN();
+    if (c && c.reading) followWiCANRead();
+  }
   pollTraffic();
   setInterval(pollTraffic, 250);
 }
@@ -390,18 +406,28 @@ async function startRead() {
   }
   $('cancel').hidden = false;
   setPhase('Connecting…', true);
-  log(`read started on ${transport} (${MODULE_LABEL[$('rmodule').value]})`);
+  // with the WiCAN Pro picked, the WiCAN reads into its SD card on its own
+  const device = wicanSelected() ? deviceValue() : '';
+  log(`read started on ${device ? 'the WiCAN Pro at ' + hostLabel(device) : transport} (${MODULE_LABEL[$('rmodule').value]})`);
   let r;
   try {
     // The flash size is always detected from the ECU's mirrored ROM metadata.
-    r = await (await api('/api/read', { method: 'POST', body: JSON.stringify({ transport, size: 'Auto', module: $('rmodule').value }) })).json();
+    r = await (await api('/api/read', { method: 'POST', body: JSON.stringify({ transport, size: 'Auto', module: $('rmodule').value, device }) })).json();
   } catch (e) {
     failRead('read failed: ' + e);
     return;
   }
   if (r.error) { failRead('read failed: ' + r.error); return; }
-  currentJob = r.job;
-  es = new EventSource(`/api/read/stream?job=${r.job}&token=${TOKEN}`);
+  attachRead(r.job);
+}
+
+// attachRead follows a read job's events; the stream replays them from the
+// start, so a reloaded page shows the whole read (and its result, once done).
+function attachRead(job) {
+  attached.add(job);
+  currentJob = job;
+  if (es) es.close();
+  es = new EventSource(`/api/read/stream?job=${job}&token=${TOKEN}`);
   es.onmessage = (m) => {
     const ev = JSON.parse(m.data);
     if (ev.type === 'progress') {
@@ -431,6 +457,40 @@ async function startRead() {
     }
   };
   es.onerror = () => { /* server closed the stream */ };
+}
+
+// reattachRead shows a read the server runs (or ended unseen) on a reloaded
+// page: its device, module, progress and log.
+function reattachRead(a) {
+  resetProgress(false);
+  setBusy(true);
+  showConnector(a);
+  if (a.module in MODULE_LABEL) $('rmodule').value = a.module;
+  setLink('busy');
+  setPhase('Reading flash…', true);
+  $('cancel').hidden = !!a.done;
+  attachRead(a.job);
+}
+
+// refreshReadStatus reattaches to the server's read after a page reload.
+async function refreshReadStatus() {
+  try {
+    const s = await (await fetch(`/api/read/status?token=${TOKEN}`)).json();
+    if (s.active && !es && !busy && !attached.has(s.active.job)) reattachRead(s.active);
+    return !!s.active;
+  } catch {
+    return false;
+  }
+}
+
+// followWiCANRead takes over a read the WiCAN runs that this server does not
+// follow (it restarted meanwhile, or the CLI started the read).
+async function followWiCANRead() {
+  if (busy || es || wjob) return;
+  try {
+    const r = await (await api(`/api/read/follow?device=${encodeURIComponent(deviceValue())}`, { method: 'POST' })).json();
+    if (r.job) reattachRead({ job: r.job, device: r.device, module: r.module });
+  } catch { /* the check line still says what runs */ }
 }
 
 async function cancel() {
@@ -685,6 +745,50 @@ function readsTransport() {
 }
 const wicanReady = () => !!wicanCheck && wicanCheck.reachable && wicanCheck.flash && !($('wdry').checked ? wicanCheck.dry_problem : wicanCheck.problem);
 
+// The picked device is kept across reloads, unless the server was started
+// with another -transport since.
+const PICK_KEY = 'yotaflash.device';
+
+function storePick() {
+  const picked = document.querySelector('input[name=device]:checked');
+  if (!picked) return;
+  const pick = { id: picked.id || 'adapter', value: picked.value, net: $('transport').value.trim(), under: defaultTransport };
+  try { localStorage.setItem(PICK_KEY, JSON.stringify(pick)); } catch { /* private window */ }
+}
+
+function storedPick() {
+  try { return JSON.parse(localStorage.getItem(PICK_KEY) || 'null'); } catch { return null; }
+}
+
+// pickDevice selects a stored pick again; false when its adapter is not listed.
+function pickDevice(p) {
+  if (p.id === 'devwican' || p.id === 'sim') {
+    $(p.id).checked = true;
+  } else if (p.id === 'devnet') {
+    $('transport').value = p.net || '';
+    $('devnet').checked = true;
+  } else {
+    const radio = deviceRadios().find((r) => r.value === p.value);
+    if (!radio) return false;
+    radio.checked = true;
+  }
+  return true;
+}
+
+// showConnector picks the device a running job uses: a WiCAN's address, or a
+// transport (sim://, a USB port, a network address).
+function showConnector(a) {
+  if (a.device) {
+    $('devwican').checked = true;
+    setDeviceFields(a.device);
+  } else if (a.transport) {
+    selectTransport(a.transport);
+  }
+  storePick();
+  wicanCheck = null;
+  updateRoute();
+}
+
 function storedDevice() {
   try { return localStorage.getItem(DEVICE_KEY) || ''; } catch { return ''; }
 }
@@ -718,7 +822,12 @@ function showWiCANCheck() {
   const c = wicanCheck;
   let cls = 'text-base-content/60';
   let text = deviceValue() ? 'Checking…' : 'Enter the WiCAN\'s address and check it.';
-  if (c) {
+  if (c && c.reachable && c.flash && c.running) {
+    // a read or write running there is this page's, or one it can follow
+    text = c.reading
+      ? `Reading the ${c.reading === 'transmission' ? 'TCM' : 'engine'} on the WiCAN (run ${c.run})`
+      : `Run ${c.run} is running on the WiCAN${c.phase ? ` (${c.phase})` : ''}`;
+  } else if (c) {
     const problem = !c.reachable || !c.flash ? c.problem : $('wdry').checked ? c.dry_problem : c.problem;
     cls = problem ? 'text-error' : 'text-success';
     text = problem
@@ -866,6 +975,14 @@ async function renderWiCANBanner() {
     reconciling = false;
     return;
   }
+  if (live.running && mine && !busy && !wjob && !reconciling) {
+    // the run goes on without this server (it restarted): follow it again
+    reconciling = true;
+    showConnector({ device: rec.device });
+    await wicanAction('/api/wican/follow', (r) => attachWrite(r.job, false, rec.device, true, { wican: true }));
+    reconciling = false;
+    return;
+  }
   $('wicanadvice').textContent = `${advice} Now: flash lock ${live.lock}, ECU ${live.ecu_state || '—'}${live.running ? `, run ${live.run} running (${live.phase || '…'})` : ''}.`;
   const held = live.lock === 'failed' || live.lock === 'recovery';
   const halfWritten = ['recover', 'lost', 'running'].includes(rec.outcome);
@@ -991,6 +1108,7 @@ function setStep(index) {
 }
 
 function attachWrite(id, recover, adapter, cuw = false, opts = {}) {
+  attached.add(id);
   wjob = id;
   wrecover = recover;
   wwican = !!opts.wican;
@@ -1220,7 +1338,8 @@ async function refreshWriteStatus() {
     }
     wicanRec = s.wican || null;
     renderWiCANBanner();
-    if (s.active && !wjob) { // reattach after a page reload
+    if (s.active && !wjob && !attached.has(s.active.job)) { // reattach after a page reload
+      showConnector(s.active.wican ? { device: s.active.transport } : { transport: s.active.transport });
       attachWrite(s.active.job, s.active.recover, s.active.transport, s.active.cuw, { wican: s.active.wican, dry: s.active.dry, bin: s.active.bin });
     }
   } catch (e) {
@@ -1397,6 +1516,7 @@ function onDeviceChange() {
   if (wicanSelected() && !deviceValue()) {
     setDeviceFields(storedDevice() || deviceFromTransport());
   }
+  storePick();
   clearIdentity();
   setLink('idle');
   updateRoute();

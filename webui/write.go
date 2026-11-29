@@ -146,14 +146,20 @@ func (b *backend) serveWriteGet(w http.ResponseWriter, r *http.Request) {
 	b.mu.Unlock()
 	if job != nil {
 		job.mu.Lock()
-		running := !job.done
+		running, unseen := !job.done, job.done && !job.delivered
 		job.mu.Unlock()
-		if running {
-			// A running write keeps its journal; it is not interrupted.
-			status["pending"] = nil
-			active := event{"job": job.id, "recover": job.recover, "cuw": job.cuw, "transport": job.transport}
+		// a reloaded page reattaches to a running write, or to one that ended
+		// since no page saw its end (its stream replays it to the result)
+		if running || unseen {
+			active := event{"job": job.id, "recover": job.recover, "cuw": job.cuw, "transport": job.transport, "done": !running}
+			if running {
+				// A running write keeps its journal; it is not interrupted.
+				status["pending"] = nil
+			}
 			if job.wican != nil {
-				status["wican"] = nil // the running job is its record's run
+				if running {
+					status["wican"] = nil // the running job is its record's run
+				}
 				active["wican"], active["dry"], active["bin"] = true, job.wican.dry, job.wican.bin
 			}
 			status["active"] = active

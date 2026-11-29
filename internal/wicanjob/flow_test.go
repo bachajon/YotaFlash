@@ -23,11 +23,16 @@ func TestProblem(t *testing.T) {
 		{ready, Status{Lock: "idle", Running: true}, ModeWrite, "running"},
 		{ready, Status{Lock: "failed", ECUState: "loader"}, ModeWrite, "flash lock (failed, ECU loader)"},
 		{Scripts{Enabled: true, MaxRuntimeMS: 120000}, idle, ModeVerify, "max runtime"},
+		{ready, idle, ModeRead, "at least 1200000 ms"},
+		{Scripts{Enabled: true, MaxRuntimeMS: ReadRuntimeMS}, Status{Lock: "idle", AllowReflash: &off}, ModeRead, "Allow reflash"},
 	}
 	for _, c := range cases {
 		if p := Problem(c.sc, c.st, c.mode); !strings.Contains(p, c.want) {
 			t.Errorf("%+v %+v %s: %q, want %q", c.sc, c.st, c.mode, p, c.want)
 		}
+	}
+	if p := Problem(Scripts{Enabled: true, MaxRuntimeMS: ReadRuntimeMS}, idle, ModeRead); p != "" {
+		t.Fatalf("read: %q", p)
 	}
 	// identify only reads: a short runtime does not stop it
 	if p := Problem(Scripts{Enabled: true, MaxRuntimeMS: 120000}, idle, ModeIdentify); p != "" {

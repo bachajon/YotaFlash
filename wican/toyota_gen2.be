@@ -38,10 +38,20 @@
 #            whether the ECM stayed powered: if it did, the logged-in loader is
 #            reached with a status poll; if not, it logs in once to the loader
 #            a blank application leaves running. Then erase, write and verify.
+#   read     one part's whole flash, as YotaFlash reads it (10 03, 23 15 01
+#            in 250-byte blocks, 10 01), into read_path on the SD card. It
+#            logs "reading <part> into <read_path>" first, then "ids <part>
+#            <22 F1 81 reply>" and, at the end, "read <part>
+#            <size> <Adler-32 of the bytes received> <SHA-256 of the file>".
+#            Without <part>_size the size is found as YotaFlash's read finds
+#            it: the identity block at 0x1000 mirrored at one flash end.
+#            Nothing is armed or committed: Stop ends it at once.
 #
 # Params (flat, as flash_param() reads them):
-#   mode               "verify" | "write" | "recover"
+#   mode               "identify" | "verify" | "write" | "recover" | "read"
 #   parts              "transmission", "engine" or "transmission,engine"
+#                      (read: one of them)
+#   read_path          read: the /sd/... file the image is written to (replaced)
 #   gap_us             frame spacing on the loaders, 250..1000 (default 300)
 #   <part>_records     /sd/... records file (format below)
 #   <part>_sha256      SHA-256 of that file, 64 hex characters
@@ -718,11 +728,12 @@ def part_of(name, mode)
   var m = MODULES.find(name)
   if m == nil fail('unknown part "' + name + '" (transmission or engine)') end
   var part = {'name': name, 'm': m, 'kind': 'cuw'}
-  part['size'] = p_int(name + '_size', nil, 0, 0x200000)
-  if m['sizes'].find(part['size']) == nil
+  # a read without a size finds it (0)
+  part['size'] = p_int(name + '_size', mode == 'read' ? 0 : nil, 0, 0x200000)
+  if m['sizes'].find(part['size']) == nil && !(mode == 'read' && part['size'] == 0)
     fail(name + '_size ' + string.format('0x%X', part['size']) + ' is not a ' + m['label'] + ' flash size')
   end
-  if mode == 'identify' return part end
+  if mode == 'identify' || mode == 'read' return part end
   part['path'] = p_str(name + '_records', nil)
   part['sha256'] = string.tolower(p_str(name + '_sha256', nil))
   if !is_hex(part['sha256'], 32) fail(name + '_sha256 must be 64 hex characters') end
@@ -865,12 +876,139 @@ def recover(part, sessions, loaders, retries, outage_ms)
   return m['label'] + ' recovered'
 end
 
+# ---- a read (mode "read") -------------------------------------------------------
+
+var READ_BLOCK = 250      # bytes per 23 15 01 request, as YotaFlash reads
+var READ_FLUSH = 16000    # bytes held before each append to the SD file
+var READ_TRIES = 6        # attempts per block, as YotaFlash's DumpModule
+var READ_SIZES = [0x140000, 0x180000, 0x200000]
+var read_retries = 0      # blocks asked again in this read
+
+# One block of flash, as YotaFlash's DumpModule asks for it: a timeout or a
+# reply of the wrong length is asked again, up to READ_TRIES attempts. 7F 23
+# 7F (the ECU dropped back to its default session) enters 10 03 again first.
+# 7F 23 31 is nil when past_end is true (a size probe beyond the flash); any
+# other refusal fails the read. A 23 reply carries no address, so a block that
+# needed another attempt after a timeout waits 250 ms: a late reply to the
+# first attempt arrives then, and the next request's flush drops it.
+def read_block(h, off, n, what, past_end)
+  var req = bytes('231501')
+  req.add(off, -4)
+  req.add(n, 1)
+  var last = 'no reply'
+  var timed_out = false
+  var attempt = 0
+  while attempt < READ_TRIES
+    attempt += 1
+    if attempt > 1 read_retries += 1 end
+    var r = diag(h, req, 2000)
+    if r[0] == 'ok'
+      if r[1].size() == n + 1
+        if timed_out sleep_ms(250) end
+        return r[1]
+      end
+      last = 'a reply of ' + str(r[1].size() - 1) + ' bytes'
+    elif r[0] == 'refused'
+      var nrc = r[1][2]
+      if nrc == 0x31 && past_end return nil end
+      if nrc != 0x7F
+        fail(what + ': the read at ' + string.format('0x%06X', off) + ' was refused with ' + hex(r[1]))
+      end
+      last = 'the ECU left its extended session'
+      flash_log(what + ': ' + last + ' at ' + string.format('0x%06X', off) + '; entering it again')
+      diag(h, bytes('1003'), 2000)
+    else
+      last = 'no reply'
+      timed_out = true
+    end
+  end
+  fail(what + ': the read at ' + string.format('0x%06X', off) + ' failed ' + str(READ_TRIES) +
+       ' times (' + last + ')')
+end
+
+# The flash size, as YotaFlash's DetectModuleSize finds it: the identity block
+# at 0x1000 mirrored at exactly one Gen-2 flash end.
+def detect_size(h, what)
+  var ref = read_block(h, 0x1000, 36, what, false)[1 .. 36]
+  var cal = calibration(ref)
+  if !string.startswith(cal, '89663-') && !string.startswith(cal, '89665-')
+    fail(what + ': no recognizable identity block at 0x1000 (' + hex(ref) + '): give its size')
+  end
+  var found = 0
+  for flash_end: READ_SIZES
+    var r = read_block(h, flash_end - 36, 36, what, true)
+    if r != nil && r[1 .. 36] == ref
+      if found != 0 fail(what + ': the identity block is mirrored at two flash ends: give its size') end
+      found = flash_end
+    end
+  end
+  if found == 0 fail(what + ': the identity block at 0x1000 is mirrored at no flash end: give its size') end
+  return found
+end
+
+# The part's whole flash into path, appended READ_FLUSH bytes at a time so a
+# 2 MiB image never sits in memory.
+def read_flash(part, sessions, path)
+  var m = part['m']
+  var h = sessions[m['diag']]
+  var what = m['label'] + ' read'
+  if !string.startswith(path, '/sd/') || string.find(path, '..') >= 0 || size(path) >= 128 ||
+     string.find(path, ' ') >= 0
+    fail('read_path must be a short path under /sd/, without spaces')
+  end
+  # the run's first line: YotaFlash finds the file from it when it takes over a read
+  flash_log('reading ' + part['name'] + ' into ' + path)
+  flash_phase(what)
+  diag_ok(h, bytes('1003'), 2000, what)
+  var total = part['size']
+  if total == 0
+    total = detect_size(h, what)
+    flash_log(what + ': flash size ' + string.format('0x%X', total))
+  end
+  var ids = diag(h, bytes('22F181'), 2000)
+  if ids[0] == 'ok'
+    var b = ids[1]
+    if b.size() > 50 b = b[0 .. 49] end
+    flash_log('ids ' + part['name'] + ' ' + b.tohex())
+  end
+  var buf = bytes(READ_FLUSH + READ_BLOCK)
+  var adler = 1
+  var off = 0
+  var first = true
+  var began = now_ms()
+  read_retries = 0
+  flash_progress(0, total)
+  while off < total
+    var n = total - off < READ_BLOCK ? total - off : READ_BLOCK
+    var r = read_block(h, off, n, what, false)
+    buf .. r[1 .. n]
+    off += n
+    if buf.size() >= READ_FLUSH || off == total
+      adler = flash_adler32(buf, adler)
+      flash_file_write(path, buf, !first)
+      first = false
+      buf.clear()
+      gc.collect()
+    end
+    if off % (READ_BLOCK * 8) == 0 || off == total flash_progress(off, total) end
+  end
+  diag(h, bytes('1001'), 2000)
+  var took = (now_ms() - began) / 1000
+  if flash_file_size(path) != total fail(path + ': the file is not ' + str(total) + ' bytes') end
+  var sha = flash_file_sha256(path)
+  if sha == nil fail('cannot read ' + path + ' back') end
+  flash_log(what + ': ' + str(total) + ' bytes in ' + str(took) + ' s' +
+            (read_retries > 0 ? ', ' + str(read_retries) + ' blocks asked again' : ''))
+  flash_log('read ' + part['name'] + ' ' + str(total) + ' ' + string.format('%08x', adler) + ' ' + string.tolower(sha))
+  return m['label'] + ' read: ' + str(total) + ' bytes'
+end
+
 # ---- the job --------------------------------------------------------------------
 
 def run()
   var mode = p_str('mode', nil)
-  if mode != 'identify' && mode != 'verify' && mode != 'write' && mode != 'recover'
-    fail('mode must be identify, verify, write or recover')
+  if mode != 'identify' && mode != 'verify' && mode != 'write' && mode != 'recover' && mode != 'read'
+    fail('mode must be identify, verify, write, recover or read')
   end
   var gap = p_int('gap_us', 300, 250, 1000)
   var retries = p_int('retries', 2, 0, 3)
@@ -888,6 +1026,8 @@ def run()
     fail('Toyota\'s order is the transmission, then the engine')
   end
   if mode == 'recover' && parts.size() != 1 fail('recover one part at a time') end
+  if mode == 'read' && parts.size() != 1 fail('read one part at a time') end
+  var read_path = mode == 'read' ? p_str('read_path', nil) : nil
   for part: parts
     if part['kind'] == 'bin' && parts.size() != 1 fail('a BIN programs one core: a job of its own') end
   end
@@ -915,6 +1055,7 @@ def run()
     end
     return found.concat(', ')
   end
+  if mode == 'read' return read_flash(parts[0], sessions, read_path) end
   flash_phase('check')
   for part: parts check_file(part) end
   var loaders = {}
