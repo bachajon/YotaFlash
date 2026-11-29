@@ -25,9 +25,25 @@ type VirtualProgram struct {
 	// SecurityDelay is how many seed requests (27 01) each core refuses with
 	// 7F 27 37 after a power cycle: the lockout a core keeps after power-up.
 	SecurityDelay int
-	gatewayOpen   bool
-	armPulses     int
-	tcm           *programCore // the transmission core, once it has a target
+	// Restartable is an assumption, not an observation: a loader that lost
+	// part of a request drops it at the next first or single frame, answers a
+	// status poll (50) while idle, takes the erase (42) again at any stage
+	// after its login and the verify (17) again once every record is written,
+	// and, in a BIN write, the write mode (05) again from any of its stages, so
+	// a write can start over without a power cycle. No real loader has been
+	// seen doing (or refusing) this.
+	Restartable bool
+	// VerifyMismatches makes that many verify passes after a write end with
+	// 02 (a record differs), as a loader that wrote a record wrongly would.
+	VerifyMismatches int
+	// BlankTakesTarget is an assumption for tests: a core left blank by an
+	// interrupted write boots into a loader that expects the target's
+	// password and names the target. Which password a real one expects
+	// after a CUW erase is not known (tacoma loader-login-handler-RE.md).
+	BlankTakesTarget bool
+	gatewayOpen      bool
+	armPulses        int
+	tcm              *programCore // the transmission core, once it has a target
 }
 
 // programCore is one core's diagnostic programming state and native loader.
@@ -53,6 +69,7 @@ type programCore struct {
 	sequence                          byte
 	password                          []byte   // the password the loader accepts
 	busy                              byte     // reported once by the next status poll
+	final                             byte     // the status ending the poll after busy (02: a verify-only pass found a difference)
 	length                            int      // size of the CUW record being received
 	current                           []byte   // CUW record being received
 	written                           [][]byte // CUW records received in the write pass
@@ -138,6 +155,11 @@ func (v *VirtualProgram) cores() []*programCore {
 
 func (v *VirtualProgram) PowerCycle() {
 	v.queue = nil
+	for _, c := range v.cores() {
+		if c.blank && v.BlankTakesTarget {
+			c.password = bytes.Clone(c.target[0x1004:0x1008])
+		}
+	}
 	v.Virtual.reply = nil
 	v.Virtual.request = nil
 	v.extended = false
@@ -266,6 +288,9 @@ func (v *VirtualProgram) diagnostic(c *programCore, f Frame) error {
 }
 
 func (c *programCore) nativeFrame(d []byte) error {
+	if c.v.Restartable && d[0]>>4 <= 1 && c.incoming != nil {
+		c.incoming = nil // the rest of a cut request never came
+	}
 	switch d[0] >> 4 {
 	case 0:
 		n := int(d[0] & 15)
@@ -351,11 +376,35 @@ func (c *programCore) nativeRequest(p []byte) error {
 			id := make([]byte, 16)
 			if !c.blank {
 				copy(id, firmware.Calibration(c.flash()))
+			} else if c.v.BlankTakesTarget {
+				copy(id, firmware.Calibration(c.target))
 			}
 			c.emit(c.rx, ack)
 			c.emit(c.rx, id)
 		}
 		return nil
+	}
+	if c.v.Restartable && c.stage >= 1 && !c.waitingCommit {
+		switch {
+		case bytes.Equal(p, []byte{0x50}): // idle: done
+			c.emit(c.rx, ack)
+			c.emit(c.rx, []byte{0})
+			c.emit(c.rx, ack)
+			return nil
+		case c.stage >= 10 && bytes.Equal(p, c.rangeCommand(0x42)): // a CUW update starts over
+			c.stage, c.record, c.offset, c.written, c.current = 10, 0, 0, nil, nil
+			c.erase()
+			c.emit(c.rx, ack)
+			return nil
+		case c.stage >= 11 && c.stage <= 13 && bytes.Equal(p, c.rangeCommand(0x17)): // verify again
+			c.stage, c.record, c.offset, c.mismatch = 12, 0, 0, false
+			c.emit(c.rx, ack)
+			return nil
+		case c.stage >= 2 && c.stage <= 7 && bytes.Equal(p, []byte{5}): // a BIN write starts over
+			c.stage, c.record, c.offset = 2, 0, 0
+			c.emit(c.rx, ack)
+			return nil
+		}
 	}
 	if c.waitingCommit {
 		if !bytes.Equal(p, []byte{0x50}) {
@@ -367,7 +416,8 @@ func (c *programCore) nativeRequest(p []byte) error {
 			c.busy = 0
 		} else {
 			c.waitingCommit = false
-			c.emit(c.rx, []byte{0})
+			c.emit(c.rx, []byte{c.final})
+			c.final = 0
 		}
 		c.emit(c.rx, ack)
 		return nil
@@ -467,9 +517,11 @@ func (c *programCore) checkPiece(p []byte) error {
 	}
 	c.record, c.offset = c.record+1, 0
 	if c.record > c.checkLast {
+		// the bench twin's loader, November 27, 2026: 20 while comparing,
+		// then 02 instead of 00 when a record differed; it stays usable
 		c.stage, c.busy = 21, 0x20
 		if c.mismatch {
-			c.busy, c.mismatch = 0x77, false
+			c.final, c.mismatch = 0x02, false
 		}
 	}
 	return nil
@@ -527,17 +579,26 @@ func (c *programCore) updatePiece(p []byte) error {
 			}
 		}
 	} else {
+		// a piece unlike the written record is a difference the pass reports
+		// at its end (20, then 02), as the bench loader reports one
 		record := c.written[c.record]
-		end := min(c.offset+1024, len(record))
+		end := min(c.offset+len(p), len(record))
 		if !bytes.Equal(p, record[c.offset:end]) {
-			return fmt.Errorf("loader verify mismatch in record %d at %d", c.record, c.offset)
+			c.mismatch = true
 		}
 		c.offset = end
 		if end == len(record) {
 			c.record, c.offset = c.record+1, 0
 			if c.record == len(c.written) {
-				c.stage = 13
-				c.busy = 0x20
+				c.stage, c.busy = 13, 0x20
+				if c.v.VerifyMismatches > 0 {
+					c.v.VerifyMismatches--
+					c.mismatch = true
+				}
+				if c.mismatch {
+					// a differing pass leaves nothing to end: write again
+					c.stage, c.final, c.mismatch = 11, 0x02, false
+				}
 			}
 		}
 	}

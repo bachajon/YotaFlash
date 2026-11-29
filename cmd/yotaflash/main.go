@@ -292,6 +292,13 @@ func confirmPhrase(recover bool) error {
 }
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "wican" {
+		if err := runWiCAN(os.Args[2:]); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	if len(os.Args) > 1 && os.Args[1] == "cuw" {
 		if err := runCUW(os.Args[2:]); err != nil {
 			fmt.Fprintln(os.Stderr, err)

@@ -1,6 +1,7 @@
 package ecu
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -266,15 +267,34 @@ func (b programmingBus) installedSource(part CUWPart) (metadata, error) {
 	if err != nil {
 		return metadata{}, err
 	}
-	if err = writeBlocker(installed, part.Image.Data); err != nil {
-		return metadata{}, err
+	return installed, part.checkInstalled(installed)
+}
+
+func (p CUWPart) checkInstalled(installed metadata) error {
+	if err := writeBlocker(installed, p.Image.Data); err != nil {
+		return err
 	}
-	from, to := installed.calibration(), part.Plan.Calibration
+	from, to := installed.calibration(), p.Plan.Calibration
 	cid := strings.ReplaceAll(from[:11], "-", "") + "00"
-	if from != to && !IsDowngrade(from, to) && !slices.Contains(part.Image.Target.Sources, cid) {
-		return metadata{}, fmt.Errorf("installed calibration %q is not one this CUW updates (%s)", from, strings.Join(part.Sources(), ", "))
+	if from != to && !IsDowngrade(from, to) && !slices.Contains(p.Image.Target.Sources, cid) {
+		return fmt.Errorf("installed calibration %q is not one this CUW updates (%s)", from, strings.Join(p.Sources(), ", "))
 	}
-	return installed, nil
+	return nil
+}
+
+// CheckInstalled applies ProgramCUW's installed preflight to identity blocks
+// another tool read from the core (a WiCAN script's identify run): header and
+// footer are the 36-byte blocks at 0x1000 and at the end of flash, aux the
+// field at 0x3082. It returns the installed calibration.
+func (p CUWPart) CheckInstalled(header, footer, aux []byte) (string, error) {
+	if len(header) != 36 || len(footer) != 36 || len(aux) != 2 {
+		return "", fmt.Errorf("the %s identity needs 36-byte blocks and a 2-byte 0x3082 field", p.Module.Label())
+	}
+	installed := metadata{bytes.Clone(header), bytes.Clone(footer), bytes.Clone(aux)}
+	if installed.layout() == nil || !p.Module.calibration.MatchString(installed.calibration()) {
+		return "", fmt.Errorf("the installed %s lacks recognizable mirrored %s metadata", p.Module.Label(), p.Module.Name)
+	}
+	return installed.calibration(), p.checkInstalled(installed)
 }
 
 // updateFlash erases code flash, writes the records, verifies them and ends

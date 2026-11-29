@@ -53,6 +53,28 @@ func writeBlocker(installed metadata, target []byte) error {
 	return nil
 }
 
+// CheckBINInstalled applies ProgramBIN's installed-core gate to an identity
+// read elsewhere (a WiCAN's identify run): header is the mirrored 36-byte
+// block at 0x1000 and aux the 0x3082 field of the core image belongs to. It
+// returns the installed calibration.
+func CheckBINInstalled(header, aux, image []byte) (string, error) {
+	m, err := ModuleOf(image)
+	if err != nil {
+		return "", err
+	}
+	if len(header) != 36 || len(aux) != 2 {
+		return "", errors.New("the installed identity needs the 36-byte block and the 0x3082 field")
+	}
+	installed := metadata{header, header, aux}
+	if installed.layout() == nil || !m.calibration.MatchString(installed.calibration()) {
+		return "", fmt.Errorf("the installed %s lacks recognizable mirrored %s metadata", m.Label(), m.Name)
+	}
+	if err := writeBlocker(installed, image); err != nil {
+		return "", err
+	}
+	return installed.calibration(), nil
+}
+
 // IsDowngrade reports a lower revision in the same calibration series, such
 // as 89663-04B82- to 89663-04B81-. A downgrade is allowed; callers warn.
 func IsDowngrade(installed, destination string) bool {

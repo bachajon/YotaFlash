@@ -53,6 +53,12 @@
   --fx-noise: none;
 }
 
+/* daisyUI's tooltip tail is a data: SVG mask, which the CSP blocks too: drop the tail.
+   Doubled class wins whether daisyUI's rule is layered or not. */
+.tooltip.tooltip::after {
+  display: none;
+}
+
 /* The tune page's hex view (tunehex.js): one span per byte, in rows of 16. */
 .hx-row {
   display: flex;

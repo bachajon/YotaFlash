@@ -13,7 +13,9 @@ import (
 	"fmt"
 	"math"
 	"mime"
+	"net"
 	"net/http"
+	"os"
 	"runtime"
 	"strconv"
 	"strings"
@@ -23,6 +25,7 @@ import (
 	"github.com/bachajon/YotaFlash/internal/ecu"
 	"github.com/bachajon/YotaFlash/internal/vecu"
 	"github.com/bachajon/YotaFlash/internal/vehicle"
+	"github.com/bachajon/YotaFlash/internal/wicanjob"
 )
 
 //go:embed static
@@ -97,6 +100,13 @@ type backend struct {
 	profiles   *vecu.Store         // saved Virtual ECU profiles and the active one
 	listener   vecu.Listener       // the reverse-engineering listener
 
+	wicanSim string // wican-flash-sim for the virtual WiCAN (YOTAFLASH_WICAN_SIM); "" without one
+	wicanURL string // the virtual WiCAN's loopback address once it serves
+	wicanV   *wicanjob.Virtual
+	wicanLn  net.Listener
+	// wicanWrap, in tests, wraps the virtual WiCAN's bus (to cut a write)
+	wicanWrap func(ecu.Link) ecu.Link
+
 	confirmFloor time.Duration           // earliest a confirmation is accepted after asking
 	simPacing    bool                    // slow sim:// so progress is visible (tests turn it off)
 	phaseHook    func(*writeJob, string) // tests only: observe programming phases
@@ -128,7 +138,7 @@ func randomID() string {
 func NewHandler(host, transport string) http.Handler {
 	state := defaultStateDir()
 	b := &backend{host: host, token: randomID(), transport: transport, state: state, profiles: vecu.OpenStore(state),
-		confirmFloor: holdToConfirm, simPacing: true, devices: ecu.Devices, probe: ecu.ProbeDevices}
+		confirmFloor: holdToConfirm, simPacing: true, devices: ecu.Devices, probe: ecu.ProbeDevices, wicanSim: os.Getenv("YOTAFLASH_WICAN_SIM")}
 	b.open = b.openLink
 	return b
 }
@@ -178,9 +188,15 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			http.FileServer(http.FS(assets)).ServeHTTP(w, r)
 		case "/api/info":
 			reply(w, 200, event{"name": "YotaFlash", "version": "Go", "sizes": []string{"Auto", "1.28M", "1.5M", "2M"},
-				"default_size": "2M", "default_transport": b.transport})
+				"default_size": "2M", "default_transport": b.transport, "wican_virtual": b.wicanSim != ""})
 		case "/api/write/status", "/api/write/stream":
 			b.serveWriteGet(w, r)
+		case "/api/wican/status":
+			if !b.authorized(query.Get("token")) {
+				failure(w, 403, errors.New("invalid token"))
+				return
+			}
+			b.serveWiCANStatus(w, r)
 		case "/api/tune/xdf/builtin":
 			b.serveBuiltinXDF(w, r)
 		case "/api/vecu/profiles", "/api/vecu/profile", "/api/vecu/listener/status", "/api/vecu/listener/log", "/api/vecu/listener/download":
@@ -261,6 +277,10 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if strings.HasPrefix(r.URL.Path, "/api/tune/") {
 		b.serveTune(w, r)
+		return
+	}
+	if strings.HasPrefix(r.URL.Path, "/api/wican/") {
+		b.serveWiCANPost(w, r)
 		return
 	}
 	if strings.HasPrefix(r.URL.Path, "/api/vecu/") {

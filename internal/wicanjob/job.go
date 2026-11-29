@@ -1,0 +1,154 @@
+package wicanjob
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+	"strings"
+
+	"github.com/bachajon/YotaFlash/internal/ecu"
+	"github.com/bachajon/YotaFlash/wican"
+)
+
+// Modes the script runs.
+const (
+	ModeIdentify = "identify"
+	ModeVerify   = "verify"
+	ModeWrite    = "write"
+	ModeRecover  = "recover"
+)
+
+// Part is one core a job programs or checks.
+type Part struct {
+	Module      ecu.Module
+	Size        int      // the core's flash size
+	Records     [][]byte // the loader records, one per 4 KiB page (not needed to identify)
+	Transformed bool     // the records are transformed ZV (an OEM CUW's)
+	// Installed is the 36-byte identity block at 0x1000 an identify run read
+	// and the gates approved, and Aux the 0x3082 field: the script refuses an
+	// ECU that holds anything else.
+	Installed, Aux []byte
+	// Target is the destination's identity block (optional): a recovery also
+	// accepts a loader that names it.
+	Target []byte
+	// Header and Finalizer make the part a BIN write (ProgramBIN's sequence):
+	// 05, the header record over the last page, the flash records, then the
+	// finalizer (55 ...). Nil for a CUW update's part.
+	Header, Finalizer []byte
+}
+
+// BIN reports a BIN write's part.
+func (p Part) BIN() bool { return p.Header != nil }
+
+// Job is one run of the script.
+type Job struct {
+	Mode  string
+	Parts []Part // the transmission before the engine, as Toyota programs them
+	Dir   string // the job's folder on the SD card, /sd/...
+	GapUS int    // frame spacing on the loaders; 0: the script's 300 µs
+	// Verify is what verify mode accepts: "match" (every record equal) or
+	// "any" (status 02 still proves the transfer). "" is "match".
+	Verify string
+}
+
+// ScriptPath is where the job puts the script.
+func (j Job) ScriptPath() string { return j.Dir + "/toyota_gen2.be" }
+
+// RecordsPath is where the job puts a part's records.
+func (j Job) RecordsPath(p Part) string { return j.Dir + "/" + p.Module.Name + ".yfr" }
+
+// Stage returns the files the job uploads (SD path to content) and the run's params.
+func (j Job) Stage() (map[string][]byte, map[string]any, error) {
+	switch j.Mode {
+	case ModeIdentify, ModeVerify, ModeWrite, ModeRecover:
+	default:
+		return nil, nil, fmt.Errorf("unknown mode %q", j.Mode)
+	}
+	if !strings.HasPrefix(j.Dir, "/sd/") || strings.Contains(j.Dir, "..") || len(j.Dir) > 96 {
+		return nil, nil, fmt.Errorf("job folder %q must be a short path under /sd/", j.Dir)
+	}
+	if len(j.Parts) == 0 || len(j.Parts) > 2 {
+		return nil, nil, fmt.Errorf("a job has one or two parts, not %d", len(j.Parts))
+	}
+	if len(j.Parts) == 2 && (j.Parts[0].Module.Name != ecu.Transmission.Name || j.Parts[1].Module.Name != ecu.Engine.Name) {
+		return nil, nil, fmt.Errorf("two parts go transmission first, then engine")
+	}
+	if j.Mode == ModeRecover && len(j.Parts) != 1 {
+		return nil, nil, fmt.Errorf("recover one part at a time")
+	}
+	if len(j.Parts) > 1 && (j.Parts[0].BIN() || j.Parts[1].BIN()) {
+		return nil, nil, fmt.Errorf("a BIN programs one core: a job of its own")
+	}
+	files := map[string][]byte{j.ScriptPath(): wican.ToyotaGen2}
+	var names []string
+	params := map[string]any{"mode": j.Mode}
+	if j.GapUS != 0 {
+		params["gap_us"] = j.GapUS
+	}
+	for _, p := range j.Parts {
+		name := p.Module.Name
+		names = append(names, name)
+		if !p.Module.Sized(p.Size) {
+			return nil, nil, fmt.Errorf("%#x bytes is not a %s flash size", p.Size, p.Module.Label())
+		}
+		params[name+"_size"] = p.Size
+		if j.Mode == ModeIdentify {
+			continue
+		}
+		if len(p.Records) != p.Size/pageSize {
+			return nil, nil, fmt.Errorf("the %s part has %d records for %d pages", name, len(p.Records), p.Size/pageSize)
+		}
+		if len(p.Installed) != 36 || len(p.Aux) != 2 {
+			return nil, nil, fmt.Errorf("the %s part has no approved identity block", name)
+		}
+		if p.BIN() && (len(p.Finalizer) != 5 || p.Finalizer[0] != 0x55 || len(p.Target) != 36) {
+			return nil, nil, fmt.Errorf("the %s BIN part needs its 55 finalizer and destination identity", name)
+		}
+		file, sum, err := EncodeRecordsWithHeader(p.Header, p.Records, p.Transformed)
+		if err != nil {
+			return nil, nil, fmt.Errorf("%s records: %w", name, err)
+		}
+		if p.BIN() {
+			params[name+"_kind"] = "bin"
+			params[name+"_finalizer"] = strings.ToUpper(hex.EncodeToString(p.Finalizer))
+		}
+		digest := sha256.Sum256(file)
+		files[j.RecordsPath(p)] = file
+		params[name+"_records"] = j.RecordsPath(p)
+		params[name+"_sha256"] = hex.EncodeToString(digest[:])
+		params[name+"_adler32"] = sum
+		params[name+"_installed"] = strings.ToUpper(hex.EncodeToString(p.Installed))
+		params[name+"_aux"] = strings.ToUpper(hex.EncodeToString(p.Aux))
+		if len(p.Target) == 36 {
+			params[name+"_target"] = strings.ToUpper(hex.EncodeToString(p.Target))
+		}
+		if j.Mode == ModeVerify && j.Verify != "" {
+			params[name+"_verify"] = j.Verify
+		}
+	}
+	params["parts"] = strings.Join(names, ",")
+	return files, params, nil
+}
+
+// Identity is one core's identity as an identify run logged it.
+type Identity struct {
+	Module   string
+	Header   []byte // the 36-byte block at 0x1000
+	Aux      []byte // the 0x3082 field
+	Mirrored bool   // the block at the end of flash is the same
+}
+
+// ParseIdentity reads an identify run's log line:
+// "identity <part> <0x1000 block> <0x3082 field> mirrored|unmirrored".
+func ParseIdentity(line string) (Identity, bool) {
+	f := strings.Fields(line)
+	if len(f) != 5 || f[0] != "identity" || (f[4] != "mirrored" && f[4] != "unmirrored") {
+		return Identity{}, false
+	}
+	header, err1 := hex.DecodeString(f[2])
+	aux, err2 := hex.DecodeString(f[3])
+	if err1 != nil || err2 != nil || len(header) != 36 || len(aux) != 2 {
+		return Identity{}, false
+	}
+	return Identity{Module: f[1], Header: header, Aux: aux, Mirrored: f[4] == "mirrored"}, true
+}
