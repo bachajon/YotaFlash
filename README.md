@@ -13,6 +13,18 @@ shared across a wide range of same-generation Toyota/Lexus engine ECUs.
 (hardware 04K54), a downgrade from 04B04, over the WiCAN's USB serial port. The first 1.5 MiB write
 on hardware took 4.5 minutes from the arm to the loader's acknowledged `55` finalizer.*
 
+<p align="center">
+  <img src="docs/screenshots/read-complete.webp" width="32%" alt="Read ECU: the engine read on the WiCAN Pro, with its identity, SHA-256 and the dump to download" title="Read: identity, SHA-256 and the dump">
+  <img src="docs/screenshots/diagnostics.webp" width="32%" alt="Diagnostics: trouble codes and emission readiness monitors" title="Diagnostics: trouble codes and readiness">
+  <img src="docs/screenshots/tune-maps.webp" width="32%" alt="Tune: a calibration map as a table and a 3D surface" title="Tune: maps and 3D surfaces">
+</p>
+<p align="center">
+  <img src="docs/screenshots/read-wican.webp" width="24%" alt="A 2 MiB engine read running on the WiCAN Pro" title="A read running on the WiCAN Pro">
+  <img src="docs/screenshots/can-console.webp" width="24%" alt="CAN Console with read-only UDS and OBD requests, and the bus monitor" title="CAN Console and bus monitor">
+  <img src="docs/screenshots/tune-hex.webp" width="24%" alt="Tune: the hex editor" title="Tune: hex editor">
+  <img src="docs/screenshots/virtual-ecu.webp" width="24%" alt="Virtual ECU: the vehicle profile and the network listener" title="Virtual ECU and listener">
+</p>
+
 ### 🚗 Will it work on your Toyota / Lexus?
 
 🟢 Verified on a reference ECU · 🟡 Candidate · 🟠 Lower-confidence candidate.
