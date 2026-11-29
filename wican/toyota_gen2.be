@@ -496,18 +496,22 @@ def stream(lh, part, rec, busy, pass)
   var label = part['m']['label']
   var what = label + ' ' + pass
   flash_phase(label + ': ' + pass)
-  var total = rec['bytes']
-  var done = 0
+  # progress in flash covered: each record is one 4 KiB page, however few
+  # bytes its compressed form takes (an engine's 512 records are 1.25 MiB)
+  var total = rec['count'] * 4096
   var i = 0
   var result = 'done'
   var t0 = now_ms()
   try
     for pieces: rec['pieces']
+      var size = 0
+      for p: pieces size += p.size() end
+      var sent = 0
       for p: pieces
         command(lh, p, 5000, what)
         if status(lh, busy, what) == 'mismatch' result = 'mismatch' end
-        done += p.size()
-        flash_progress(done, total)
+        sent += p.size()
+        flash_progress(i * 4096 + sent * 4096 / size, total)
         if result != 'done' break end
       end
       if result != 'done' break end
