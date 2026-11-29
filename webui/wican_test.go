@@ -797,3 +797,17 @@ func TestIntegrationWiCANReadTakeOver(t *testing.T) {
 		t.Fatal("the image differs")
 	}
 }
+
+// A WiCAN dry run takes one core: both parts of a CUW are refused before
+// anything is staged (the engine loader does not answer after the TCM's
+// compare).
+func TestWiCANDryRunTakesOnePart(t *testing.T) {
+	h, data := wicanBench(t)
+	rec := call(t, h, "POST", "/api/write?route=wican&device=virtual&dry=1", string(data), h.token, 400)
+	if !strings.Contains(rec.Body.String(), "one core per power cycle") {
+		t.Fatalf("two-part dry run: %s", rec.Body.String())
+	}
+	if op := h.operation(); op != "" {
+		t.Fatalf("busy after a refusal: %s", op)
+	}
+}

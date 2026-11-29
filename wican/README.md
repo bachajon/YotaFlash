@@ -58,9 +58,13 @@ yotaflash wican write -device <wican-ip> -image "cuw/T-0022-20 - 04B33.cuw" -mod
 ```
 
 - **`identify`** reads each core's identity block. The CUW gates must accept it.
-- **`verify`** arms the ECM and logs in. Each loader then compares the records with its flash
-  (`17`). Nothing is erased. `-verify any` also accepts status `02`, a difference, which still
-  proves the transfer.
+- **`verify`** arms the ECM and logs in. The part's loader then compares the records with its
+  flash (`17`). Nothing is erased. `-verify any` also accepts status `02`, a difference, which
+  still proves the transfer. It takes one part per cold boot (`-module transmission` or
+  `engine`). On the bench on November 29, 2026, the engine loader did not answer its login after
+  the TCM's compare, which no `65` closes. An engine login 11 s after the arm, with the TCM never
+  logged in, did answer, so the wait was not the cause. A write closes the TCM with `65` first,
+  as Toyota's update does.
 - **`write`** asks you to type WRITE. It saves the job next to the CUW for a recovery.
   `flash_commit()` comes just before the first erase. Leave out `-module` to program every part
   of the CUW, the TCM first.
@@ -125,6 +129,8 @@ meatpi-components' script_engine README, "Memory in a long pass").
 | A BIN write on a WiCAN: engine | **not yet** |
 | A BIN's in-session retry from `05` | **assumed**: `VirtualProgram.Restartable` |
 | The web UI's WiCAN route | a TCM dry run (T-0022-20) on the bench ECM through the real WiCAN: matches, 320 records in 30 s; writes from the page only against the virtual WiCAN (`wican-flash-sim`) |
+| A dry run of both parts in one power cycle | **refused**: the engine loader did not answer after the TCM's compare (bench, November 29, 2026) |
+| Both parts of a write in one power cycle on a WiCAN | **not yet** (`ProgramCUW` does it on hardware, the TCM closed with `65` first) |
 | Writing a part again in the same power cycle | **assumed**: `VirtualProgram.Restartable`, never seen on a loader |
 | `recover` | **simulator only** |
 | Berry heap under the WiCAN's PSRAM | simulator, capped at 2.0 MB (peak 1.67 MB for T-0022-20's two parts) |

@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/bachajon/YotaFlash/internal/firmware"
 )
@@ -510,5 +511,22 @@ func TestProbeLoadersReadsBothMapsAndErasesNothing(t *testing.T) {
 	}
 	if reports, err := ProbeLoaders(context.Background(), only, nil); err != nil || len(reports) != 1 || reports[0].Module != "engine" {
 		t.Fatalf("engine-only probe: %+v, %v", reports, err)
+	}
+}
+
+// After the TCM's loader compared records (17) and no 65 closed it, the engine
+// loader does not answer a login, as on the bench ECM on November 29, 2026.
+// Toyota's update closes the TCM with 65 first; a TCM loader only logged in
+// (the loader probe) keeps the engine's login working.
+func TestEngineLoginAfterTCMCompare(t *testing.T) {
+	target := tcmTarget(t, "89665-04014-")
+	v := tcmBench(t, target, target)
+	if _, err := MeasureThroughput(context.Background(), v, Transmission, ThroughputSource{Data: target}, []time.Duration{time.Millisecond}, 8, false, nil); err != nil {
+		t.Fatal(err)
+	}
+	b := programmingBus{ctx: context.Background(), link: v, fast: true, module: Engine}
+	err := b.login(v.image[0x1004:0x1008], []string{firmware.Calibration(v.image)})
+	if !errors.Is(err, os.ErrDeadlineExceeded) {
+		t.Fatalf("engine login after the TCM's compare: %v", err)
 	}
 }
