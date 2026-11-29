@@ -3,7 +3,7 @@
 These 14 TunerPro definitions are byte-for-byte copies of the files
 `tools/gen_calmap_xdf.py` writes into `tuning/` in the
 [Tacoma research repository](https://github.com/bachajon/tacoma), at commit
-[`f58b40c`](https://github.com/bachajon/tacoma/commit/f58b40c8c88da5cb78e06964ee1f7c72ad58f1f3); `tuning/` also holds two older XDFs the generator did not write,
+[`63a5e07`](https://github.com/bachajon/tacoma/commit/63a5e07571cd7acd91de570618af663b3df65bf8); `tuning/` also holds two older XDFs the generator did not write,
 which are not bundled. The generator checks every item against the stock
 images before it writes anything; `tuning/CALMAP-XDF.md` there documents the
 units, the edit rules and each build's differences. Do not edit the files
@@ -15,15 +15,15 @@ output again.
 
 | File | Calibration IDs | Image | Items |
 | --- | --- | --- | ---: |
-| `89663-04B31-04B33.xdf` | `89663-04B31-`, `89663-04B33-` | 2 MiB | 330 |
-| `89663-04A61.xdf` | `89663-04A61-` | 2 MiB | 330 |
-| `89663-04B04.xdf` | `89663-04B04-` | 1.5 MiB | 331 |
-| `89663-04B81-04B82-04B83.xdf` | `89663-04B81-`, `89663-04B82-`, `89663-04B83-` | 2 MiB | 334 |
-| `89663-04C21.xdf` | `89663-04C21-` | 2 MiB | 334 |
-| `89663-04A71-04A72.xdf` | `89663-04A71-`, `89663-04A72-` | 2 MiB | 71 |
-| `89663-04B42.xdf` | `89663-04B42-` | 2 MiB | 71 |
-| `89663-04B91.xdf` | `89663-04B91-` | 2 MiB | 71 |
-| `89663-04B14.xdf` | `89663-04B14-` | 1.5 MiB | 72 |
+| `89663-04B31-04B33.xdf` | `89663-04B31-`, `89663-04B33-` | 2 MiB | 334 |
+| `89663-04A61.xdf` | `89663-04A61-` | 2 MiB | 334 |
+| `89663-04B04.xdf` | `89663-04B04-` | 1.5 MiB | 335 |
+| `89663-04B81-04B82-04B83.xdf` | `89663-04B81-`, `89663-04B82-`, `89663-04B83-` | 2 MiB | 338 |
+| `89663-04C21.xdf` | `89663-04C21-` | 2 MiB | 338 |
+| `89663-04A71-04A72.xdf` | `89663-04A71-`, `89663-04A72-` | 2 MiB | 75 |
+| `89663-04B42.xdf` | `89663-04B42-` | 2 MiB | 75 |
+| `89663-04B91.xdf` | `89663-04B91-` | 2 MiB | 75 |
+| `89663-04B14.xdf` | `89663-04B14-` | 1.5 MiB | 76 |
 | `89665-04070.xdf` | `89665-04070-A` | 1.25 MiB | 113 |
 | `89665-04072.xdf` | `89665-04072-` | 1.25 MiB | 113 |
 | `89665-04014.xdf` | `89665-04014-` | 1.25 MiB | 113 |
