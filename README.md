@@ -2,16 +2,10 @@
 
 [![Go tests](https://github.com/bachajon/YotaFlash/actions/workflows/go.yml/badge.svg)](https://github.com/bachajon/YotaFlash/actions/workflows/go.yml)
 
-**Open-source ECU read, write, and checksum correction research for Denso "Gen-2" (RH850) Toyota & Lexus engine ECUs.**
+**Open-source ECU read, write, and checksum correction for Denso "Gen-2" (RH850) Toyota & Lexus engine ECUs.**
 
-Initial testing was confirmed on a **2019 Toyota Tacoma 3.5L V6 (2GR-FKS)**. The same OBD read protocol is
+Confirmed on several **2016-2020 Toyota Tacoma 3.5L V6 (2GR-FKS) ECUs**. The same OBD read protocol is
 shared across a wide range of same-generation Toyota/Lexus engine ECUs.
-
-![YotaFlash writing the stock 04B03 calibration to a 2017 Tacoma bench ECM](docs/bench-write-04b03.webp)
-
-*November 25, 2026: YotaFlash writing the stock 89663-04B03 calibration to a 2017 Tacoma bench ECM
-(hardware 04K54), a downgrade from 04B04, over the WiCAN's USB serial port. The first 1.5 MiB write
-on hardware took 4.5 minutes from the arm to the loader's acknowledged `55` finalizer.*
 
 <p align="center">
   <img src="docs/screenshots/read-complete.webp" width="32%" alt="Read ECU: the engine read on the WiCAN Pro, with its identity, SHA-256 and the dump to download" title="Read: identity, SHA-256 and the dump">
@@ -48,72 +42,6 @@ See the [compatibility guide](docs/compatibility.md) for scope and evidence.
 | 2015–2019 | Toyota Corolla / Auris | 1.2T (8NR-FTS) | 🟠 | 🟠 | 🟠 |
 | 2015–2019 | Toyota Camry (China) | 2.0 (6AR-FSE) | 🟠 | 🟠 | 🟠 |
 
-Tacoma write results on hardware:
-
-- **2020 bench ECM, 2 MiB.** The Tacoma reference writer verified 04B83 writes, 04B83 → 04B82
-  and back, and interrupted-write recovery. YotaFlash applied the T-0023-20 CUW (04B82 → 04B81).
-- **2017 bench ECM, 1.5 MiB, hardware 89661-04K53, with its TCM.** On November 25, 2026,
-  YotaFlash wrote the stock 04B03 BIN over 04B04, then applied the T-0034-18 CUW: the TCM
-  rewritten at 89665-04014, then the engine 04B03 → 04B04. Cold-boot reads of the engine and
-  the TCM matched the CUW's images byte for byte.
-- **2019 bench ECM, 2 MiB, hardware 89661-04L01, with its TCM.** Its engine 04B31 and TCM
-  04070-A reads match the reference truck's byte for byte. On November 25, 2026, YotaFlash
-  applied the T-0022-20 CUW, TCM 04070-A → 04072 and then engine 04B31 → 04B33, in 11m46s.
-  On November 26, with consecutive frames 300 µs apart, it reflashed the TCM part in 73 s and
-  the engine part in 2m20s; cold-boot reads of both matched the CUW's images byte for byte.
-
-
-> ⚠️ **Scope.** This is for research and for tuning your **own** vehicle, for off-road /
-> competition use. You are responsible for your vehicle's legal compliance. Emissions-related
-> changes on a road-registered vehicle are illegal in many places. See [Scope & legal](#scope--legal).
-
----
-
-## Status
-
-| Pillar | State |
-|--------|-------|
-| **Reading** | ✅ Working, multi-platform, validated byte-for-byte on the reference ECU |
-| **Writing** | ✅ Stock and modified 04B83 writes and 04B82 downgrade and restore verified on the Tacoma bench. 04B82 interrupted-write recovery verified over OBD for the full-erase case (partial-write recovery is conditional — see [Writing and recovery](#writing-and-recovery)). YotaFlash wrote a 2017 1.5 MiB ECM and its TCM: a 04B03 BIN downgrade and the T-0034-18 CUW update, with byte-exact readbacks. |
-| **Checksumming** | ✅ Offline BIN/CUW preparation; any image whose stored checksums satisfy its module's rule is writable, and the tested corpus is marked verified |
-
-### Reading ✅
-Read flash from the local browser UI or the command line. The Go backend supports USB
-and TCP SLCAN on macOS, Linux, and Windows, WiCAN raw CAN over TCP, and Windows J2534.
-The reader uses stock UDS services to read internal flash over OBD-II.
-See the [read protocol](docs/read-protocol.md).
-
-In the browser, select **Read IDs**, then use the pencil beside the VIN to program
-a replacement engine ECM. YotaFlash verifies the VIN by readback. The confirmation explains the emissions-code
-clear that runs as part of the Tacoma procedure. [Web UI guide](webui/README.md)
-
-### Writing and recovery
-
-The Tacoma reference writer verified stock and modified 04B83 writes, 04B83 → 04B82
-and back, and recovery after an interrupted 04B82 write on a 2 MiB bench ECM.
-Each completed write or recovery passed a full byte-for-byte readback.
-
-**Interrupted-write recovery is conditional, not guaranteed.** The verified case followed a
-full application erase, which leaves an invalid reset vector so the ECU's native loader comes
-up on the next cold boot and can be reflashed over CAN. An interrupt that stops only after the
-first blocks are rewritten leaves a *valid* reset vector; the ECU then boots the half-written
-application instead of the loader, which becomes unreachable over CAN and needs the chip's
-hardware serial-boot mode to recover. See
-[write findings](docs/write-findings.md#interrupted-write-recovery-is-conditional).
-
-YotaFlash's Go writer supports checksum-correct 1.5 and 2 MiB engine BINs and
-1.25 MiB TCM BINs, compatible calibration changes, CUW updates of the TCM (CPU
-89) and engine (CPU 87/86) in Toyota's order, and journaled recovery. Reads
-dump the engine or the TCM.
-Geometry and wire encoding come from the target and the loader's memory map;
-recovery requires the same recorded map. Go validation uses virtual ECUs,
-including 1.5 MiB 04B04. On hardware it has applied the T-0023-20 CUW to the
-2 MiB bench ECM and, on the 2017 1.5 MiB bench ECM, written a 04B03 BIN and the
-T-0034-18 CUW to both the TCM and the engine, each read back byte for byte. Go
-recovery has run only against the simulator.
-See the [Go bench commands](webui/README.md#bench-write-and-recovery) and
-[write findings](docs/write-findings.md).
-
 ### Prepare a BIN or CUW offline
 
 The [bundled Tacoma service packages](cuw/README.md) include 11 stock Toyota CUWs.
@@ -141,11 +69,6 @@ Choose a supported CAN transport:
   Individual adapter models still need hardware verification.
 
 Battery maintainer (highly recommended for any ECU session), key ON / engine OFF.
-
-## Read your ECU (quick start)
-
-The browser UI shows progress and can run entirely against a virtual ECU. For a vehicle
-read, use a battery maintainer with the key on and engine off.
 
 ### Web UI
 
