@@ -693,7 +693,7 @@ function checklist() {
 
 function updateWriteButton() {
   const wican = wicanOn();
-  $('wstart').disabled = busy || wpending || !!wicanRec || !wready || (wican && !wicanReady());
+  $('wstart').disabled = busy || wpending || !!wicanRec || !wready || (wican && (!wicanReady() || dryBoth()));
   $('wstartlabel').textContent = !wican ? 'Start write' : $('wdry').checked ? 'Start dry run' : 'Write on the WiCAN';
 }
 
@@ -712,6 +712,10 @@ let wdryrun = false;   // and is a dry run
 const DEVICE_KEY = 'yotaflash.wican';
 
 const wicanSelected = () => $('devwican').checked;
+let wpartCount = 0; // the parts of the checked CUW
+// The bench engine loader did not answer a login after the TCM's compare (no
+// 65 closes a dry run's TCM), so a WiCAN dry run takes one core.
+const dryBoth = () => wicanOn() && $('wdry').checked && wcuw && wpartCount > 1 && !$('wpart').value;
 // any checked image goes to the WiCAN once it is picked: a CUW update or a BIN
 const wicanOn = () => !!wimage && wicanSelected();
 
@@ -822,7 +826,10 @@ function showWiCANCheck() {
   const c = wicanCheck;
   let cls = 'text-base-content/60';
   let text = deviceValue() ? 'Checking…' : 'Enter the WiCAN\'s address and check it.';
-  if (c && c.reachable && c.flash && c.running) {
+  if (c && c.reachable && c.flash && !c.running && dryBoth()) {
+    cls = 'text-error';
+    text = '✗ A dry run checks one core per power cycle: pick TCM only or Engine only under Update';
+  } else if (c && c.reachable && c.flash && c.running) {
     // a read or write running there is this page's, or one it can follow
     text = c.reading
       ? `Reading the ${c.reading === 'transmission' ? 'TCM' : 'engine'} on the WiCAN (run ${c.run})`
@@ -1090,6 +1097,7 @@ async function setWriteImage(name, data) {
     }));
     $('wparts').hidden = !parts.length;
     $('wpart').value = '';
+    wpartCount = parts.length;
     $('wpartpick').hidden = parts.length < 2;
     $('wsha').textContent = r.sha256 ? 'SHA-256  ' + r.sha256 : '';
     $('wproblem').textContent = r.error || '';
@@ -1561,6 +1569,7 @@ $('wdevice').addEventListener('focus', () => {
   }
 });
 $('wdry').addEventListener('change', () => { showWiCANCheck(); updateWriteButton(); });
+$('wpart').addEventListener('change', () => { showWiCANCheck(); updateWriteButton(); });
 $('wcheckdev').addEventListener('click', checkWiCAN);
 $('wdevice').addEventListener('input', () => { wicanCheck = null; clearIdentity(); showWiCANCheck(); setLink('idle'); updateRoute(); });
 $('wdevice').addEventListener('keydown', (e) => { if (e.key === 'Enter') checkWiCAN(); });

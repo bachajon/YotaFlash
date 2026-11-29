@@ -74,6 +74,9 @@ func runWiCAN(args []string) error {
 	if err != nil {
 		return err
 	}
+	if mode == wicanjob.ModeVerify && len(src.Cores()) > 1 {
+		return fmt.Errorf("%w (-module transmission or engine)", wicanjob.ErrVerifyOnePart)
+	}
 	if err := wicanjob.Preflight(ctx, c, mode); err != nil {
 		return err
 	}

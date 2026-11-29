@@ -571,9 +571,11 @@ settings: the script engine on, **Allow reflash** on, and a max runtime of at le
   - A dry run of another image (a tune, an update) finds a difference (`02`) by design and
     reports the path as working.
   - With another device picked, a checked image gets a **Use the WiCAN Pro** suggestion.
-- **Dry run.** In the write card's two-stage panel, it has the loaders compare every record with
-  their flash (`17`) and erases nothing. It asks for no hold, and its steps read *Check,
-  Identify, Stage* and *Arm, Log in, Compare*.
+- **Dry run.** In the write card's two-stage panel, it has the part's loader compare every
+  record with its flash (`17`) and erases nothing. It asks for no hold, and its steps read
+  *Check, Identify, Stage* and *Arm, Log in, Compare*. It takes one core per cold boot: pick
+  **TCM only** or **Engine only** under **Update**. After the TCM's compare, which no `65`
+  closes, the bench engine loader did not answer its login.
 - **The run.** **Write on the WiCAN** opens the checklist and the power cycle. The steps then
   read *Check, Confirm, Stage* (stage 1) and *Arm, Flash, Verify* (stage 2):
   - the activity log shows the script's log, and the bar its progress per pass;
