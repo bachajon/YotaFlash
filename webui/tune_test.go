@@ -188,8 +188,8 @@ func TestTuneOpenReportsTheBuiltinDefinition(t *testing.T) {
 	h := testBackend()
 	// The virtual ECM's image carries 89663-04B82- but none of its tables.
 	virtual := openTuneReply(t, h, h.virtualImage())
-	if b := virtual.Builtin; b == nil || b.File != "89663-04B81-04B82-04B83.xdf" || b.Title == "" || b.Items != 334 || b.Applies ||
-		b.Definition != nil || !regexp.MustCompile(`^\d+ of 286 table headers differ from 89663-04B81-04B82-04B83\.xdf$`).MatchString(b.Reason) {
+	if b := virtual.Builtin; b == nil || b.File != "89663-04B81-04B82-04B83.xdf" || b.Title == "" || b.Items != 338 || b.Applies ||
+		b.Definition != nil || !regexp.MustCompile(`^\d+ of 290 table headers differ from 89663-04B81-04B82-04B83\.xdf$`).MatchString(b.Reason) {
 		t.Fatalf("virtual image: %+v", virtual.Builtin)
 	}
 	if !virtual.Savable || virtual.SaveError != "" || !virtual.Writable || virtual.WriteError != "" {
@@ -199,7 +199,7 @@ func TestTuneOpenReportsTheBuiltinDefinition(t *testing.T) {
 	image := headerImage(t, "89663-04B83-")
 	opened := openTuneReply(t, h, image)
 	b := opened.Builtin
-	if b == nil || !b.Applies || b.Reason != "" || b.File != "89663-04B81-04B82-04B83.xdf" || b.Items != 334 || b.Definition == nil {
+	if b == nil || !b.Applies || b.Reason != "" || b.File != "89663-04B81-04B82-04B83.xdf" || b.Items != 338 || b.Definition == nil {
 		t.Fatalf("synthetic 04B83: %+v", b)
 	}
 	original := call(t, h, "GET", "/api/tune/xdf/builtin?file=89663-04B81-04B82-04B83.xdf&token="+h.token, "", "", 200).Body.String()
@@ -207,7 +207,7 @@ func TestTuneOpenReportsTheBuiltinDefinition(t *testing.T) {
 	if err := json.Unmarshal(call(t, h, "POST", "/api/tune/xdf/import", original, h.token, 200).Body.Bytes(), &imported); err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(*b.Definition, imported) || b.Title != imported.Title || len(imported.Maps) != 334 {
+	if !reflect.DeepEqual(*b.Definition, imported) || b.Title != imported.Title || len(imported.Maps) != 338 {
 		t.Fatal("the built-in definition differs from the imported file")
 	}
 	// Its families name the definition's items by ID.

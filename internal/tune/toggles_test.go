@@ -291,7 +291,7 @@ func TestToggleRefusals(t *testing.T) {
 	d, _ := BuiltinFor("89663-04B31-").Definition()
 	builtinPut(moved, d.Maps[0].X.Offset-4, d.Maps[0].X.Count+1)
 	if a := f.states(t, moved)["tsb-0092-20"]; a.State != ToggleIncompatible ||
-		a.Reason != "the image does not have the layout of its built-in XDF: 1 of 282 table headers differ from 89663-04B31-04B33.xdf" {
+		a.Reason != "the image does not have the layout of its built-in XDF: 1 of 286 table headers differ from 89663-04B31-04B33.xdf" {
 		t.Errorf("another layout: %s %q", a.State, a.Reason)
 	}
 

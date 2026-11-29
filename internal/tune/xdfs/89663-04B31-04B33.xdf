@@ -25,8 +25,9 @@
     <CATEGORY index="0xE" name="Drive-mode framework (advanced)" />
     <CATEGORY index="0xF" name="Spark - MBT and knock limits" />
     <CATEGORY index="0x10" name="Spark - knock control" />
-    <CATEGORY index="0x11" name="Dormant - edits have no effect" />
-    <CATEGORY index="0x12" name="Reference - do not edit" />
+    <CATEGORY index="0x11" name="Torque model (advanced)" />
+    <CATEGORY index="0x12" name="Dormant - edits have no effect" />
+    <CATEGORY index="0x13" name="Reference - do not edit" />
   </XDFHEADER>
   <XDFTABLE uniqueid="0x1" flags="0x0">
     <title>Bank 0 normal D: 1-2 upshift</title>
@@ -8347,7 +8348,7 @@
   </XDFTABLE>
   <XDFTABLE uniqueid="0xCF" flags="0x0">
     <title>Spark MBT (best-torque advance), AFR 12.0 plane</title>
-    <description>E56 MBT (best-torque) spark advance, census E1150: lut3_s16 18x25x2 (header nx, ny, nz, shift; X, Y and AFR axes; two 25x18 planes). This is plane 1, AFR 12.0 (key 12288 = AFR x1024); the lookup interpolates the planes on AFR. Stock: both planes are identical (AFR has no effect), 3.5..58 deg, the same bytes in all 13 engine images; edit both alike. X = engine load % (raw/51.2, 5120 = 100 %), Y = engine speed rpm (raw x0.78125), Z = spark advance deg BTDC (raw/32, signed). 04B31 code: 0xDF0AE reads it at load 0xFEDEA712 + 0xFEDEACEC, NE 0xFEDEA45C, AFR 0xFEDEAC08 into 0xFEDEB01E; 0xE0736 adds its correction requests (0xFEDEACEA); 0xE6308 caps each cylinder's spark at the lower of that and the knock-limited ceiling 0xFEDEA8FC. The torque model (0xC1B30, 0xDE5E6) also reads this map, so an edit moves the torque estimate too. VERIFIED (layout, units, 04B31 code), MBT role INFERRED.</description>
+    <description>E56 MBT spark advance (VF Tuner: Spark Control - Ignition Timing Base), census E1150: lut3_s16 18x25x2 (header nx, ny, nz, shift; X, Y, AFR axes). Plane 1, AFR 12.0 (key 12288 = AFR x1024; VF lambda 0.82192); planes interpolated on AFR. Stock: both planes identical, 3.5..58 deg, the same bytes in all 13 engine images; edit both alike. X = load % (raw/51.2; VF shows raw x110/6144, 11/12 of this), Y = rpm (raw x0.78125), Z = deg BTDC (raw/32, signed). 04B31 code: 0xDF0AE reads it (load 0xFEDEA712 + 0xFEDEACEC, NE 0xFEDEA45C, AFR 0xFEDEAC08) into 0xFEDEB01E; 0xE0736 adds correction requests (0xFEDEACEA); 0xE6308 caps each cylinder at the lower of that and the knock-limited ceiling 0xFEDEA8FC. The torque estimator 0xC1B30 rates spark against this map (efficiency map 0x1C868 = 1.0 at zero offset), so an edit moves the torque estimate too. VERIFIED (layout, units, 04B31 code, MBT role).</description>
     <CATEGORYMEM index="0" category="16" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x3BA20" mmedelementsizebits="16" mmedcolcount="18" mmedmajorstridebits="0" mmedminorstridebits="0" />
@@ -8389,7 +8390,7 @@
   </XDFTABLE>
   <XDFTABLE uniqueid="0xD0" flags="0x0">
     <title>Spark MBT (best-torque advance), AFR 14.6 plane</title>
-    <description>E56 MBT (best-torque) spark advance, census E1150: lut3_s16 18x25x2 (header nx, ny, nz, shift; X, Y and AFR axes; two 25x18 planes). This is plane 2, AFR 14.6 (key 14950 = AFR x1024); the lookup interpolates the planes on AFR. Stock: both planes are identical (AFR has no effect), 3.5..58 deg, the same bytes in all 13 engine images; edit both alike. X = engine load % (raw/51.2, 5120 = 100 %), Y = engine speed rpm (raw x0.78125), Z = spark advance deg BTDC (raw/32, signed). 04B31 code: 0xDF0AE reads it at load 0xFEDEA712 + 0xFEDEACEC, NE 0xFEDEA45C, AFR 0xFEDEAC08 into 0xFEDEB01E; 0xE0736 adds its correction requests (0xFEDEACEA); 0xE6308 caps each cylinder's spark at the lower of that and the knock-limited ceiling 0xFEDEA8FC. The torque model (0xC1B30, 0xDE5E6) also reads this map, so an edit moves the torque estimate too. VERIFIED (layout, units, 04B31 code), MBT role INFERRED.</description>
+    <description>E56 MBT spark advance (VF Tuner: Spark Control - Ignition Timing Base), census E1150: lut3_s16 18x25x2 (header nx, ny, nz, shift; X, Y, AFR axes). Plane 2, AFR 14.6 (key 14950 = AFR x1024; VF lambda 1.0); planes interpolated on AFR. Stock: both planes identical, 3.5..58 deg, the same bytes in all 13 engine images; edit both alike. X = load % (raw/51.2; VF shows raw x110/6144, 11/12 of this), Y = rpm (raw x0.78125), Z = deg BTDC (raw/32, signed). 04B31 code: 0xDF0AE reads it (load 0xFEDEA712 + 0xFEDEACEC, NE 0xFEDEA45C, AFR 0xFEDEAC08) into 0xFEDEB01E; 0xE0736 adds correction requests (0xFEDEACEA); 0xE6308 caps each cylinder at the lower of that and the knock-limited ceiling 0xFEDEA8FC. The torque estimator 0xC1B30 rates spark against this map (efficiency map 0x1C868 = 1.0 at zero offset), so an edit moves the torque estimate too. VERIFIED (layout, units, 04B31 code, MBT role).</description>
     <CATEGORYMEM index="0" category="16" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x3BA20" mmedelementsizebits="16" mmedcolcount="18" mmedmajorstridebits="0" mmedminorstridebits="0" />
@@ -9580,9 +9581,177 @@
     </MATH>
   </XDFCONSTANT>
   <XDFTABLE uniqueid="0xFC" flags="0x0">
+    <title>Torque model: MBT torque from load, AFR 12.0 plane [advanced]</title>
+    <description>E63 (VF Tuner: Airload Control - Ignition Efficiency), census E0618, lut3_s16 18x25x2; plane 1, AFR 12.0 (key 12288 = AFR x1024, VF lambda 0.82192). Indicated torque at MBT spark for a load: X = load % (raw/51.2; VF raw x110/6144), Y = rpm (raw x0.78125), Z = Nm (raw/32; VF shows raw/32, labelled airload). 100 % load at 4600 rpm is 429/392 Nm (AFR 12.0/14.6) against the 359 Nm brake rating. 04B31 code: 0xC1B30 (helper 0xC1AE2) multiplies it by the spark-efficiency map 0x1C868 at spark minus MBT (1.0 at zero offset) and subtracts a loss term (friction curve 0x1C7F0 on one path) into the torque estimates 0xFEDEACD8/0xFEDEACDE; 0xCB1A6 and 0xEC04A read it too. Stock: the same bytes in all 13 engine images. E64 is its inverse (median 0.03 % load): edit the two together or the torque estimate and the air commanded for a torque disagree. VERIFIED (layout, units, 04B31 code).</description>
+    <CATEGORYMEM index="0" category="18" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x220E4" mmedelementsizebits="16" mmedcolcount="18" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Engine load (%)</units>
+      <indexcount>18</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X/51.2">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x22108" mmedelementsizebits="16" mmedcolcount="25" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Engine speed (rpm)</units>
+      <indexcount>25</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.78125">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x2213E" mmedelementsizebits="16" mmedrowcount="25" mmedcolcount="18" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Indicated torque at MBT (Nm)</units>
+      <decimalpl>1</decimalpl>
+      <min>-1024.000000</min>
+      <max>1023.968750</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X/32">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0xFD" flags="0x0">
+    <title>Torque model: MBT torque from load, AFR 14.6 plane [advanced]</title>
+    <description>E63 (VF Tuner: Airload Control - Ignition Efficiency), census E0618, lut3_s16 18x25x2; plane 2, AFR 14.6 (key 14950 = AFR x1024, VF lambda 1.0). Indicated torque at MBT spark for a load: X = load % (raw/51.2; VF raw x110/6144), Y = rpm (raw x0.78125), Z = Nm (raw/32; VF shows raw/32, labelled airload). 100 % load at 4600 rpm is 429/392 Nm (AFR 12.0/14.6) against the 359 Nm brake rating. 04B31 code: 0xC1B30 (helper 0xC1AE2) multiplies it by the spark-efficiency map 0x1C868 at spark minus MBT (1.0 at zero offset) and subtracts a loss term (friction curve 0x1C7F0 on one path) into the torque estimates 0xFEDEACD8/0xFEDEACDE; 0xCB1A6 and 0xEC04A read it too. Stock: the same bytes in all 13 engine images. E64 is its inverse (median 0.03 % load): edit the two together or the torque estimate and the air commanded for a torque disagree. VERIFIED (layout, units, 04B31 code).</description>
+    <CATEGORYMEM index="0" category="18" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x220E4" mmedelementsizebits="16" mmedcolcount="18" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Engine load (%)</units>
+      <indexcount>18</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X/51.2">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x22108" mmedelementsizebits="16" mmedcolcount="25" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Engine speed (rpm)</units>
+      <indexcount>25</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.78125">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x224C2" mmedelementsizebits="16" mmedrowcount="25" mmedcolcount="18" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Indicated torque at MBT (Nm)</units>
+      <decimalpl>1</decimalpl>
+      <min>-1024.000000</min>
+      <max>1023.968750</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X/32">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0xFE" flags="0x0">
+    <title>Torque model: load for a torque, AFR 12.0 plane [advanced]</title>
+    <description>E64 (VF Tuner: Airload Control - Throttle Efficiency), census E1149, lut3_s16 17x25x2; plane 1, AFR 12.0 (key 12288 = AFR x1024, VF lambda 0.82192). Load needed for a torque: X = Nm (raw/32, 0..520), Y = rpm (raw x0.78125), Z = load % (raw/51.2). VF swaps units: its Engine Torque axis is raw x110/6144 (0.57 x Nm), its cells raw/32 (1.6 x load %). 04B31 code: 0xDEFE6 turns the torque input 0xFEDEB01A at NE and a filtered AFR into the requested load 0xFEDEA84C (the VVT target load, E57), clamped to 0xFEDEAF5E..0xFEDEAF62; idle control (0xDE5E6, 0xE2FD4, AFR 14.6) and the torque-reduction spark path (0xE0D9E, inverse efficiency 0x40412) read it too. More load per Nm = more air for the same torque request; with a rich AFR the 12.0 plane applies (VF's FI-guide smoothing). Stock: the same bytes in all 13 engine images; inverse of E63, edit both together. VERIFIED (layout, units, 04B31 code).</description>
+    <CATEGORYMEM index="0" category="18" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x3B31C" mmedelementsizebits="16" mmedcolcount="17" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Torque (Nm)</units>
+      <indexcount>17</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X/32">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x3B33E" mmedelementsizebits="16" mmedcolcount="25" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Engine speed (rpm)</units>
+      <indexcount>25</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.78125">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x3B374" mmedelementsizebits="16" mmedrowcount="25" mmedcolcount="17" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Engine load (%)</units>
+      <decimalpl>1</decimalpl>
+      <min>-640.000000</min>
+      <max>639.980469</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X/51.2">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0xFF" flags="0x0">
+    <title>Torque model: load for a torque, AFR 14.6 plane [advanced]</title>
+    <description>E64 (VF Tuner: Airload Control - Throttle Efficiency), census E1149, lut3_s16 17x25x2; plane 2, AFR 14.6 (key 14950 = AFR x1024, VF lambda 1.0). Load needed for a torque: X = Nm (raw/32, 0..520), Y = rpm (raw x0.78125), Z = load % (raw/51.2). VF swaps units: its Engine Torque axis is raw x110/6144 (0.57 x Nm), its cells raw/32 (1.6 x load %). 04B31 code: 0xDEFE6 turns the torque input 0xFEDEB01A at NE and a filtered AFR into the requested load 0xFEDEA84C (the VVT target load, E57), clamped to 0xFEDEAF5E..0xFEDEAF62; idle control (0xDE5E6, 0xE2FD4, AFR 14.6) and the torque-reduction spark path (0xE0D9E, inverse efficiency 0x40412) read it too. More load per Nm = more air for the same torque request; with a rich AFR the 12.0 plane applies (VF's FI-guide smoothing). Stock: the same bytes in all 13 engine images; inverse of E63, edit both together. VERIFIED (layout, units, 04B31 code).</description>
+    <CATEGORYMEM index="0" category="18" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x3B31C" mmedelementsizebits="16" mmedcolcount="17" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Torque (Nm)</units>
+      <indexcount>17</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X/32">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x3B33E" mmedelementsizebits="16" mmedcolcount="25" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Engine speed (rpm)</units>
+      <indexcount>25</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.78125">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x3B6C6" mmedelementsizebits="16" mmedrowcount="25" mmedcolcount="17" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Engine load (%)</units>
+      <decimalpl>1</decimalpl>
+      <min>-640.000000</min>
+      <max>639.980469</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X/51.2">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x100" flags="0x0">
     <title>Bank 5 [dormant]: 1-2 upshift</title>
     <description>DORMANT - edits have no effect. E05 bank 5 (0x5DC0C, id 4): selected only at ATF1 of -255 C or less (unreachable). Content = bank 0 (04B33 keeps the pre-TSB 5-6). Record 0 (1-2 upshift, 0x5DC0C): Upshift 1-2 when output rpm reaches this line at the current X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 2.090. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5DC10" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -9619,10 +9788,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0xFD" flags="0x0">
+  <XDFTABLE uniqueid="0x101" flags="0x0">
     <title>Bank 5 [dormant]: 2-3 upshift</title>
     <description>DORMANT - edits have no effect. E05 bank 5 (0x5DC0C, id 4): selected only at ATF1 of -255 C or less (unreachable). Content = bank 0 (04B33 keeps the pre-TSB 5-6). Record 1 (2-3 upshift, 0x5DC40): Upshift 2-3 when output rpm reaches this line at the current X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 1.488. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5DC44" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -9659,10 +9828,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0xFE" flags="0x0">
+  <XDFTABLE uniqueid="0x102" flags="0x0">
     <title>Bank 5 [dormant]: 3-4 upshift</title>
     <description>DORMANT - edits have no effect. E05 bank 5 (0x5DC0C, id 4): selected only at ATF1 of -255 C or less (unreachable). Content = bank 0 (04B33 keeps the pre-TSB 5-6). Record 2 (3-4 upshift, 0x5DC74): Upshift 3-4 when output rpm reaches this line at the current X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 1.000. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5DC78" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -9699,10 +9868,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0xFF" flags="0x0">
+  <XDFTABLE uniqueid="0x103" flags="0x0">
     <title>Bank 5 [dormant]: 4-5 upshift</title>
     <description>DORMANT - edits have no effect. E05 bank 5 (0x5DC0C, id 4): selected only at ATF1 of -255 C or less (unreachable). Content = bank 0 (04B33 keeps the pre-TSB 5-6). Record 3 (4-5 upshift, 0x5DCA8): Upshift 4-5 when output rpm reaches this line at the current X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 0.688. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5DCAC" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -9739,10 +9908,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x100" flags="0x0">
+  <XDFTABLE uniqueid="0x104" flags="0x0">
     <title>Bank 5 [dormant]: 5-6 upshift</title>
     <description>DORMANT - edits have no effect. E05 bank 5 (0x5DC0C, id 4): selected only at ATF1 of -255 C or less (unreachable). Content = bank 0 (04B33 keeps the pre-TSB 5-6). Record 4 (5-6 upshift, 0x5DCDC): Upshift 5-6 when output rpm reaches this line at the current X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 0.581. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5DCE0" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -9779,10 +9948,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x101" flags="0x0">
+  <XDFTABLE uniqueid="0x105" flags="0x0">
     <title>Bank 5 [dormant]: 2-1 downshift</title>
     <description>DORMANT - edits have no effect. E05 bank 5 (0x5DC0C, id 4): selected only at ATF1 of -255 C or less (unreachable). Content = bank 0 (04B33 keeps the pre-TSB 5-6). Record 5 (2-1 downshift, 0x5DD10): Downshift 2-1 when output rpm falls below this line at X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 3.600. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5DD14" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -9819,10 +9988,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x102" flags="0x0">
+  <XDFTABLE uniqueid="0x106" flags="0x0">
     <title>Bank 5 [dormant]: 3-2 downshift</title>
     <description>DORMANT - edits have no effect. E05 bank 5 (0x5DC0C, id 4): selected only at ATF1 of -255 C or less (unreachable). Content = bank 0 (04B33 keeps the pre-TSB 5-6). Record 6 (3-2 downshift, 0x5DD44): Downshift 3-2 when output rpm falls below this line at X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 2.090. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5DD48" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -9859,10 +10028,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x103" flags="0x0">
+  <XDFTABLE uniqueid="0x107" flags="0x0">
     <title>Bank 5 [dormant]: 4-3 downshift</title>
     <description>DORMANT - edits have no effect. E05 bank 5 (0x5DC0C, id 4): selected only at ATF1 of -255 C or less (unreachable). Content = bank 0 (04B33 keeps the pre-TSB 5-6). Record 7 (4-3 downshift, 0x5DD78): Downshift 4-3 when output rpm falls below this line at X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 1.488. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5DD7C" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -9899,10 +10068,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x104" flags="0x0">
+  <XDFTABLE uniqueid="0x108" flags="0x0">
     <title>Bank 5 [dormant]: 5-4 downshift</title>
     <description>DORMANT - edits have no effect. E05 bank 5 (0x5DC0C, id 4): selected only at ATF1 of -255 C or less (unreachable). Content = bank 0 (04B33 keeps the pre-TSB 5-6). Record 8 (5-4 downshift, 0x5DDAC): Downshift 5-4 when output rpm falls below this line at X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 1.000. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5DDB0" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -9939,10 +10108,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x105" flags="0x0">
+  <XDFTABLE uniqueid="0x109" flags="0x0">
     <title>Bank 5 [dormant]: 6-5 downshift</title>
     <description>DORMANT - edits have no effect. E05 bank 5 (0x5DC0C, id 4): selected only at ATF1 of -255 C or less (unreachable). Content = bank 0 (04B33 keeps the pre-TSB 5-6). Record 9 (6-5 downshift, 0x5DDE0): Downshift 6-5 when output rpm falls below this line at X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 0.688. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5DDE4" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -9979,10 +10148,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x106" flags="0x0">
+  <XDFTABLE uniqueid="0x10A" flags="0x0">
     <title>Bank 6 [dormant]: 1-2 upshift</title>
     <description>DORMANT - edits have no effect. E05 bank 6 (0x5DE14, id 5): cold-ATF plus cold-engine twin of bank 5, unreachable. Content = bank 0 (04B33 keeps the pre-TSB 5-6). Record 0 (1-2 upshift, 0x5DE14): Upshift 1-2 when output rpm reaches this line at the current X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 2.090. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5DE18" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -10019,10 +10188,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x107" flags="0x0">
+  <XDFTABLE uniqueid="0x10B" flags="0x0">
     <title>Bank 6 [dormant]: 2-3 upshift</title>
     <description>DORMANT - edits have no effect. E05 bank 6 (0x5DE14, id 5): cold-ATF plus cold-engine twin of bank 5, unreachable. Content = bank 0 (04B33 keeps the pre-TSB 5-6). Record 1 (2-3 upshift, 0x5DE48): Upshift 2-3 when output rpm reaches this line at the current X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 1.488. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5DE4C" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -10059,10 +10228,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x108" flags="0x0">
+  <XDFTABLE uniqueid="0x10C" flags="0x0">
     <title>Bank 6 [dormant]: 3-4 upshift</title>
     <description>DORMANT - edits have no effect. E05 bank 6 (0x5DE14, id 5): cold-ATF plus cold-engine twin of bank 5, unreachable. Content = bank 0 (04B33 keeps the pre-TSB 5-6). Record 2 (3-4 upshift, 0x5DE7C): Upshift 3-4 when output rpm reaches this line at the current X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 1.000. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5DE80" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -10099,10 +10268,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x109" flags="0x0">
+  <XDFTABLE uniqueid="0x10D" flags="0x0">
     <title>Bank 6 [dormant]: 4-5 upshift</title>
     <description>DORMANT - edits have no effect. E05 bank 6 (0x5DE14, id 5): cold-ATF plus cold-engine twin of bank 5, unreachable. Content = bank 0 (04B33 keeps the pre-TSB 5-6). Record 3 (4-5 upshift, 0x5DEB0): Upshift 4-5 when output rpm reaches this line at the current X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 0.688. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5DEB4" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -10139,10 +10308,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x10A" flags="0x0">
+  <XDFTABLE uniqueid="0x10E" flags="0x0">
     <title>Bank 6 [dormant]: 5-6 upshift</title>
     <description>DORMANT - edits have no effect. E05 bank 6 (0x5DE14, id 5): cold-ATF plus cold-engine twin of bank 5, unreachable. Content = bank 0 (04B33 keeps the pre-TSB 5-6). Record 4 (5-6 upshift, 0x5DEE4): Upshift 5-6 when output rpm reaches this line at the current X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 0.581. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5DEE8" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -10179,10 +10348,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x10B" flags="0x0">
+  <XDFTABLE uniqueid="0x10F" flags="0x0">
     <title>Bank 6 [dormant]: 2-1 downshift</title>
     <description>DORMANT - edits have no effect. E05 bank 6 (0x5DE14, id 5): cold-ATF plus cold-engine twin of bank 5, unreachable. Content = bank 0 (04B33 keeps the pre-TSB 5-6). Record 5 (2-1 downshift, 0x5DF18): Downshift 2-1 when output rpm falls below this line at X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 3.600. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5DF1C" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -10219,10 +10388,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x10C" flags="0x0">
+  <XDFTABLE uniqueid="0x110" flags="0x0">
     <title>Bank 6 [dormant]: 3-2 downshift</title>
     <description>DORMANT - edits have no effect. E05 bank 6 (0x5DE14, id 5): cold-ATF plus cold-engine twin of bank 5, unreachable. Content = bank 0 (04B33 keeps the pre-TSB 5-6). Record 6 (3-2 downshift, 0x5DF4C): Downshift 3-2 when output rpm falls below this line at X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 2.090. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5DF50" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -10259,10 +10428,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x10D" flags="0x0">
+  <XDFTABLE uniqueid="0x111" flags="0x0">
     <title>Bank 6 [dormant]: 4-3 downshift</title>
     <description>DORMANT - edits have no effect. E05 bank 6 (0x5DE14, id 5): cold-ATF plus cold-engine twin of bank 5, unreachable. Content = bank 0 (04B33 keeps the pre-TSB 5-6). Record 7 (4-3 downshift, 0x5DF80): Downshift 4-3 when output rpm falls below this line at X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 1.488. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5DF84" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -10299,10 +10468,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x10E" flags="0x0">
+  <XDFTABLE uniqueid="0x112" flags="0x0">
     <title>Bank 6 [dormant]: 5-4 downshift</title>
     <description>DORMANT - edits have no effect. E05 bank 6 (0x5DE14, id 5): cold-ATF plus cold-engine twin of bank 5, unreachable. Content = bank 0 (04B33 keeps the pre-TSB 5-6). Record 8 (5-4 downshift, 0x5DFB4): Downshift 5-4 when output rpm falls below this line at X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 1.000. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5DFB8" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -10339,10 +10508,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x10F" flags="0x0">
+  <XDFTABLE uniqueid="0x113" flags="0x0">
     <title>Bank 6 [dormant]: 6-5 downshift</title>
     <description>DORMANT - edits have no effect. E05 bank 6 (0x5DE14, id 5): cold-ATF plus cold-engine twin of bank 5, unreachable. Content = bank 0 (04B33 keeps the pre-TSB 5-6). Record 9 (6-5 downshift, 0x5DFE8): Downshift 6-5 when output rpm falls below this line at X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 0.688. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5DFEC" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -10379,10 +10548,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x110" flags="0x0">
+  <XDFTABLE uniqueid="0x114" flags="0x0">
     <title>Bank 8 [dormant]: 1-2 upshift</title>
     <description>DORMANT - edits have no effect. E07 bank 8 (0x5E24C, id 0xC): ATF2 at 200 C or more, latched; never reached. Content = bank 9 (the TSB still updated its 5-6 record). Record 0 (1-2 upshift, 0x5E24C): Upshift 1-2 when output rpm reaches this line at the current X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 2.090. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5E250" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -10419,10 +10588,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x111" flags="0x0">
+  <XDFTABLE uniqueid="0x115" flags="0x0">
     <title>Bank 8 [dormant]: 2-3 upshift</title>
     <description>DORMANT - edits have no effect. E07 bank 8 (0x5E24C, id 0xC): ATF2 at 200 C or more, latched; never reached. Content = bank 9 (the TSB still updated its 5-6 record). Record 1 (2-3 upshift, 0x5E280): Upshift 2-3 when output rpm reaches this line at the current X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 1.488. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5E284" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -10459,10 +10628,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x112" flags="0x0">
+  <XDFTABLE uniqueid="0x116" flags="0x0">
     <title>Bank 8 [dormant]: 3-4 upshift</title>
     <description>DORMANT - edits have no effect. E07 bank 8 (0x5E24C, id 0xC): ATF2 at 200 C or more, latched; never reached. Content = bank 9 (the TSB still updated its 5-6 record). Record 2 (3-4 upshift, 0x5E2B4): Upshift 3-4 when output rpm reaches this line at the current X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 1.000. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5E2B8" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -10499,10 +10668,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x113" flags="0x0">
+  <XDFTABLE uniqueid="0x117" flags="0x0">
     <title>Bank 8 [dormant]: 4-5 upshift</title>
     <description>DORMANT - edits have no effect. E07 bank 8 (0x5E24C, id 0xC): ATF2 at 200 C or more, latched; never reached. Content = bank 9 (the TSB still updated its 5-6 record). Record 3 (4-5 upshift, 0x5E2E8): Upshift 4-5 when output rpm reaches this line at the current X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 0.688. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5E2EC" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -10539,10 +10708,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x114" flags="0x0">
+  <XDFTABLE uniqueid="0x118" flags="0x0">
     <title>Bank 8 [dormant]: 5-6 upshift</title>
     <description>DORMANT - edits have no effect. E07 bank 8 (0x5E24C, id 0xC): ATF2 at 200 C or more, latched; never reached. Content = bank 9 (the TSB still updated its 5-6 record). Record 4 (5-6 upshift, 0x5E31C): Upshift 5-6 when output rpm reaches this line at the current X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 0.581. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5E320" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -10579,10 +10748,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x115" flags="0x0">
+  <XDFTABLE uniqueid="0x119" flags="0x0">
     <title>Bank 8 [dormant]: 2-1 downshift</title>
     <description>DORMANT - edits have no effect. E07 bank 8 (0x5E24C, id 0xC): ATF2 at 200 C or more, latched; never reached. Content = bank 9 (the TSB still updated its 5-6 record). Record 5 (2-1 downshift, 0x5E350): Downshift 2-1 when output rpm falls below this line at X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 3.600. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5E354" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -10619,10 +10788,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x116" flags="0x0">
+  <XDFTABLE uniqueid="0x11A" flags="0x0">
     <title>Bank 8 [dormant]: 3-2 downshift</title>
     <description>DORMANT - edits have no effect. E07 bank 8 (0x5E24C, id 0xC): ATF2 at 200 C or more, latched; never reached. Content = bank 9 (the TSB still updated its 5-6 record). Record 6 (3-2 downshift, 0x5E384): Downshift 3-2 when output rpm falls below this line at X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 2.090. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5E388" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -10659,10 +10828,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x117" flags="0x0">
+  <XDFTABLE uniqueid="0x11B" flags="0x0">
     <title>Bank 8 [dormant]: 4-3 downshift</title>
     <description>DORMANT - edits have no effect. E07 bank 8 (0x5E24C, id 0xC): ATF2 at 200 C or more, latched; never reached. Content = bank 9 (the TSB still updated its 5-6 record). Record 7 (4-3 downshift, 0x5E3B8): Downshift 4-3 when output rpm falls below this line at X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 1.488. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5E3BC" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -10699,10 +10868,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x118" flags="0x0">
+  <XDFTABLE uniqueid="0x11C" flags="0x0">
     <title>Bank 8 [dormant]: 5-4 downshift</title>
     <description>DORMANT - edits have no effect. E07 bank 8 (0x5E24C, id 0xC): ATF2 at 200 C or more, latched; never reached. Content = bank 9 (the TSB still updated its 5-6 record). Record 8 (5-4 downshift, 0x5E3EC): Downshift 5-4 when output rpm falls below this line at X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 1.000. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5E3F0" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -10739,10 +10908,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x119" flags="0x0">
+  <XDFTABLE uniqueid="0x11D" flags="0x0">
     <title>Bank 8 [dormant]: 6-5 downshift</title>
     <description>DORMANT - edits have no effect. E07 bank 8 (0x5E24C, id 0xC): ATF2 at 200 C or more, latched; never reached. Content = bank 9 (the TSB still updated its 5-6 record). Record 9 (6-5 downshift, 0x5E420): Downshift 6-5 when output rpm falls below this line at X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 0.688. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5E424" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -10779,10 +10948,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x11A" flags="0x0">
+  <XDFTABLE uniqueid="0x11E" flags="0x0">
     <title>Override 0x5FA20 [dormant]: 1-2 upshift</title>
     <description>DORMANT - edits have no effect. E08 override set 0x5FA20 (id 0x10): replaces bank 0 only with ATF1 of 255 C or more or an ATF1 fault, 3000 rpm slip and an uphill latch (timed path off, 0x5F981 = 0). Same in every AT image; not a grade-hunting source. Record 0 (1-2 upshift, 0x5FA20): Upshift 1-2 when output rpm reaches this line at the current X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 2.090. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5FA24" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -10819,10 +10988,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x11B" flags="0x0">
+  <XDFTABLE uniqueid="0x11F" flags="0x0">
     <title>Override 0x5FA20 [dormant]: 2-3 upshift</title>
     <description>DORMANT - edits have no effect. E08 override set 0x5FA20 (id 0x10): replaces bank 0 only with ATF1 of 255 C or more or an ATF1 fault, 3000 rpm slip and an uphill latch (timed path off, 0x5F981 = 0). Same in every AT image; not a grade-hunting source. Record 1 (2-3 upshift, 0x5FA54): Upshift 2-3 when output rpm reaches this line at the current X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 1.488. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5FA58" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -10859,10 +11028,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x11C" flags="0x0">
+  <XDFTABLE uniqueid="0x120" flags="0x0">
     <title>Override 0x5FA20 [dormant]: 3-4 upshift</title>
     <description>DORMANT - edits have no effect. E08 override set 0x5FA20 (id 0x10): replaces bank 0 only with ATF1 of 255 C or more or an ATF1 fault, 3000 rpm slip and an uphill latch (timed path off, 0x5F981 = 0). Same in every AT image; not a grade-hunting source. Record 2 (3-4 upshift, 0x5FA88): Upshift 3-4 when output rpm reaches this line at the current X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 1.000. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5FA8C" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -10899,10 +11068,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x11D" flags="0x0">
+  <XDFTABLE uniqueid="0x121" flags="0x0">
     <title>Override 0x5FA20 [dormant]: 4-5 upshift</title>
     <description>DORMANT - edits have no effect. E08 override set 0x5FA20 (id 0x10): replaces bank 0 only with ATF1 of 255 C or more or an ATF1 fault, 3000 rpm slip and an uphill latch (timed path off, 0x5F981 = 0). Same in every AT image; not a grade-hunting source. Record 3 (4-5 upshift, 0x5FABC): Upshift 4-5 when output rpm reaches this line at the current X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 0.688. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5FAC0" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -10939,10 +11108,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x11E" flags="0x0">
+  <XDFTABLE uniqueid="0x122" flags="0x0">
     <title>Override 0x5FA20 [dormant]: 5-6 upshift</title>
     <description>DORMANT - edits have no effect. E08 override set 0x5FA20 (id 0x10): replaces bank 0 only with ATF1 of 255 C or more or an ATF1 fault, 3000 rpm slip and an uphill latch (timed path off, 0x5F981 = 0). Same in every AT image; not a grade-hunting source. Record 4 (5-6 upshift, 0x5FAF0): Upshift 5-6 when output rpm reaches this line at the current X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 0.581. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5FAF4" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -10979,10 +11148,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x11F" flags="0x0">
+  <XDFTABLE uniqueid="0x123" flags="0x0">
     <title>Override 0x5FA20 [dormant]: 2-1 downshift</title>
     <description>DORMANT - edits have no effect. E08 override set 0x5FA20 (id 0x10): replaces bank 0 only with ATF1 of 255 C or more or an ATF1 fault, 3000 rpm slip and an uphill latch (timed path off, 0x5F981 = 0). Same in every AT image; not a grade-hunting source. Record 5 (2-1 downshift, 0x5FB24): Downshift 2-1 when output rpm falls below this line at X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 3.600. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5FB28" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -11019,10 +11188,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x120" flags="0x0">
+  <XDFTABLE uniqueid="0x124" flags="0x0">
     <title>Override 0x5FA20 [dormant]: 3-2 downshift</title>
     <description>DORMANT - edits have no effect. E08 override set 0x5FA20 (id 0x10): replaces bank 0 only with ATF1 of 255 C or more or an ATF1 fault, 3000 rpm slip and an uphill latch (timed path off, 0x5F981 = 0). Same in every AT image; not a grade-hunting source. Record 6 (3-2 downshift, 0x5FB58): Downshift 3-2 when output rpm falls below this line at X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 2.090. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5FB5C" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -11059,10 +11228,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x121" flags="0x0">
+  <XDFTABLE uniqueid="0x125" flags="0x0">
     <title>Override 0x5FA20 [dormant]: 4-3 downshift</title>
     <description>DORMANT - edits have no effect. E08 override set 0x5FA20 (id 0x10): replaces bank 0 only with ATF1 of 255 C or more or an ATF1 fault, 3000 rpm slip and an uphill latch (timed path off, 0x5F981 = 0). Same in every AT image; not a grade-hunting source. Record 7 (4-3 downshift, 0x5FB8C): Downshift 4-3 when output rpm falls below this line at X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 1.488. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5FB90" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -11099,10 +11268,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x122" flags="0x0">
+  <XDFTABLE uniqueid="0x126" flags="0x0">
     <title>Override 0x5FA20 [dormant]: 5-4 downshift</title>
     <description>DORMANT - edits have no effect. E08 override set 0x5FA20 (id 0x10): replaces bank 0 only with ATF1 of 255 C or more or an ATF1 fault, 3000 rpm slip and an uphill latch (timed path off, 0x5F981 = 0). Same in every AT image; not a grade-hunting source. Record 8 (5-4 downshift, 0x5FBC0): Downshift 5-4 when output rpm falls below this line at X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 1.000. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5FBC4" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -11139,10 +11308,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x123" flags="0x0">
+  <XDFTABLE uniqueid="0x127" flags="0x0">
     <title>Override 0x5FA20 [dormant]: 6-5 downshift</title>
     <description>DORMANT - edits have no effect. E08 override set 0x5FA20 (id 0x10): replaces bank 0 only with ATF1 of 255 C or more or an ATF1 fault, 3000 rpm slip and an uphill latch (timed path off, 0x5F981 = 0). Same in every AT image; not a grade-hunting source. Record 9 (6-5 downshift, 0x5FBF4): Downshift 6-5 when output rpm falls below this line at X. X = shift demand % (raw/512; driver mode: pedal-response output). Z = output rpm (raw/2.56; mph about x0.02223, ECU basis +/-5 %); engine rpm after = out rpm x 0.688. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5FBF8" mmedelementsizebits="16" mmedcolcount="12" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -11179,10 +11348,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x124" flags="0x0">
+  <XDFTABLE uniqueid="0x128" flags="0x0">
     <title>Coast limit bank-5 thresholds [dormant]: 1-2</title>
     <description>DORMANT - edits have no effect. E17 coast thresholds for bank id 4 (bank-5, unreachable), 1-2 boundary (0x5E9B8; code 0). Same layout as the default set 0x5E760; the TSB left it unchanged. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5E9BC" mmedelementsizebits="16" mmedcolcount="4" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>ISC idle target (rpm)</units>
@@ -11221,10 +11390,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x125" flags="0x0">
+  <XDFTABLE uniqueid="0x129" flags="0x0">
     <title>Coast limit bank-5 thresholds [dormant]: 2-3</title>
     <description>DORMANT - edits have no effect. E17 coast thresholds for bank id 4 (bank-5, unreachable), 2-3 boundary (0x5E9EC; code 0). Same layout as the default set 0x5E760; the TSB left it unchanged. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5E9F0" mmedelementsizebits="16" mmedcolcount="4" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>ISC idle target (rpm)</units>
@@ -11263,10 +11432,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x126" flags="0x0">
+  <XDFTABLE uniqueid="0x12A" flags="0x0">
     <title>Coast limit bank-5 thresholds [dormant]: 3-4</title>
     <description>DORMANT - edits have no effect. E17 coast thresholds for bank id 4 (bank-5, unreachable), 3-4 boundary (0x5EA20; code 0). Same layout as the default set 0x5E760; the TSB left it unchanged. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5EA24" mmedelementsizebits="16" mmedcolcount="4" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>ISC idle target (rpm)</units>
@@ -11305,10 +11474,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x127" flags="0x0">
+  <XDFTABLE uniqueid="0x12B" flags="0x0">
     <title>Coast limit bank-5 thresholds [dormant]: 4-5</title>
     <description>DORMANT - edits have no effect. E17 coast thresholds for bank id 4 (bank-5, unreachable), 4-5 boundary (0x5EA54; code 0). Same layout as the default set 0x5E760; the TSB left it unchanged. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5EA58" mmedelementsizebits="16" mmedcolcount="4" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>ISC idle target (rpm)</units>
@@ -11347,10 +11516,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x128" flags="0x0">
+  <XDFTABLE uniqueid="0x12C" flags="0x0">
     <title>Coast limit bank-5 thresholds [dormant]: 5-6</title>
     <description>DORMANT - edits have no effect. E17 coast thresholds for bank id 4 (bank-5, unreachable), 5-6 boundary (0x5EA88; code 0). Same layout as the default set 0x5E760; the TSB left it unchanged. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5EA8C" mmedelementsizebits="16" mmedcolcount="4" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>ISC idle target (rpm)</units>
@@ -11389,10 +11558,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x129" flags="0x0">
+  <XDFTABLE uniqueid="0x12D" flags="0x0">
     <title>Coast limit bank-6 thresholds [dormant]: 1-2</title>
     <description>DORMANT - edits have no effect. E17 coast thresholds for bank id 5 (bank-6, unreachable), 1-2 boundary (0x5EABC; code 1). Same layout as the default set 0x5E760; the TSB left it unchanged. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5EAC0" mmedelementsizebits="16" mmedcolcount="4" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>ISC idle target (rpm)</units>
@@ -11431,10 +11600,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x12A" flags="0x0">
+  <XDFTABLE uniqueid="0x12E" flags="0x0">
     <title>Coast limit bank-6 thresholds [dormant]: 2-3</title>
     <description>DORMANT - edits have no effect. E17 coast thresholds for bank id 5 (bank-6, unreachable), 2-3 boundary (0x5EAF0; code 1). Same layout as the default set 0x5E760; the TSB left it unchanged. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5EAF4" mmedelementsizebits="16" mmedcolcount="4" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>ISC idle target (rpm)</units>
@@ -11473,10 +11642,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x12B" flags="0x0">
+  <XDFTABLE uniqueid="0x12F" flags="0x0">
     <title>Coast limit bank-6 thresholds [dormant]: 3-4</title>
     <description>DORMANT - edits have no effect. E17 coast thresholds for bank id 5 (bank-6, unreachable), 3-4 boundary (0x5EB24; code 1). Same layout as the default set 0x5E760; the TSB left it unchanged. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5EB28" mmedelementsizebits="16" mmedcolcount="4" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>ISC idle target (rpm)</units>
@@ -11515,10 +11684,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x12C" flags="0x0">
+  <XDFTABLE uniqueid="0x130" flags="0x0">
     <title>Coast limit bank-6 thresholds [dormant]: 4-5</title>
     <description>DORMANT - edits have no effect. E17 coast thresholds for bank id 5 (bank-6, unreachable), 4-5 boundary (0x5EB58; code 1). Same layout as the default set 0x5E760; the TSB left it unchanged. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5EB5C" mmedelementsizebits="16" mmedcolcount="4" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>ISC idle target (rpm)</units>
@@ -11557,10 +11726,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x12D" flags="0x0">
+  <XDFTABLE uniqueid="0x131" flags="0x0">
     <title>Coast limit bank-6 thresholds [dormant]: 5-6</title>
     <description>DORMANT - edits have no effect. E17 coast thresholds for bank id 5 (bank-6, unreachable), 5-6 boundary (0x5EB8C; code 1). Same layout as the default set 0x5E760; the TSB left it unchanged. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5EB90" mmedelementsizebits="16" mmedcolcount="4" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>ISC idle target (rpm)</units>
@@ -11599,10 +11768,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x12E" flags="0x0">
+  <XDFTABLE uniqueid="0x132" flags="0x0">
     <title>Coast upshift floor codes 0-1 [dormant]: 1-2</title>
     <description>DORMANT - edits have no effect. E20 coast upshift floor for codes 0-1 (bank ids 4/5 = dormant banks 5/6), 1-2 (0x5EE34). Toyota's TSB still updated its 5-6 entry together with 0x5EE24 (4736 -> 5594 raw): mirror 0x5EDE4 edits here for consistency. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5EE38" mmedelementsizebits="16" mmedcolcount="3" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -11639,10 +11808,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x12F" flags="0x0">
+  <XDFTABLE uniqueid="0x133" flags="0x0">
     <title>Coast upshift floor codes 0-1 [dormant]: 2-3</title>
     <description>DORMANT - edits have no effect. E20 coast upshift floor for codes 0-1 (bank ids 4/5 = dormant banks 5/6), 2-3 (0x5EE44). Toyota's TSB still updated its 5-6 entry together with 0x5EE24 (4736 -> 5594 raw): mirror 0x5EDE4 edits here for consistency. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5EE48" mmedelementsizebits="16" mmedcolcount="3" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -11679,10 +11848,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x130" flags="0x0">
+  <XDFTABLE uniqueid="0x134" flags="0x0">
     <title>Coast upshift floor codes 0-1 [dormant]: 3-4</title>
     <description>DORMANT - edits have no effect. E20 coast upshift floor for codes 0-1 (bank ids 4/5 = dormant banks 5/6), 3-4 (0x5EE54). Toyota's TSB still updated its 5-6 entry together with 0x5EE24 (4736 -> 5594 raw): mirror 0x5EDE4 edits here for consistency. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5EE58" mmedelementsizebits="16" mmedcolcount="3" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -11719,10 +11888,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x131" flags="0x0">
+  <XDFTABLE uniqueid="0x135" flags="0x0">
     <title>Coast upshift floor codes 0-1 [dormant]: 4-5</title>
     <description>DORMANT - edits have no effect. E20 coast upshift floor for codes 0-1 (bank ids 4/5 = dormant banks 5/6), 4-5 (0x5EE64). Toyota's TSB still updated its 5-6 entry together with 0x5EE24 (4736 -> 5594 raw): mirror 0x5EDE4 edits here for consistency. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5EE68" mmedelementsizebits="16" mmedcolcount="3" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -11759,10 +11928,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x132" flags="0x0">
+  <XDFTABLE uniqueid="0x136" flags="0x0">
     <title>Coast upshift floor codes 0-1 [dormant]: 5-6</title>
     <description>DORMANT - edits have no effect. E20 coast upshift floor for codes 0-1 (bank ids 4/5 = dormant banks 5/6), 5-6 (0x5EE74). Toyota's TSB still updated its 5-6 entry together with 0x5EE24 (4736 -> 5594 raw): mirror 0x5EDE4 edits here for consistency. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5EE78" mmedelementsizebits="16" mmedcolcount="3" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -11799,10 +11968,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x133" flags="0x0">
+  <XDFTABLE uniqueid="0x137" flags="0x0">
     <title>Lock-up full (sched 2) hot-ATF [dormant]: 2nd ON</title>
     <description>DORMANT - edits have no effect. E47 'high-load' set 0x604F8 (code 9): selected only by ATF2 at 200 C or more, latched (never reached). Adds 3rd-gear lock-up and keeps lock-up at moderate/high demand. Full lock-up request (schedule 2, CAN 0x04D b6.7 -> TCM type 3), hot-ATF set, 2nd ON line (0x604F8): set when output rpm reaches ON(X). X = shift demand % (raw/512), Z = output rpm (raw/2.56; 10000 = raw 25600 = never; mph about x0.02223); locked engine rpm = out rpm x ratio. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x604FC" mmedelementsizebits="16" mmedcolcount="9" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -11839,10 +12008,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x134" flags="0x0">
+  <XDFTABLE uniqueid="0x138" flags="0x0">
     <title>Lock-up full (sched 2) hot-ATF [dormant]: 2nd OFF</title>
     <description>DORMANT - edits have no effect. E47 'high-load' set 0x604F8 (code 9): selected only by ATF2 at 200 C or more, latched (never reached). Adds 3rd-gear lock-up and keeps lock-up at moderate/high demand. Full lock-up request (schedule 2, CAN 0x04D b6.7 -> TCM type 3), hot-ATF set, 2nd OFF line (0x60520): cleared when output rpm falls below OFF(X); between OFF and ON held only while the TCM reports lock-up. X = shift demand % (raw/512), Z = output rpm (raw/2.56; 10000 = raw 25600 = never; mph about x0.02223); locked engine rpm = out rpm x ratio. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x60524" mmedelementsizebits="16" mmedcolcount="9" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -11879,10 +12048,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x135" flags="0x0">
+  <XDFTABLE uniqueid="0x139" flags="0x0">
     <title>Lock-up full (sched 2) hot-ATF [dormant]: 3rd ON</title>
     <description>DORMANT - edits have no effect. E47 'high-load' set 0x604F8 (code 9): selected only by ATF2 at 200 C or more, latched (never reached). Adds 3rd-gear lock-up and keeps lock-up at moderate/high demand. Full lock-up request (schedule 2, CAN 0x04D b6.7 -> TCM type 3), hot-ATF set, 3rd ON line (0x60548): set when output rpm reaches ON(X). X = shift demand % (raw/512), Z = output rpm (raw/2.56; 10000 = raw 25600 = never; mph about x0.02223); locked engine rpm = out rpm x ratio. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x6054C" mmedelementsizebits="16" mmedcolcount="9" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -11919,10 +12088,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x136" flags="0x0">
+  <XDFTABLE uniqueid="0x13A" flags="0x0">
     <title>Lock-up full (sched 2) hot-ATF [dormant]: 3rd OFF</title>
     <description>DORMANT - edits have no effect. E47 'high-load' set 0x604F8 (code 9): selected only by ATF2 at 200 C or more, latched (never reached). Adds 3rd-gear lock-up and keeps lock-up at moderate/high demand. Full lock-up request (schedule 2, CAN 0x04D b6.7 -> TCM type 3), hot-ATF set, 3rd OFF line (0x60570): cleared when output rpm falls below OFF(X); between OFF and ON held only while the TCM reports lock-up. X = shift demand % (raw/512), Z = output rpm (raw/2.56; 10000 = raw 25600 = never; mph about x0.02223); locked engine rpm = out rpm x ratio. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x60574" mmedelementsizebits="16" mmedcolcount="9" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -11959,10 +12128,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x137" flags="0x0">
+  <XDFTABLE uniqueid="0x13B" flags="0x0">
     <title>Lock-up full (sched 2) hot-ATF [dormant]: 4th ON</title>
     <description>DORMANT - edits have no effect. E47 'high-load' set 0x604F8 (code 9): selected only by ATF2 at 200 C or more, latched (never reached). Adds 3rd-gear lock-up and keeps lock-up at moderate/high demand. Full lock-up request (schedule 2, CAN 0x04D b6.7 -> TCM type 3), hot-ATF set, 4th ON line (0x60598): set when output rpm reaches ON(X). X = shift demand % (raw/512), Z = output rpm (raw/2.56; 10000 = raw 25600 = never; mph about x0.02223); locked engine rpm = out rpm x ratio. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x6059C" mmedelementsizebits="16" mmedcolcount="9" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -11999,10 +12168,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x138" flags="0x0">
+  <XDFTABLE uniqueid="0x13C" flags="0x0">
     <title>Lock-up full (sched 2) hot-ATF [dormant]: 4th OFF</title>
     <description>DORMANT - edits have no effect. E47 'high-load' set 0x604F8 (code 9): selected only by ATF2 at 200 C or more, latched (never reached). Adds 3rd-gear lock-up and keeps lock-up at moderate/high demand. Full lock-up request (schedule 2, CAN 0x04D b6.7 -> TCM type 3), hot-ATF set, 4th OFF line (0x605C0): cleared when output rpm falls below OFF(X); between OFF and ON held only while the TCM reports lock-up. X = shift demand % (raw/512), Z = output rpm (raw/2.56; 10000 = raw 25600 = never; mph about x0.02223); locked engine rpm = out rpm x ratio. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x605C4" mmedelementsizebits="16" mmedcolcount="9" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -12039,10 +12208,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x139" flags="0x0">
+  <XDFTABLE uniqueid="0x13D" flags="0x0">
     <title>Lock-up full (sched 2) hot-ATF [dormant]: 5th ON</title>
     <description>DORMANT - edits have no effect. E47 'high-load' set 0x604F8 (code 9): selected only by ATF2 at 200 C or more, latched (never reached). Adds 3rd-gear lock-up and keeps lock-up at moderate/high demand. Full lock-up request (schedule 2, CAN 0x04D b6.7 -> TCM type 3), hot-ATF set, 5th ON line (0x605E8): set when output rpm reaches ON(X). X = shift demand % (raw/512), Z = output rpm (raw/2.56; 10000 = raw 25600 = never; mph about x0.02223); locked engine rpm = out rpm x ratio. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x605EC" mmedelementsizebits="16" mmedcolcount="9" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -12079,10 +12248,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x13A" flags="0x0">
+  <XDFTABLE uniqueid="0x13E" flags="0x0">
     <title>Lock-up full (sched 2) hot-ATF [dormant]: 5th OFF</title>
     <description>DORMANT - edits have no effect. E47 'high-load' set 0x604F8 (code 9): selected only by ATF2 at 200 C or more, latched (never reached). Adds 3rd-gear lock-up and keeps lock-up at moderate/high demand. Full lock-up request (schedule 2, CAN 0x04D b6.7 -> TCM type 3), hot-ATF set, 5th OFF line (0x60610): cleared when output rpm falls below OFF(X); between OFF and ON held only while the TCM reports lock-up. X = shift demand % (raw/512), Z = output rpm (raw/2.56; 10000 = raw 25600 = never; mph about x0.02223); locked engine rpm = out rpm x ratio. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x60614" mmedelementsizebits="16" mmedcolcount="9" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -12119,10 +12288,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x13B" flags="0x0">
+  <XDFTABLE uniqueid="0x13F" flags="0x0">
     <title>Lock-up full (sched 2) hot-ATF [dormant]: 6th ON</title>
     <description>DORMANT - edits have no effect. E47 'high-load' set 0x604F8 (code 9): selected only by ATF2 at 200 C or more, latched (never reached). Adds 3rd-gear lock-up and keeps lock-up at moderate/high demand. Full lock-up request (schedule 2, CAN 0x04D b6.7 -> TCM type 3), hot-ATF set, 6th ON line (0x60638): set when output rpm reaches ON(X). X = shift demand % (raw/512), Z = output rpm (raw/2.56; 10000 = raw 25600 = never; mph about x0.02223); locked engine rpm = out rpm x ratio. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x6063C" mmedelementsizebits="16" mmedcolcount="9" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -12159,10 +12328,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x13C" flags="0x0">
+  <XDFTABLE uniqueid="0x140" flags="0x0">
     <title>Lock-up full (sched 2) hot-ATF [dormant]: 6th OFF</title>
     <description>DORMANT - edits have no effect. E47 'high-load' set 0x604F8 (code 9): selected only by ATF2 at 200 C or more, latched (never reached). Adds 3rd-gear lock-up and keeps lock-up at moderate/high demand. Full lock-up request (schedule 2, CAN 0x04D b6.7 -> TCM type 3), hot-ATF set, 6th OFF line (0x60660): cleared when output rpm falls below OFF(X); between OFF and ON held only while the TCM reports lock-up. X = shift demand % (raw/512), Z = output rpm (raw/2.56; 10000 = raw 25600 = never; mph about x0.02223); locked engine rpm = out rpm x ratio. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x60664" mmedelementsizebits="16" mmedcolcount="9" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -12199,10 +12368,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x13D" flags="0x0">
+  <XDFTABLE uniqueid="0x141" flags="0x0">
     <title>Lock-up flex (sched 1) after-release [dormant]: 1st ON</title>
     <description>DORMANT - edits have no effect. E50 after-release set 0x60838: unreachable in stock (0x60818 = 0 and 0x6081E = 255 block its debounce path; neither is defined here). Byte copy of the D set 0x609B8: mirror D-set edits here for consistency only. Flex / light-load slip lock-up request (schedule 1, CAN 0x04D b6.5 -> TCM type-2 flex, ~50 rpm slip), after-release set, 1st gear ON line (0x60838). X = shift demand % (raw/512), Z = output rpm (raw/2.56; 10000 = never). Never at 16-20 % demand and above. Stock: never in this gear. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x6083C" mmedelementsizebits="16" mmedcolcount="7" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -12239,10 +12408,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x13E" flags="0x0">
+  <XDFTABLE uniqueid="0x142" flags="0x0">
     <title>Lock-up flex (sched 1) after-release [dormant]: 1st OFF</title>
     <description>DORMANT - edits have no effect. E50 after-release set 0x60838: unreachable in stock (0x60818 = 0 and 0x6081E = 255 block its debounce path; neither is defined here). Byte copy of the D set 0x609B8: mirror D-set edits here for consistency only. Flex / light-load slip lock-up request (schedule 1, CAN 0x04D b6.5 -> TCM type-2 flex, ~50 rpm slip), after-release set, 1st gear OFF line (0x60858). X = shift demand % (raw/512), Z = output rpm (raw/2.56; 10000 = never). Never at 16-20 % demand and above. Stock: never in this gear. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x6085C" mmedelementsizebits="16" mmedcolcount="7" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -12279,10 +12448,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x13F" flags="0x0">
+  <XDFTABLE uniqueid="0x143" flags="0x0">
     <title>Lock-up flex (sched 1) after-release [dormant]: 2nd ON</title>
     <description>DORMANT - edits have no effect. E50 after-release set 0x60838: unreachable in stock (0x60818 = 0 and 0x6081E = 255 block its debounce path; neither is defined here). Byte copy of the D set 0x609B8: mirror D-set edits here for consistency only. Flex / light-load slip lock-up request (schedule 1, CAN 0x04D b6.5 -> TCM type-2 flex, ~50 rpm slip), after-release set, 2nd gear ON line (0x60878). X = shift demand % (raw/512), Z = output rpm (raw/2.56; 10000 = never). Never at 16-20 % demand and above. Stock: never in this gear. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x6087C" mmedelementsizebits="16" mmedcolcount="7" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -12319,10 +12488,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x140" flags="0x0">
+  <XDFTABLE uniqueid="0x144" flags="0x0">
     <title>Lock-up flex (sched 1) after-release [dormant]: 2nd OFF</title>
     <description>DORMANT - edits have no effect. E50 after-release set 0x60838: unreachable in stock (0x60818 = 0 and 0x6081E = 255 block its debounce path; neither is defined here). Byte copy of the D set 0x609B8: mirror D-set edits here for consistency only. Flex / light-load slip lock-up request (schedule 1, CAN 0x04D b6.5 -> TCM type-2 flex, ~50 rpm slip), after-release set, 2nd gear OFF line (0x60898). X = shift demand % (raw/512), Z = output rpm (raw/2.56; 10000 = never). Never at 16-20 % demand and above. Stock: never in this gear. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x6089C" mmedelementsizebits="16" mmedcolcount="7" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -12359,10 +12528,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x141" flags="0x0">
+  <XDFTABLE uniqueid="0x145" flags="0x0">
     <title>Lock-up flex (sched 1) after-release [dormant]: 3rd ON</title>
     <description>DORMANT - edits have no effect. E50 after-release set 0x60838: unreachable in stock (0x60818 = 0 and 0x6081E = 255 block its debounce path; neither is defined here). Byte copy of the D set 0x609B8: mirror D-set edits here for consistency only. Flex / light-load slip lock-up request (schedule 1, CAN 0x04D b6.5 -> TCM type-2 flex, ~50 rpm slip), after-release set, 3rd gear ON line (0x608B8). X = shift demand % (raw/512), Z = output rpm (raw/2.56; 10000 = never). Never at 16-20 % demand and above. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x608BC" mmedelementsizebits="16" mmedcolcount="7" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -12399,10 +12568,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x142" flags="0x0">
+  <XDFTABLE uniqueid="0x146" flags="0x0">
     <title>Lock-up flex (sched 1) after-release [dormant]: 3rd OFF</title>
     <description>DORMANT - edits have no effect. E50 after-release set 0x60838: unreachable in stock (0x60818 = 0 and 0x6081E = 255 block its debounce path; neither is defined here). Byte copy of the D set 0x609B8: mirror D-set edits here for consistency only. Flex / light-load slip lock-up request (schedule 1, CAN 0x04D b6.5 -> TCM type-2 flex, ~50 rpm slip), after-release set, 3rd gear OFF line (0x608D8). X = shift demand % (raw/512), Z = output rpm (raw/2.56; 10000 = never). Never at 16-20 % demand and above. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x608DC" mmedelementsizebits="16" mmedcolcount="7" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -12439,10 +12608,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x143" flags="0x0">
+  <XDFTABLE uniqueid="0x147" flags="0x0">
     <title>Lock-up flex (sched 1) after-release [dormant]: 4th ON</title>
     <description>DORMANT - edits have no effect. E50 after-release set 0x60838: unreachable in stock (0x60818 = 0 and 0x6081E = 255 block its debounce path; neither is defined here). Byte copy of the D set 0x609B8: mirror D-set edits here for consistency only. Flex / light-load slip lock-up request (schedule 1, CAN 0x04D b6.5 -> TCM type-2 flex, ~50 rpm slip), after-release set, 4th gear ON line (0x608F8). X = shift demand % (raw/512), Z = output rpm (raw/2.56; 10000 = never). Never at 16-20 % demand and above. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x608FC" mmedelementsizebits="16" mmedcolcount="7" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -12479,10 +12648,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x144" flags="0x0">
+  <XDFTABLE uniqueid="0x148" flags="0x0">
     <title>Lock-up flex (sched 1) after-release [dormant]: 4th OFF</title>
     <description>DORMANT - edits have no effect. E50 after-release set 0x60838: unreachable in stock (0x60818 = 0 and 0x6081E = 255 block its debounce path; neither is defined here). Byte copy of the D set 0x609B8: mirror D-set edits here for consistency only. Flex / light-load slip lock-up request (schedule 1, CAN 0x04D b6.5 -> TCM type-2 flex, ~50 rpm slip), after-release set, 4th gear OFF line (0x60918). X = shift demand % (raw/512), Z = output rpm (raw/2.56; 10000 = never). Never at 16-20 % demand and above. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x6091C" mmedelementsizebits="16" mmedcolcount="7" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -12519,10 +12688,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x145" flags="0x0">
+  <XDFTABLE uniqueid="0x149" flags="0x0">
     <title>Lock-up flex (sched 1) after-release [dormant]: 5th ON</title>
     <description>DORMANT - edits have no effect. E50 after-release set 0x60838: unreachable in stock (0x60818 = 0 and 0x6081E = 255 block its debounce path; neither is defined here). Byte copy of the D set 0x609B8: mirror D-set edits here for consistency only. Flex / light-load slip lock-up request (schedule 1, CAN 0x04D b6.5 -> TCM type-2 flex, ~50 rpm slip), after-release set, 5th gear ON line (0x60938). X = shift demand % (raw/512), Z = output rpm (raw/2.56; 10000 = never). Never at 16-20 % demand and above. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x6093C" mmedelementsizebits="16" mmedcolcount="7" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -12559,10 +12728,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x146" flags="0x0">
+  <XDFTABLE uniqueid="0x14A" flags="0x0">
     <title>Lock-up flex (sched 1) after-release [dormant]: 5th OFF</title>
     <description>DORMANT - edits have no effect. E50 after-release set 0x60838: unreachable in stock (0x60818 = 0 and 0x6081E = 255 block its debounce path; neither is defined here). Byte copy of the D set 0x609B8: mirror D-set edits here for consistency only. Flex / light-load slip lock-up request (schedule 1, CAN 0x04D b6.5 -> TCM type-2 flex, ~50 rpm slip), after-release set, 5th gear OFF line (0x60958). X = shift demand % (raw/512), Z = output rpm (raw/2.56; 10000 = never). Never at 16-20 % demand and above. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x6095C" mmedelementsizebits="16" mmedcolcount="7" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -12599,10 +12768,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x147" flags="0x0">
+  <XDFTABLE uniqueid="0x14B" flags="0x0">
     <title>Lock-up flex (sched 1) after-release [dormant]: 6th ON</title>
     <description>DORMANT - edits have no effect. E50 after-release set 0x60838: unreachable in stock (0x60818 = 0 and 0x6081E = 255 block its debounce path; neither is defined here). Byte copy of the D set 0x609B8: mirror D-set edits here for consistency only. Flex / light-load slip lock-up request (schedule 1, CAN 0x04D b6.5 -> TCM type-2 flex, ~50 rpm slip), after-release set, 6th gear ON line (0x60978). X = shift demand % (raw/512), Z = output rpm (raw/2.56; 10000 = never). Never at 16-20 % demand and above. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x6097C" mmedelementsizebits="16" mmedcolcount="7" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -12639,10 +12808,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x148" flags="0x0">
+  <XDFTABLE uniqueid="0x14C" flags="0x0">
     <title>Lock-up flex (sched 1) after-release [dormant]: 6th OFF</title>
     <description>DORMANT - edits have no effect. E50 after-release set 0x60838: unreachable in stock (0x60818 = 0 and 0x6081E = 255 block its debounce path; neither is defined here). Byte copy of the D set 0x609B8: mirror D-set edits here for consistency only. Flex / light-load slip lock-up request (schedule 1, CAN 0x04D b6.5 -> TCM type-2 flex, ~50 rpm slip), after-release set, 6th gear OFF line (0x60998). X = shift demand % (raw/512), Z = output rpm (raw/2.56; 10000 = never). Never at 16-20 % demand and above. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="18" />
+    <CATEGORYMEM index="0" category="19" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x6099C" mmedelementsizebits="16" mmedcolcount="7" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Shift demand X (%)</units>
@@ -12679,10 +12848,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x149" flags="0x0">
+  <XDFTABLE uniqueid="0x14D" flags="0x0">
     <title>Accelerator dead-band pre-curve [reference]</title>
     <description>REFERENCE - do not edit. E23 pre-curve E1961 (0x59446): input of every response curve. X = accelerator pedal % (raw/256, 4 x pedal), Z = dead-banded pedal % (raw/256): 0 below 3.7 % pedal (950 raw), 20 % pedal -> 16.9 %. Byte-identical 2016-2021. Leave stock (creep/coast behaviour); edit the response curves instead. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="19" />
+    <CATEGORYMEM index="0" category="20" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5944A" mmedelementsizebits="16" mmedcolcount="11" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Accelerator pedal (%)</units>
@@ -12719,10 +12888,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x14A" flags="0x0">
+  <XDFTABLE uniqueid="0x14E" flags="0x0">
     <title>1st-gear torque model 0x5A1B8 [reference]</title>
     <description>REFERENCE - do not edit. E30 1st-gear driver-demand torque model 0x5A1B8 (both pointers of the 1st-gear pair): also the normalisation model of the cruise/limiter X chain and byte-identical to the launch ceiling 0x63886, so an edit changes far more than 1st-gear torque. X = drive-module accel 0xFEDEB7A2 (% of full demand, raw/114.03; 11403 = 100 % = other editors' '87 %' column), Y = in-gear input rpm (raw/2.56), Z = Nm = (raw-6400)/32. Full demand 334 Nm at 400-1500 rpm, 356 Nm at 4600, 226 at 6200. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="19" />
+    <CATEGORYMEM index="0" category="20" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5A1BC" mmedelementsizebits="16" mmedcolcount="17" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Drive-module accel (% of full demand)</units>

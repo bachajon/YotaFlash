@@ -10,15 +10,16 @@
     <REGION type="0xFFFFFFFF" startaddress="0x0" size="0x200000" regionflags="0x0" name="Binary File" desc="89663-04B91 2 MiB plaintext engine image" />
     <CATEGORY index="0x0" name="Spark - MBT and knock limits" />
     <CATEGORY index="0x1" name="Spark - knock control" />
-    <CATEGORY index="0x2" name="Pedal response" />
-    <CATEGORY index="0x3" name="Torque request" />
-    <CATEGORY index="0x4" name="Idle" />
-    <CATEGORY index="0x5" name="Dormant - edits have no effect" />
-    <CATEGORY index="0x6" name="Reference - do not edit" />
+    <CATEGORY index="0x2" name="Torque model (advanced)" />
+    <CATEGORY index="0x3" name="Pedal response" />
+    <CATEGORY index="0x4" name="Torque request" />
+    <CATEGORY index="0x5" name="Idle" />
+    <CATEGORY index="0x6" name="Dormant - edits have no effect" />
+    <CATEGORY index="0x7" name="Reference - do not edit" />
   </XDFHEADER>
   <XDFTABLE uniqueid="0x1" flags="0x0">
     <title>Spark MBT (best-torque advance), AFR 12.0 plane</title>
-    <description>E56 MBT (best-torque) spark advance, census E1150: lut3_s16 18x25x2 (header nx, ny, nz, shift; X, Y and AFR axes; two 25x18 planes). This is plane 1, AFR 12.0 (key 12288 = AFR x1024); the lookup interpolates the planes on AFR. Stock: both planes are identical (AFR has no effect), 3.5..58 deg, the same bytes in all 13 engine images; edit both alike. X = engine load % (raw/51.2, 5120 = 100 %), Y = engine speed rpm (raw x0.78125), Z = spark advance deg BTDC (raw/32, signed). 04B31 code: 0xDF0AE reads it at load 0xFEDEA712 + 0xFEDEACEC, NE 0xFEDEA45C, AFR 0xFEDEAC08 into 0xFEDEB01E; 0xE0736 adds its correction requests (0xFEDEACEA); 0xE6308 caps each cylinder's spark at the lower of that and the knock-limited ceiling 0xFEDEA8FC. The torque model (0xC1B30, 0xDE5E6) also reads this map, so an edit moves the torque estimate too. VERIFIED (layout, units, 04B31 code), MBT role INFERRED.</description>
+    <description>E56 MBT spark advance (VF Tuner: Spark Control - Ignition Timing Base), census E1150: lut3_s16 18x25x2 (header nx, ny, nz, shift; X, Y, AFR axes). Plane 1, AFR 12.0 (key 12288 = AFR x1024; VF lambda 0.82192); planes interpolated on AFR. Stock: both planes identical, 3.5..58 deg, the same bytes in all 13 engine images; edit both alike. X = load % (raw/51.2; VF shows raw x110/6144, 11/12 of this), Y = rpm (raw x0.78125), Z = deg BTDC (raw/32, signed). 04B31 code: 0xDF0AE reads it (load 0xFEDEA712 + 0xFEDEACEC, NE 0xFEDEA45C, AFR 0xFEDEAC08) into 0xFEDEB01E; 0xE0736 adds correction requests (0xFEDEACEA); 0xE6308 caps each cylinder at the lower of that and the knock-limited ceiling 0xFEDEA8FC. The torque estimator 0xC1B30 rates spark against this map (efficiency map 0x1C868 = 1.0 at zero offset), so an edit moves the torque estimate too. VERIFIED (layout, units, 04B31 code, MBT role).</description>
     <CATEGORYMEM index="0" category="1" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x3A3C0" mmedelementsizebits="16" mmedcolcount="18" mmedmajorstridebits="0" mmedminorstridebits="0" />
@@ -60,7 +61,7 @@
   </XDFTABLE>
   <XDFTABLE uniqueid="0x2" flags="0x0">
     <title>Spark MBT (best-torque advance), AFR 14.6 plane</title>
-    <description>E56 MBT (best-torque) spark advance, census E1150: lut3_s16 18x25x2 (header nx, ny, nz, shift; X, Y and AFR axes; two 25x18 planes). This is plane 2, AFR 14.6 (key 14950 = AFR x1024); the lookup interpolates the planes on AFR. Stock: both planes are identical (AFR has no effect), 3.5..58 deg, the same bytes in all 13 engine images; edit both alike. X = engine load % (raw/51.2, 5120 = 100 %), Y = engine speed rpm (raw x0.78125), Z = spark advance deg BTDC (raw/32, signed). 04B31 code: 0xDF0AE reads it at load 0xFEDEA712 + 0xFEDEACEC, NE 0xFEDEA45C, AFR 0xFEDEAC08 into 0xFEDEB01E; 0xE0736 adds its correction requests (0xFEDEACEA); 0xE6308 caps each cylinder's spark at the lower of that and the knock-limited ceiling 0xFEDEA8FC. The torque model (0xC1B30, 0xDE5E6) also reads this map, so an edit moves the torque estimate too. VERIFIED (layout, units, 04B31 code), MBT role INFERRED.</description>
+    <description>E56 MBT spark advance (VF Tuner: Spark Control - Ignition Timing Base), census E1150: lut3_s16 18x25x2 (header nx, ny, nz, shift; X, Y, AFR axes). Plane 2, AFR 14.6 (key 14950 = AFR x1024; VF lambda 1.0); planes interpolated on AFR. Stock: both planes identical, 3.5..58 deg, the same bytes in all 13 engine images; edit both alike. X = load % (raw/51.2; VF shows raw x110/6144, 11/12 of this), Y = rpm (raw x0.78125), Z = deg BTDC (raw/32, signed). 04B31 code: 0xDF0AE reads it (load 0xFEDEA712 + 0xFEDEACEC, NE 0xFEDEA45C, AFR 0xFEDEAC08) into 0xFEDEB01E; 0xE0736 adds correction requests (0xFEDEACEA); 0xE6308 caps each cylinder at the lower of that and the knock-limited ceiling 0xFEDEA8FC. The torque estimator 0xC1B30 rates spark against this map (efficiency map 0x1C868 = 1.0 at zero offset), so an edit moves the torque estimate too. VERIFIED (layout, units, 04B31 code, MBT role).</description>
     <CATEGORYMEM index="0" category="1" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x3A3C0" mmedelementsizebits="16" mmedcolcount="18" mmedmajorstridebits="0" mmedminorstridebits="0" />
@@ -1251,9 +1252,177 @@
     </MATH>
   </XDFCONSTANT>
   <XDFTABLE uniqueid="0x2E" flags="0x0">
+    <title>Torque model: MBT torque from load, AFR 12.0 plane [advanced]</title>
+    <description>E63 (VF Tuner: Airload Control - Ignition Efficiency), census E0618, lut3_s16 18x25x2; plane 1, AFR 12.0 (key 12288 = AFR x1024, VF lambda 0.82192). Indicated torque at MBT spark for a load: X = load % (raw/51.2; VF raw x110/6144), Y = rpm (raw x0.78125), Z = Nm (raw/32; VF shows raw/32, labelled airload). 100 % load at 4600 rpm is 429/392 Nm (AFR 12.0/14.6) against the 359 Nm brake rating. 04B31 code: 0xC1B30 (helper 0xC1AE2) multiplies it by the spark-efficiency map 0x1C868 at spark minus MBT (1.0 at zero offset) and subtracts a loss term (friction curve 0x1C7F0 on one path) into the torque estimates 0xFEDEACD8/0xFEDEACDE; 0xCB1A6 and 0xEC04A read it too. Stock: the same bytes in all 13 engine images. E64 is its inverse (median 0.03 % load): edit the two together or the torque estimate and the air commanded for a torque disagree. VERIFIED (layout, units, 04B31 code).</description>
+    <CATEGORYMEM index="0" category="3" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x21038" mmedelementsizebits="16" mmedcolcount="18" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Engine load (%)</units>
+      <indexcount>18</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X/51.2">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x2105C" mmedelementsizebits="16" mmedcolcount="25" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Engine speed (rpm)</units>
+      <indexcount>25</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.78125">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x21092" mmedelementsizebits="16" mmedrowcount="25" mmedcolcount="18" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Indicated torque at MBT (Nm)</units>
+      <decimalpl>1</decimalpl>
+      <min>-1024.000000</min>
+      <max>1023.968750</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X/32">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x2F" flags="0x0">
+    <title>Torque model: MBT torque from load, AFR 14.6 plane [advanced]</title>
+    <description>E63 (VF Tuner: Airload Control - Ignition Efficiency), census E0618, lut3_s16 18x25x2; plane 2, AFR 14.6 (key 14950 = AFR x1024, VF lambda 1.0). Indicated torque at MBT spark for a load: X = load % (raw/51.2; VF raw x110/6144), Y = rpm (raw x0.78125), Z = Nm (raw/32; VF shows raw/32, labelled airload). 100 % load at 4600 rpm is 429/392 Nm (AFR 12.0/14.6) against the 359 Nm brake rating. 04B31 code: 0xC1B30 (helper 0xC1AE2) multiplies it by the spark-efficiency map 0x1C868 at spark minus MBT (1.0 at zero offset) and subtracts a loss term (friction curve 0x1C7F0 on one path) into the torque estimates 0xFEDEACD8/0xFEDEACDE; 0xCB1A6 and 0xEC04A read it too. Stock: the same bytes in all 13 engine images. E64 is its inverse (median 0.03 % load): edit the two together or the torque estimate and the air commanded for a torque disagree. VERIFIED (layout, units, 04B31 code).</description>
+    <CATEGORYMEM index="0" category="3" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x21038" mmedelementsizebits="16" mmedcolcount="18" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Engine load (%)</units>
+      <indexcount>18</indexcount>
+      <decimalpl>1</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X/51.2">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x2105C" mmedelementsizebits="16" mmedcolcount="25" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Engine speed (rpm)</units>
+      <indexcount>25</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.78125">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x21416" mmedelementsizebits="16" mmedrowcount="25" mmedcolcount="18" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Indicated torque at MBT (Nm)</units>
+      <decimalpl>1</decimalpl>
+      <min>-1024.000000</min>
+      <max>1023.968750</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X/32">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x30" flags="0x0">
+    <title>Torque model: load for a torque, AFR 12.0 plane [advanced]</title>
+    <description>E64 (VF Tuner: Airload Control - Throttle Efficiency), census E1149, lut3_s16 17x25x2; plane 1, AFR 12.0 (key 12288 = AFR x1024, VF lambda 0.82192). Load needed for a torque: X = Nm (raw/32, 0..520), Y = rpm (raw x0.78125), Z = load % (raw/51.2). VF swaps units: its Engine Torque axis is raw x110/6144 (0.57 x Nm), its cells raw/32 (1.6 x load %). 04B31 code: 0xDEFE6 turns the torque input 0xFEDEB01A at NE and a filtered AFR into the requested load 0xFEDEA84C (the VVT target load, E57), clamped to 0xFEDEAF5E..0xFEDEAF62; idle control (0xDE5E6, 0xE2FD4, AFR 14.6) and the torque-reduction spark path (0xE0D9E, inverse efficiency 0x40412) read it too. More load per Nm = more air for the same torque request; with a rich AFR the 12.0 plane applies (VF's FI-guide smoothing). Stock: the same bytes in all 13 engine images; inverse of E63, edit both together. VERIFIED (layout, units, 04B31 code).</description>
+    <CATEGORYMEM index="0" category="3" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x39CBC" mmedelementsizebits="16" mmedcolcount="17" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Torque (Nm)</units>
+      <indexcount>17</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X/32">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x39CDE" mmedelementsizebits="16" mmedcolcount="25" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Engine speed (rpm)</units>
+      <indexcount>25</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.78125">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x39D14" mmedelementsizebits="16" mmedrowcount="25" mmedcolcount="17" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Engine load (%)</units>
+      <decimalpl>1</decimalpl>
+      <min>-640.000000</min>
+      <max>639.980469</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X/51.2">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x31" flags="0x0">
+    <title>Torque model: load for a torque, AFR 14.6 plane [advanced]</title>
+    <description>E64 (VF Tuner: Airload Control - Throttle Efficiency), census E1149, lut3_s16 17x25x2; plane 2, AFR 14.6 (key 14950 = AFR x1024, VF lambda 1.0). Load needed for a torque: X = Nm (raw/32, 0..520), Y = rpm (raw x0.78125), Z = load % (raw/51.2). VF swaps units: its Engine Torque axis is raw x110/6144 (0.57 x Nm), its cells raw/32 (1.6 x load %). 04B31 code: 0xDEFE6 turns the torque input 0xFEDEB01A at NE and a filtered AFR into the requested load 0xFEDEA84C (the VVT target load, E57), clamped to 0xFEDEAF5E..0xFEDEAF62; idle control (0xDE5E6, 0xE2FD4, AFR 14.6) and the torque-reduction spark path (0xE0D9E, inverse efficiency 0x40412) read it too. More load per Nm = more air for the same torque request; with a rich AFR the 12.0 plane applies (VF's FI-guide smoothing). Stock: the same bytes in all 13 engine images; inverse of E63, edit both together. VERIFIED (layout, units, 04B31 code).</description>
+    <CATEGORYMEM index="0" category="3" />
+    <XDFAXIS id="x" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x39CBC" mmedelementsizebits="16" mmedcolcount="17" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Torque (Nm)</units>
+      <indexcount>17</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X/32">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="y" uniqueid="0x0">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x39CDE" mmedelementsizebits="16" mmedcolcount="25" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Engine speed (rpm)</units>
+      <indexcount>25</indexcount>
+      <decimalpl>0</decimalpl>
+      <embedinfo type="1" />
+      <datatype>0</datatype>
+      <unittype>0</unittype>
+      <DALINK index="0" />
+      <MATH equation="X*0.78125">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x3A066" mmedelementsizebits="16" mmedrowcount="25" mmedcolcount="17" mmedmajorstridebits="0" mmedminorstridebits="0" />
+      <units>Engine load (%)</units>
+      <decimalpl>1</decimalpl>
+      <min>-640.000000</min>
+      <max>639.980469</max>
+      <outputtype>1</outputtype>
+      <MATH equation="X/51.2">
+        <VAR id="X" />
+      </MATH>
+    </XDFAXIS>
+  </XDFTABLE>
+  <XDFTABLE uniqueid="0x32" flags="0x0">
     <title>Pedal curve: 1st gear</title>
     <description>E24 MT per-gear pedal curve, 1st gear (pointer 0x53E58[0] -> 0x55E64; lookup 0x156206 = lut1_u16 indexed by the gear byte only: no ECT PWR, R, N-P or 4L curves). X = pedal % after the dead-band pre-curve 0x55CFC (raw/256), Z = shaped pedal % (raw/256, 25600 = 100 %). The output x 11403/25600 is the accel X of the per-gear torque maps, so it reshapes throttle response in this gear only; there is no shift or lock-up side effect in MT. Stock: identity line (Y = X), byte-identical for all six gears and in every MT build; the pedal-to-torque shape lives in the torque maps. Keep Y(0) = 0, Y(100 %) = 25600, monotone and Y stock up to 5 %; small steps (about 5 % of Y) at the 11-66 % breakpoints. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="3" />
+    <CATEGORYMEM index="0" category="4" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x55E68" mmedelementsizebits="16" mmedcolcount="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Pedal after dead-band pre-curve (%)</units>
@@ -1290,10 +1459,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x2F" flags="0x0">
+  <XDFTABLE uniqueid="0x33" flags="0x0">
     <title>Pedal curve: 2nd gear</title>
     <description>E24 MT per-gear pedal curve, 2nd gear (pointer 0x53E58[1] -> 0x55EA8; lookup 0x156206 = lut1_u16 indexed by the gear byte only: no ECT PWR, R, N-P or 4L curves). X = pedal % after the dead-band pre-curve 0x55CFC (raw/256), Z = shaped pedal % (raw/256, 25600 = 100 %). The output x 11403/25600 is the accel X of the per-gear torque maps, so it reshapes throttle response in this gear only; there is no shift or lock-up side effect in MT. Stock: identity line (Y = X), byte-identical for all six gears and in every MT build; the pedal-to-torque shape lives in the torque maps. Keep Y(0) = 0, Y(100 %) = 25600, monotone and Y stock up to 5 %; small steps (about 5 % of Y) at the 11-66 % breakpoints. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="3" />
+    <CATEGORYMEM index="0" category="4" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x55EAC" mmedelementsizebits="16" mmedcolcount="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Pedal after dead-band pre-curve (%)</units>
@@ -1330,10 +1499,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x30" flags="0x0">
+  <XDFTABLE uniqueid="0x34" flags="0x0">
     <title>Pedal curve: 3rd gear</title>
     <description>E24 MT per-gear pedal curve, 3rd gear (pointer 0x53E58[2] -> 0x55EEC; lookup 0x156206 = lut1_u16 indexed by the gear byte only: no ECT PWR, R, N-P or 4L curves). X = pedal % after the dead-band pre-curve 0x55CFC (raw/256), Z = shaped pedal % (raw/256, 25600 = 100 %). The output x 11403/25600 is the accel X of the per-gear torque maps, so it reshapes throttle response in this gear only; there is no shift or lock-up side effect in MT. Stock: identity line (Y = X), byte-identical for all six gears and in every MT build; the pedal-to-torque shape lives in the torque maps. Keep Y(0) = 0, Y(100 %) = 25600, monotone and Y stock up to 5 %; small steps (about 5 % of Y) at the 11-66 % breakpoints. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="3" />
+    <CATEGORYMEM index="0" category="4" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x55EF0" mmedelementsizebits="16" mmedcolcount="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Pedal after dead-band pre-curve (%)</units>
@@ -1370,10 +1539,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x31" flags="0x0">
+  <XDFTABLE uniqueid="0x35" flags="0x0">
     <title>Pedal curve: 4th gear</title>
     <description>E24 MT per-gear pedal curve, 4th gear (pointer 0x53E58[3] -> 0x55F30; lookup 0x156206 = lut1_u16 indexed by the gear byte only: no ECT PWR, R, N-P or 4L curves). X = pedal % after the dead-band pre-curve 0x55CFC (raw/256), Z = shaped pedal % (raw/256, 25600 = 100 %). The output x 11403/25600 is the accel X of the per-gear torque maps, so it reshapes throttle response in this gear only; there is no shift or lock-up side effect in MT. Stock: identity line (Y = X), byte-identical for all six gears and in every MT build; the pedal-to-torque shape lives in the torque maps. Keep Y(0) = 0, Y(100 %) = 25600, monotone and Y stock up to 5 %; small steps (about 5 % of Y) at the 11-66 % breakpoints. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="3" />
+    <CATEGORYMEM index="0" category="4" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x55F34" mmedelementsizebits="16" mmedcolcount="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Pedal after dead-band pre-curve (%)</units>
@@ -1410,10 +1579,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x32" flags="0x0">
+  <XDFTABLE uniqueid="0x36" flags="0x0">
     <title>Pedal curve: 5th gear</title>
     <description>E24 MT per-gear pedal curve, 5th gear (pointer 0x53E58[4] -> 0x55F74; lookup 0x156206 = lut1_u16 indexed by the gear byte only: no ECT PWR, R, N-P or 4L curves). X = pedal % after the dead-band pre-curve 0x55CFC (raw/256), Z = shaped pedal % (raw/256, 25600 = 100 %). The output x 11403/25600 is the accel X of the per-gear torque maps, so it reshapes throttle response in this gear only; there is no shift or lock-up side effect in MT. Stock: identity line (Y = X), byte-identical for all six gears and in every MT build; the pedal-to-torque shape lives in the torque maps. Keep Y(0) = 0, Y(100 %) = 25600, monotone and Y stock up to 5 %; small steps (about 5 % of Y) at the 11-66 % breakpoints. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="3" />
+    <CATEGORYMEM index="0" category="4" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x55F78" mmedelementsizebits="16" mmedcolcount="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Pedal after dead-band pre-curve (%)</units>
@@ -1450,10 +1619,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x33" flags="0x0">
+  <XDFTABLE uniqueid="0x37" flags="0x0">
     <title>Pedal curve: 6th gear</title>
     <description>E24 MT per-gear pedal curve, 6th gear (pointer 0x53E58[5] -> 0x55FB8; lookup 0x156206 = lut1_u16 indexed by the gear byte only: no ECT PWR, R, N-P or 4L curves). X = pedal % after the dead-band pre-curve 0x55CFC (raw/256), Z = shaped pedal % (raw/256, 25600 = 100 %). The output x 11403/25600 is the accel X of the per-gear torque maps, so it reshapes throttle response in this gear only; there is no shift or lock-up side effect in MT. Stock: identity line (Y = X), byte-identical for all six gears and in every MT build; the pedal-to-torque shape lives in the torque maps. Keep Y(0) = 0, Y(100 %) = 25600, monotone and Y stock up to 5 %; small steps (about 5 % of Y) at the 11-66 % breakpoints. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="3" />
+    <CATEGORYMEM index="0" category="4" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x55FBC" mmedelementsizebits="16" mmedcolcount="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Pedal after dead-band pre-curve (%)</units>
@@ -1490,10 +1659,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x34" flags="0x0">
+  <XDFTABLE uniqueid="0x38" flags="0x0">
     <title>Pedal curve: low-speed torque path</title>
     <description>E24 MT torque-path pedal curve 0x560C8 (lookup 0x156230, lut1_u16, not indexed by gear). X = pedal % after the dead-band pre-curve 0x55CFC (raw/256), Z = torque-path pedal % (raw/256). Its output is the X axis of the low-speed launch map 0x561F0 and of the 1st-gear comparison inside the low-speed path (0x154E32), so it shapes launch response only; the per-gear curves do not feed that path. Stock: identity line on its own X grid (first breakpoint 3.7 %). Keep Y(0) = 0, Y(100 %) = 25600, monotone. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="3" />
+    <CATEGORYMEM index="0" category="4" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x560CC" mmedelementsizebits="16" mmedcolcount="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Pedal after dead-band pre-curve (%)</units>
@@ -1530,10 +1699,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x35" flags="0x0">
+  <XDFTABLE uniqueid="0x39" flags="0x0">
     <title>Torque map 2nd gear</title>
     <description>E30 MT driver-demand torque map, 2nd gear (pointer 0x53FCC[1] -> 0x56B1E; lookup 0x15A5E6, lut2_u16 23x23): one map per gear, no lock-up A/B pair and no blending with the next gear; chosen by gear coordinate (curve 0x55DAC, breakpoints 0x5668E). X = accel % (raw/114.03, 11403 = 100 %; = shaped pedal % with the identity pedal curves), Y = engine rpm (raw x0.78125), Z = Nm = (raw-6400)/32. The value is normalised by 0x15A65A against the 1st-gear map 0x5669A (its 0 % and 100 % cells at the same rpm span minimum to maximum torque; capped at the maximum) and bypassed to maximum torque above 95 % shaped pedal (0x58BFA). Stock -45..837 Nm, -6 Nm at 0 % and 600 rpm, rising nearly linearly with pedal. Keep the 0 % and 100 % columns stock; first step +10 Nm (+320 raw) in the 10-40 % columns at 1000-3000 rpm. No shift or lock-up side effect in MT. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="4" />
+    <CATEGORYMEM index="0" category="5" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x56B22" mmedelementsizebits="16" mmedcolcount="23" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Accel (% of full demand)</units>
@@ -1572,10 +1741,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x36" flags="0x0">
+  <XDFTABLE uniqueid="0x3A" flags="0x0">
     <title>Torque map 3rd gear</title>
     <description>E30 MT driver-demand torque map, 3rd gear (pointer 0x53FCC[2] -> 0x56FA2; lookup 0x15A5E6, lut2_u16 23x23): one map per gear, no lock-up A/B pair and no blending with the next gear; chosen by gear coordinate (curve 0x55DAC, breakpoints 0x5668E). X = accel % (raw/114.03, 11403 = 100 %; = shaped pedal % with the identity pedal curves), Y = engine rpm (raw x0.78125), Z = Nm = (raw-6400)/32. The value is normalised by 0x15A65A against the 1st-gear map 0x5669A (its 0 % and 100 % cells at the same rpm span minimum to maximum torque; capped at the maximum) and bypassed to maximum torque above 95 % shaped pedal (0x58BFA). Stock -45..876 Nm, -6 Nm at 0 % and 600 rpm, rising nearly linearly with pedal. Keep the 0 % and 100 % columns stock; first step +10 Nm (+320 raw) in the 10-40 % columns at 1000-3000 rpm. No shift or lock-up side effect in MT. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="4" />
+    <CATEGORYMEM index="0" category="5" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x56FA6" mmedelementsizebits="16" mmedcolcount="23" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Accel (% of full demand)</units>
@@ -1614,10 +1783,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x37" flags="0x0">
+  <XDFTABLE uniqueid="0x3B" flags="0x0">
     <title>Torque map 4th gear</title>
     <description>E30 MT driver-demand torque map, 4th gear (pointer 0x53FCC[3] -> 0x57426; lookup 0x15A5E6, lut2_u16 23x23): one map per gear, no lock-up A/B pair and no blending with the next gear; chosen by gear coordinate (curve 0x55DAC, breakpoints 0x5668E). X = accel % (raw/114.03, 11403 = 100 %; = shaped pedal % with the identity pedal curves), Y = engine rpm (raw x0.78125), Z = Nm = (raw-6400)/32. The value is normalised by 0x15A65A against the 1st-gear map 0x5669A (its 0 % and 100 % cells at the same rpm span minimum to maximum torque; capped at the maximum) and bypassed to maximum torque above 95 % shaped pedal (0x58BFA). Stock -45..960 Nm, -6 Nm at 0 % and 600 rpm, rising nearly linearly with pedal. Keep the 0 % and 100 % columns stock; first step +10 Nm (+320 raw) in the 10-40 % columns at 1000-3000 rpm. No shift or lock-up side effect in MT. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="4" />
+    <CATEGORYMEM index="0" category="5" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5742A" mmedelementsizebits="16" mmedcolcount="23" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Accel (% of full demand)</units>
@@ -1656,10 +1825,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x38" flags="0x0">
+  <XDFTABLE uniqueid="0x3C" flags="0x0">
     <title>Torque map 5th gear</title>
     <description>E30 MT driver-demand torque map, 5th gear (pointer 0x53FCC[4] -> 0x578AA; lookup 0x15A5E6, lut2_u16 23x23): one map per gear, no lock-up A/B pair and no blending with the next gear; chosen by gear coordinate (curve 0x55DAC, breakpoints 0x5668E). X = accel % (raw/114.03, 11403 = 100 %; = shaped pedal % with the identity pedal curves), Y = engine rpm (raw x0.78125), Z = Nm = (raw-6400)/32. The value is normalised by 0x15A65A against the 1st-gear map 0x5669A (its 0 % and 100 % cells at the same rpm span minimum to maximum torque; capped at the maximum) and bypassed to maximum torque above 95 % shaped pedal (0x58BFA). Stock -45..1055 Nm, -6 Nm at 0 % and 600 rpm, rising nearly linearly with pedal. Keep the 0 % and 100 % columns stock; first step +10 Nm (+320 raw) in the 10-40 % columns at 1000-3000 rpm. No shift or lock-up side effect in MT. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="4" />
+    <CATEGORYMEM index="0" category="5" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x578AE" mmedelementsizebits="16" mmedcolcount="23" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Accel (% of full demand)</units>
@@ -1698,10 +1867,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x39" flags="0x0">
+  <XDFTABLE uniqueid="0x3D" flags="0x0">
     <title>Torque map 6th gear</title>
     <description>E30 MT driver-demand torque map, 6th gear (pointer 0x53FCC[5] -> 0x57D2E; lookup 0x15A5E6, lut2_u16 23x23): one map per gear, no lock-up A/B pair and no blending with the next gear; chosen by gear coordinate (curve 0x55DAC, breakpoints 0x5668E). X = accel % (raw/114.03, 11403 = 100 %; = shaped pedal % with the identity pedal curves), Y = engine rpm (raw x0.78125), Z = Nm = (raw-6400)/32. The value is normalised by 0x15A65A against the 1st-gear map 0x5669A (its 0 % and 100 % cells at the same rpm span minimum to maximum torque; capped at the maximum) and bypassed to maximum torque above 95 % shaped pedal (0x58BFA). Stock -45..1107 Nm, -6 Nm at 0 % and 600 rpm, rising nearly linearly with pedal. Keep the 0 % and 100 % columns stock; first step +10 Nm (+320 raw) in the 10-40 % columns at 1000-3000 rpm. No shift or lock-up side effect in MT. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="4" />
+    <CATEGORYMEM index="0" category="5" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x57D32" mmedelementsizebits="16" mmedcolcount="23" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Accel (% of full demand)</units>
@@ -1740,10 +1909,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x3A" flags="0x0">
+  <XDFTABLE uniqueid="0x3E" flags="0x0">
     <title>Torque map low-speed (launch)</title>
     <description>E30 MT low-speed launch map 0x561F0 (lut2_s16 23x23, header nx/ny/shift; consumer 0x154E32), used while the low-speed path 0x154D7C is on: pedal pressed; on below 3 km/h, off at 3.5 km/h (with a status flag: on below 4.8 km/h, kept until the clutch stops slipping in 1st; see the [advanced] items). X = torque-path pedal % (curve 0x560C8, raw/256), Y = filtered engine rpm (raw x0.78125), Z = Nm = raw/32 (signed, no offset). Normalised like the gear maps; used as is above the 1st-gear request, else blended toward it by the speed weight 0x56158. Stock: each pedal column asks 40-350 Nm below a pedal-set rpm and -20..-43 Nm above it (about 1300 rpm at 9.5 %, 2000 at 20 %, 3000 at 35 %, 4000 at 51 %), so the pedal sets the launch rpm (INFERRED). Higher launch rpm at a pedal position: move that column's 0/40/80/120 Nm steps to higher rpm rows. VERIFIED (code), launch role INFERRED.</description>
-    <CATEGORYMEM index="0" category="4" />
+    <CATEGORYMEM index="0" category="5" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x561F6" mmedelementsizebits="16" mmedcolcount="23" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Torque-path pedal (%)</units>
@@ -1782,10 +1951,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x3B" flags="0x0">
+  <XDFTABLE uniqueid="0x3F" flags="0x0">
     <title>Low-speed path: exit speed vs engine rpm [advanced]</title>
     <description>ADVANCED, untested beyond stock. E30 MT low-speed path enable (0x154D7C, lut1_u16): the path is off once vehicle speed reaches lut(engine rpm). X = engine rpm (raw x0.78125), Z = vehicle speed (raw/128 = km/h, INFERRED). Stock 5.3 km/h up to 650 rpm, 8.2 at 1000, 49.0 at 6000: the road speed in 1st (3.982 x 4.300 axle, 371 mm tyre) at that rpm, so it ends the launch map when the clutch stops slipping (INFERRED); without the flag the 3.5 km/h release (0x5612A + 0x5612C) comes first. Leave stock. VERIFIED (code), unit INFERRED.</description>
-    <CATEGORYMEM index="0" category="4" />
+    <CATEGORYMEM index="0" category="5" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5613C" mmedelementsizebits="16" mmedcolcount="7" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Engine speed (rpm)</units>
@@ -1822,10 +1991,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x3C" flags="0x0">
+  <XDFTABLE uniqueid="0x40" flags="0x0">
     <title>Low-speed path: blend weight vs speed [advanced]</title>
     <description>ADVANCED, untested beyond stock. E30 MT low-speed blend weight (0x154E32, lut1_u16 of vehicle speed, rate limited by the band byte 0x56135 = 6 per step): when the launch map 0x561F0 asks for less than the 1st-gear request, the final request is weight/128 of the launch map plus the rest of the 1st-gear request; above it the launch map is used as is. X = vehicle speed (raw/128 = km/h, INFERRED), Z = weight (128 = launch map only). Stock 128 up to 3 km/h, 0 at 6 km/h. VERIFIED (code), unit INFERRED.</description>
-    <CATEGORYMEM index="0" category="4" />
+    <CATEGORYMEM index="0" category="5" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5615C" mmedelementsizebits="16" mmedcolcount="5" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Vehicle speed (km/h, raw/128 INFERRED)</units>
@@ -1862,10 +2031,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFCONSTANT uniqueid="0x3D" flags="0x0">
+  <XDFCONSTANT uniqueid="0x41" flags="0x0">
     <title>Low-speed path: enable speed [advanced]</title>
     <description>ADVANCED, untested beyond stock. E30 MT low-speed path enable (0x154D7C): the launch map 0x561F0 is used while vehicle speed is below this value and released at this + the hysteresis 0x5612C (stock 384 + 64 raw = 3.0 / 3.5 km/h). Raising it keeps the launch map in use to a higher speed; the exit-speed curve still ends it. Speed raw/128 = km/h is INFERRED: the exit-speed curve 0x56138 equals the 1st-gear road speed (3.982 x 4.300, 371 mm tyre). VERIFIED (code), unit INFERRED.</description>
-    <CATEGORYMEM index="0" category="4" />
+    <CATEGORYMEM index="0" category="5" />
     <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5612A" mmedelementsizebits="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
     <units>Vehicle speed (km/h, raw/128 INFERRED)</units>
     <decimalpl>2</decimalpl>
@@ -1876,10 +2045,10 @@
       <VAR id="X" />
     </MATH>
   </XDFCONSTANT>
-  <XDFCONSTANT uniqueid="0x3E" flags="0x0">
+  <XDFCONSTANT uniqueid="0x42" flags="0x0">
     <title>Low-speed path: enable speed with flag [advanced]</title>
     <description>ADVANCED, untested beyond stock. E30 MT low-speed path enable (0x154D7C): replaces 0x5612A while a status flag is set (flag source LEAD); with the flag set the hysteresis exit 0x5612C does not apply, and the exit-speed curve 0x56138, the pedal floor 0x5612E and two status bits still end the path. Stock 614 raw (4.8 km/h). Speed raw/128 = km/h is INFERRED: the exit-speed curve 0x56138 equals the 1st-gear road speed (3.982 x 4.300, 371 mm tyre). VERIFIED (code), unit INFERRED, flag LEAD.</description>
-    <CATEGORYMEM index="0" category="4" />
+    <CATEGORYMEM index="0" category="5" />
     <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x56128" mmedelementsizebits="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
     <units>Vehicle speed (km/h, raw/128 INFERRED)</units>
     <decimalpl>2</decimalpl>
@@ -1890,10 +2059,10 @@
       <VAR id="X" />
     </MATH>
   </XDFCONSTANT>
-  <XDFCONSTANT uniqueid="0x3F" flags="0x0">
+  <XDFCONSTANT uniqueid="0x43" flags="0x0">
     <title>Low-speed path: release hysteresis [advanced]</title>
     <description>ADVANCED, untested beyond stock. E30 MT low-speed path enable (0x154D7C): without the flag the path is released when vehicle speed reaches 0x5612A + this value. Stock 64 raw (0.5 km/h). Speed raw/128 = km/h is INFERRED: the exit-speed curve 0x56138 equals the 1st-gear road speed (3.982 x 4.300, 371 mm tyre). VERIFIED (code), unit INFERRED.</description>
-    <CATEGORYMEM index="0" category="4" />
+    <CATEGORYMEM index="0" category="5" />
     <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5612C" mmedelementsizebits="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
     <units>Vehicle speed (km/h, raw/128 INFERRED)</units>
     <decimalpl>2</decimalpl>
@@ -1904,10 +2073,10 @@
       <VAR id="X" />
     </MATH>
   </XDFCONSTANT>
-  <XDFCONSTANT uniqueid="0x40" flags="0x0">
+  <XDFCONSTANT uniqueid="0x44" flags="0x0">
     <title>Low-speed path: pedal floor [advanced]</title>
     <description>ADVANCED, untested beyond stock. E30 MT low-speed path enable (0x154D7C): the path is off while the dead-banded pedal (output of the pre-curve 0x55CFC, raw/256 %) is at or below this value. Stock 0: off with the pedal released. VERIFIED (code).</description>
-    <CATEGORYMEM index="0" category="4" />
+    <CATEGORYMEM index="0" category="5" />
     <EMBEDDEDDATA mmedtypeflags="0x03" mmedaddress="0x5612E" mmedelementsizebits="16" mmedmajorstridebits="0" mmedminorstridebits="0" />
     <units>Dead-banded pedal (%)</units>
     <decimalpl>2</decimalpl>
@@ -1918,10 +2087,10 @@
       <VAR id="X" />
     </MATH>
   </XDFCONSTANT>
-  <XDFTABLE uniqueid="0x41" flags="0x0">
+  <XDFTABLE uniqueid="0x45" flags="0x0">
     <title>Idle target vs coolant: P-N slot (all ranges)</title>
     <description>E52 absolute idle-speed target vs coolant (lut1_u8 0x138FC; consumer 0x9C7B4). MT sets the P/N range bit every cycle (0xB45CA), so this curve is the idle target in every gear and clutch state; the D, R and D-alt curves are never selected. Final target = max(this curve, warm base 0x13848 + idle-up requests), capped 1300 rpm warm / 1800 cold (0x7D22). X = coolant C (raw x0.625 - 40), Z = rpm (raw x25). Stock 1400/1100/1100/1100/650/625/600 rpm at -30/-10/5/33/50/60/80 C (the AT P/N curve holds 1000 rpm to 60 C). Edit only the warm end (60 C and above) together with the warm base 0x13848, 1 count = 25 rpm; leave the colder points stock (cold start and warm-up, emissions-adjacent). VERIFIED.</description>
-    <CATEGORYMEM index="0" category="5" />
+    <CATEGORYMEM index="0" category="6" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedaddress="0x138FD" mmedelementsizebits="8" mmedcolcount="7" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Coolant (C)</units>
@@ -1958,10 +2127,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x42" flags="0x0">
+  <XDFTABLE uniqueid="0x46" flags="0x0">
     <title>Idle warm base by load group and A/C</title>
     <description>E53 warm base idle (u8[8] 0x13848, rpm = raw x6.25; consumer 0x9C322). MT reads byte 2 x group + A/C with group = 2 x b5 + b6 of the idle flag byte. The AT range rows are gone (range group constant 0) and no code sets b6 (the flag builder 0x9C9EE only clears it), so groups 1 and 3 are never read; b5 is the bit the 04B31 analysis calls C552.1 (role LEAD). Stock 600 rpm (A/C 800) in every cell, the AT P/N values (AT D 550). Primary warm-idle level: edit all rows alike together with the warm end of the P-N curve 0x138FC, 1 count = 6.25 rpm. VERIFIED (index from code), bit roles LEAD.</description>
-    <CATEGORYMEM index="0" category="5" />
+    <CATEGORYMEM index="0" category="6" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedelementsizebits="16" mmedmajorstridebits="-32" mmedminorstridebits="0" />
       <indexcount>2</indexcount>
@@ -2000,10 +2169,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x43" flags="0x0">
+  <XDFTABLE uniqueid="0x47" flags="0x0">
     <title>Idle target vs coolant: D [dormant]</title>
     <description>DORMANT - edits have no effect. E52 idle target vs coolant, D slot (lut1_u8 0x1390C; consumer 0x9C7B4): chosen only without the P/N range bit, which MT sets every cycle (0xB45CA). Same values as the AT D curve: 950/700/700/650/550 rpm at -10/0/30/50/80 C. X = coolant C (raw x0.625 - 40), Z = rpm (raw x25). VERIFIED.</description>
-    <CATEGORYMEM index="0" category="6" />
+    <CATEGORYMEM index="0" category="7" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedaddress="0x1390D" mmedelementsizebits="8" mmedcolcount="5" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Coolant (C)</units>
@@ -2040,10 +2209,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x44" flags="0x0">
+  <XDFTABLE uniqueid="0x48" flags="0x0">
     <title>Idle target vs coolant: R [dormant]</title>
     <description>DORMANT - edits have no effect. E52 idle target vs coolant, R slot (lut1_u8 0x13918; consumer 0x9C7B4): chosen only with the R bit and without the P/N bit; MT sets the P/N bit every cycle (0xB45CA) and only ever clears the R bit source. Byte copy of the D curve 0x1390C, as in the AT: 950/700/700/650/550 rpm at -10/0/30/50/80 C. X = coolant C (raw x0.625 - 40), Z = rpm (raw x25). VERIFIED.</description>
-    <CATEGORYMEM index="0" category="6" />
+    <CATEGORYMEM index="0" category="7" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedaddress="0x13919" mmedelementsizebits="8" mmedcolcount="5" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Coolant (C)</units>
@@ -2080,10 +2249,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x45" flags="0x0">
+  <XDFTABLE uniqueid="0x49" flags="0x0">
     <title>Idle target vs coolant: D-alt [dormant]</title>
     <description>DORMANT - edits have no effect. E52 idle target vs coolant, D-alternate slot (lut1_u8 0x13924; consumer 0x9C7B4): chosen only with range bit 1 and without the P/N bit; MT clears bit 1 and sets the P/N bit every cycle (0xB45CA). Same values as the AT D-alt curve: 950/950/700/700/650/550 rpm at -30/-10/0/30/50/80 C. X = coolant C (raw x0.625 - 40), Z = rpm (raw x25). VERIFIED.</description>
-    <CATEGORYMEM index="0" category="6" />
+    <CATEGORYMEM index="0" category="7" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedaddress="0x13925" mmedelementsizebits="8" mmedcolcount="6" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Coolant (C)</units>
@@ -2120,10 +2289,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x46" flags="0x0">
+  <XDFTABLE uniqueid="0x4A" flags="0x0">
     <title>Accelerator dead-band pre-curve [reference]</title>
     <description>REFERENCE - do not edit. E23 dead-band pre-curve 0x55CFC (consumer 0x15426E, same code as 04B31): input of all seven MT pedal curves. X = accelerator pedal % (raw/256), Z = dead-banded pedal % (raw/256): 0 at or below the dead-band threshold set by 0x55CF8 (275) and below 3.7 % pedal (947 raw), 20 % pedal -> 16.9 %. Leave stock (closed-pedal and creep behaviour); edit the pedal curves or torque maps instead. VERIFIED.</description>
-    <CATEGORYMEM index="0" category="7" />
+    <CATEGORYMEM index="0" category="8" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x55D00" mmedelementsizebits="16" mmedcolcount="11" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Accelerator pedal (%)</units>
@@ -2160,10 +2329,10 @@
       </MATH>
     </XDFAXIS>
   </XDFTABLE>
-  <XDFTABLE uniqueid="0x47" flags="0x0">
+  <XDFTABLE uniqueid="0x4B" flags="0x0">
     <title>Torque map 1st gear / normaliser [reference]</title>
     <description>REFERENCE - do not edit. E30 MT 1st-gear driver-demand map (pointer 0x53FCC[0] -> 0x5669A; lookup 0x15A5E6, lut2_u16 23x23). It is also the normaliser of every gear map and of the low-speed map (0x15A65A uses its 0 % and 100 % cells at the same rpm to span minimum to maximum torque), the full-demand torque source (0x15536E) and the comparison request of the low-speed path (0x154E32), so an edit changes far more than 1st-gear torque. X = accel % (raw/114.03, 11403 = 100 %; = shaped pedal % with the identity pedal curves), Y = engine rpm (raw x0.78125), Z = Nm = (raw-6400)/32. Stock -6 Nm at 0 % and 911.5 Nm at 100 % (600 rpm), -45 Nm minimum; its 87 % column sits at 9922 raw (other gears 9699). VERIFIED.</description>
-    <CATEGORYMEM index="0" category="7" />
+    <CATEGORYMEM index="0" category="8" />
     <XDFAXIS id="x" uniqueid="0x0">
       <EMBEDDEDDATA mmedtypeflags="0x02" mmedaddress="0x5669E" mmedelementsizebits="16" mmedcolcount="23" mmedmajorstridebits="0" mmedminorstridebits="0" />
       <units>Accel (% of full demand)</units>
