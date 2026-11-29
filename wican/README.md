@@ -128,9 +128,9 @@ meatpi-components' script_engine README, "Memory in a long pass").
 | A BIN write on a WiCAN: TCM 04072 BIN over 04072 | on hardware: header 0.14 s, erase and 320 records 39.5 s, `55` acknowledged; the TCM boots and identifies afterwards, and a BIN dry run on the next cold boot matches all 320 records |
 | A BIN write on a WiCAN: engine | **not yet** |
 | A BIN's in-session retry from `05` | **assumed**: `VirtualProgram.Restartable` |
-| The web UI's WiCAN route | a TCM dry run (T-0022-20) on the bench ECM through the real WiCAN: matches, 320 records in 30 s; writes from the page only against the virtual WiCAN (`wican-flash-sim`) |
+| The web UI's WiCAN route | on hardware: a TCM dry run (T-0022-20) matches, 320 records in 30 s; the two-part write below was started from the page |
 | A dry run of both parts in one power cycle | **refused**: the engine loader did not answer after the TCM's compare (bench, November 29, 2026) |
-| Both parts of a write in one power cycle on a WiCAN | **not yet** (`ProgramCUW` does it on hardware, the TCM closed with `65` first) |
+| Both parts of a write in one power cycle on a WiCAN | on hardware (T-0022-20 from the page, November 29, 2026): TCM erase and records 39.7 s, verify 30.7 s, `65`; the engine records loaded in 11.5 s, then its login; engine erase and records 68.8 s, verify 68.9 s; both cores boot and identify, with the same trouble codes as before |
 | Writing a part again in the same power cycle | **assumed**: `VirtualProgram.Restartable`, never seen on a loader |
 | `recover` | **simulator only** |
 | Berry heap under the WiCAN's PSRAM | simulator, capped at 2.0 MB (peak 1.67 MB for T-0022-20's two parts) |
