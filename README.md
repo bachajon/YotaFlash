@@ -143,6 +143,10 @@ With Go 1.23 or newer, launch the local server and open the loopback URL it prin
 go run ./cmd/yotaflash -web
 ```
 
+Without Go, download a binary for Linux, macOS or Windows from the
+[releases](https://github.com/bachajon/YotaFlash/releases) and run it with `-web`. Pushing a
+`v*` tag on a commit on `main` builds and publishes a release.
+
 Select **Use the virtual ECU** to try a full read without hardware. Select **Auto**
 to detect the flash size from mirrored Gen-2 metadata.
 
