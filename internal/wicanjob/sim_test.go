@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -443,31 +444,67 @@ func logHas(res simResult, sub string) bool {
 }
 
 // Verify mode compares every record and erases nothing.
+// A dry run compares one part per power cycle, the TCM's and then the
+// engine's, and erases, commits and ends nothing.
 func TestScriptVerify(t *testing.T) {
 	u := update(t)
 	sd := t.TempDir()
 	v := bench(t, u)
 	before, gearbox := bytes.Clone(v.Engine()), bytes.Clone(v.Gearbox())
-	_, params := jobFor(t, v, u, ModeVerify, sd)
-	link := &tap{Link: v}
-	res := runSim(t, link, sd, params, simHooks{})
-	if !res.ok {
-		t.Fatalf("verify: %s", res.text)
-	}
-	if hasEvent(res, "commit") || toolSent(link.sent, 1, 0x42) != 0 || toolSent(link.sent, 3, 0x42) != 0 {
-		t.Fatal("verify erased or committed")
-	}
-	if toolSent(link.sent, 1, 0x17) != 1 || toolSent(link.sent, 3, 0x17) != 1 {
-		t.Fatal("verify did not run one 17 pass per part")
-	}
-	if toolSent(link.sent, 0x720, 0x80) != 0 || toolSent(link.sent, 3, 0x65) != 0 {
-		t.Fatal("verify ended reprogramming")
+	for _, part := range []string{"transmission", "engine"} {
+		sel, err := u.Select(part)
+		if err != nil {
+			t.Fatal(err)
+		}
+		v.PowerCycle()
+		_, params := jobFor(t, v, sel, ModeVerify, sd)
+		link := &tap{Link: v}
+		res := runSim(t, link, sd, params, simHooks{})
+		if !res.ok {
+			t.Fatalf("%s verify: %s", part, res.text)
+		}
+		if hasEvent(res, "commit") || toolSent(link.sent, 1, 0x42) != 0 || toolSent(link.sent, 3, 0x42) != 0 {
+			t.Fatalf("%s verify erased or committed", part)
+		}
+		loader := map[string]uint16{"transmission": 3, "engine": 1}[part]
+		if toolSent(link.sent, loader, 0x17) != 1 || toolSent(link.sent, 4-loader, 0x17) != 0 {
+			t.Fatalf("%s verify did not run one 17 pass on its own loader", part)
+		}
+		if toolSent(link.sent, 0x720, 0x80) != 0 || toolSent(link.sent, 3, 0x65) != 0 {
+			t.Fatalf("%s verify ended reprogramming", part)
+		}
+		want := map[string]string{"transmission": "TCM matches", "engine": "engine matches"}[part]
+		if res.text != want {
+			t.Fatalf("result %q", res.text)
+		}
 	}
 	if !bytes.Equal(v.Engine(), before) || !bytes.Equal(v.Gearbox(), gearbox) {
 		t.Fatal("verify changed flash")
 	}
-	if res.text != "TCM matches, engine matches" {
-		t.Fatalf("result %q", res.text)
+}
+
+// A dry run of both parts is refused before anything is armed: after the TCM's
+// compare the engine loader does not answer (bench, November 29, 2026).
+func TestScriptVerifyRefusesTwoParts(t *testing.T) {
+	u := update(t)
+	sd := t.TempDir()
+	v := bench(t, u)
+	job, _ := jobFor(t, v, u, ModeWrite, sd)
+	job.Mode = ModeVerify
+	if _, _, err := job.Stage(); !errors.Is(err, ErrVerifyOnePart) {
+		t.Fatalf("staging a two-part dry run: %v", err)
+	}
+	// the script refuses it on its own too
+	job.Mode = ModeWrite
+	params := stage(t, sd, job)
+	params["mode"] = ModeVerify
+	link := &tap{Link: v}
+	res := runSim(t, link, sd, params, simHooks{})
+	if res.ok || !strings.Contains(res.text, "verify one part per power cycle") {
+		t.Fatalf("two-part verify: %v %s", res.ok, res.text)
+	}
+	if toolSent(link.sent, 0x720, 0xa0) != 0 || toolSent(link.sent, 1) != 0 || toolSent(link.sent, 3) != 0 {
+		t.Fatal("a refused dry run armed the ECM or reached a loader")
 	}
 }
 

@@ -424,6 +424,10 @@ func (b *backend) startWiCAN(w http.ResponseWriter, device string, src wicanjob.
 		failure(w, 400, err)
 		return
 	}
+	if dry && len(src.Cores()) > 1 {
+		failure(w, 400, wicanjob.ErrVerifyOnePart)
+		return
+	}
 	if !b.adapter.TryLock() {
 		failure(w, 409, b.busyError())
 		return

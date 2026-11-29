@@ -265,6 +265,10 @@ func TestVirtualIdentifyVerify(t *testing.T) {
 	if s, _ := c.Status(ctx, 0); s.Commit != "" || s.ECUState != "untouched" {
 		t.Fatalf("a verify committed (%q) or left the ECU %s", s.Commit, s.ECUState)
 	}
+	// progress counts flash covered, a 4 KiB page per record, not record bytes
+	if s, _ := c.Status(ctx, 0); s.Progress.Total != 0x140000 || s.Progress.Done != s.Progress.Total {
+		t.Fatalf("verify progress %d/%d, want the TCM's 0x140000", s.Progress.Done, s.Progress.Total)
+	}
 }
 
 // A TCM write ends well: lock idle, "done:" logged, and the result stays for

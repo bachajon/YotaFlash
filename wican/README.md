@@ -58,9 +58,13 @@ yotaflash wican write -device <wican-ip> -image "cuw/T-0022-20 - 04B33.cuw" -mod
 ```
 
 - **`identify`** reads each core's identity block. The CUW gates must accept it.
-- **`verify`** arms the ECM and logs in. Each loader then compares the records with its flash
-  (`17`). Nothing is erased. `-verify any` also accepts status `02`, a difference, which still
-  proves the transfer.
+- **`verify`** arms the ECM and logs in. The part's loader then compares the records with its
+  flash (`17`). Nothing is erased. `-verify any` also accepts status `02`, a difference, which
+  still proves the transfer. It takes one part per cold boot (`-module transmission` or
+  `engine`). On the bench on November 29, 2026, the engine loader did not answer its login after
+  the TCM's compare, which no `65` closes. An engine login 11 s after the arm, with the TCM never
+  logged in, did answer, so the wait was not the cause. A write closes the TCM with `65` first,
+  as Toyota's update does.
 - **`write`** asks you to type WRITE. It saves the job next to the CUW for a recovery.
   `flash_commit()` comes just before the first erase. Leave out `-module` to program every part
   of the CUW, the TCM first.
@@ -124,7 +128,9 @@ meatpi-components' script_engine README, "Memory in a long pass").
 | A BIN write on a WiCAN: TCM 04072 BIN over 04072 | on hardware: header 0.14 s, erase and 320 records 39.5 s, `55` acknowledged; the TCM boots and identifies afterwards, and a BIN dry run on the next cold boot matches all 320 records |
 | A BIN write on a WiCAN: engine | **not yet** |
 | A BIN's in-session retry from `05` | **assumed**: `VirtualProgram.Restartable` |
-| The web UI's WiCAN route | a TCM dry run (T-0022-20) on the bench ECM through the real WiCAN: matches, 320 records in 30 s; writes from the page only against the virtual WiCAN (`wican-flash-sim`) |
+| The web UI's WiCAN route | on hardware: a TCM dry run (T-0022-20) matches, 320 records in 30 s; the two-part write below was started from the page |
+| A dry run of both parts in one power cycle | **refused**: the engine loader did not answer after the TCM's compare (bench, November 29, 2026) |
+| Both parts of a write in one power cycle on a WiCAN | on hardware (T-0022-20 from the page, November 29, 2026): TCM erase and records 39.7 s, verify 30.7 s, `65`; the engine records loaded in 11.5 s, then its login; engine erase and records 68.8 s, verify 68.9 s; both cores boot and identify, with the same trouble codes as before |
 | Writing a part again in the same power cycle | **assumed**: `VirtualProgram.Restartable`, never seen on a loader |
 | `recover` | **simulator only** |
 | Berry heap under the WiCAN's PSRAM | simulator, capped at 2.0 MB (peak 1.67 MB for T-0022-20's two parts) |
