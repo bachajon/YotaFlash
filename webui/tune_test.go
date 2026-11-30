@@ -79,6 +79,7 @@ func TestTuneEditFinalizeWriteReadBack(t *testing.T) {
 	waitEvent(t, job, "confirm")
 	confirmRun(t, h, job, writePhrase)
 	waitEvent(t, job, "done")
+	waitForAdapterRelease(t, h)
 	query := startVirtualRead(t, h)
 	call(t, h, "GET", "/api/read/stream"+query, "", "", 200)
 	if got := call(t, h, "GET", "/api/read/download"+query, "", "", 200).Body.Bytes(); !bytes.Equal(got, tuned) {

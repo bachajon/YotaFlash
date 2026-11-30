@@ -182,6 +182,7 @@ func TestIntegrationVirtualECUProfileWrites(t *testing.T) {
 	waitEvent(t, job, "confirm")
 	confirmRun(t, h, job, writePhrase)
 	waitEvent(t, job, "done")
+	waitForAdapterRelease(t, h)
 	if !bytes.Equal(h.virtualImage(), target) || !h.sim.Gateway {
 		t.Fatal("the gateway profile's virtual write did not land")
 	}
