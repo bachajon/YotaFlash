@@ -81,6 +81,14 @@ func waitEvent(t *testing.T, job *writeJob, kind string) event {
 	}
 }
 
+// A terminal event can arrive while the worker is still closing the adapter.
+// Wait for it to release the lock before starting the next operation.
+func waitForAdapterRelease(t *testing.T, h *backend) {
+	t.Helper()
+	waitUntil(t, h.adapter.TryLock)
+	h.adapter.Unlock()
+}
+
 func confirmRun(t *testing.T, h *backend, job *writeJob, phrase string) {
 	t.Helper()
 	body, _ := json.Marshal(map[string]string{"phrase": phrase})
@@ -188,6 +196,7 @@ func TestIntegrationWriteRejectsWrongPhraseAndAbort(t *testing.T) {
 		if e["recoverable"] != false {
 			t.Fatalf("a run stopped before erase must not be recoverable: %v", e)
 		}
+		waitForAdapterRelease(t, h)
 		call(t, h, "POST", "/api/write/confirm?job="+job.id, `{"phrase":"x"}`, h.token, 409)
 		if pending, active := status(t, h); pending != nil || active {
 			t.Fatalf("stale state after a declined run: %+v %v", pending, active)
@@ -277,6 +286,7 @@ func TestIntegrationInterruptedWriteRecovers(t *testing.T) {
 	if e := waitEvent(t, job, "error"); e["recoverable"] != true {
 		t.Fatalf("interruption after the journal must be recoverable: %v", e)
 	}
+	waitForAdapterRelease(t, h)
 	pending, _ := status(t, h)
 	if pending == nil || pending.Transport != "sim://" || pending.Calibration != "89663-04B82-" || pending.Phase != "flash_started" {
 		t.Fatalf("pending = %+v", pending)
@@ -310,6 +320,7 @@ func TestConfirmationNeedsTheHold(t *testing.T) {
 	confirmRun(t, h, job, writePhrase)
 	waitEvent(t, job, "done")
 
+	waitForAdapterRelease(t, h)
 	job = startRun(t, h, "/api/write?transport=sim%3A%2F%2F", programFixture(t))
 	waitEvent(t, job, "confirm")
 	call(t, h, "POST", "/api/write/abort?job="+job.id, "", h.token, 200)
@@ -338,10 +349,12 @@ func TestIntegrationVirtualDumpWritesBackAndReadsBack(t *testing.T) {
 		t.Fatalf("the virtual ECM's own dump must be writable: %+v", check)
 	}
 	for _, image := range [][]byte{dump, programFixture(t)} {
+		waitForAdapterRelease(t, h)
 		job := startRun(t, h, "/api/write?transport=sim%3A%2F%2F", image)
 		waitEvent(t, job, "confirm")
 		confirmRun(t, h, job, writePhrase)
 		waitEvent(t, job, "done")
+		waitForAdapterRelease(t, h)
 		if got := readBack(); !bytes.Equal(got, image) {
 			t.Fatal("readback differs from the image just written")
 		}
@@ -413,6 +426,7 @@ func TestIntegrationVirtualCUWUpdate(t *testing.T) {
 	}
 	confirmRun(t, h, downgrade, writePhrase)
 	waitEvent(t, downgrade, "done")
+	waitForAdapterRelease(t, h)
 	job := startRun(t, h, "/api/write?transport=sim%3A%2F%2F", data)
 	if e := waitEvent(t, job, "confirm"); e["from"] != "89663-04B81-" || e["calibration"] != "89663-04B82-" || e["downgrade"] != false || e["cuw"] != true {
 		t.Fatalf("confirm event = %v", e)
@@ -473,12 +487,7 @@ func TestWriteReportsDoneBeforeTheAdapterCloses(t *testing.T) {
 	}
 	time.Sleep(1100 * time.Millisecond)
 	once.Do(func() { close(release) })
-	for deadline := time.Now().Add(5 * time.Second); !h.adapter.TryLock(); time.Sleep(10 * time.Millisecond) {
-		if time.Now().After(deadline) {
-			t.Fatal("the adapter stayed held after closing")
-		}
-	}
-	h.adapter.Unlock()
+	waitForAdapterRelease(t, h)
 	if log := string(h.traffic.download()); !strings.Contains(log, "closing the adapter took 1.") {
 		t.Fatalf("no slow-close note in the console log:\n%s", log[max(0, len(log)-400):])
 	}

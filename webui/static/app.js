@@ -1109,6 +1109,7 @@ async function setWriteImage(name, data) {
     toast('Could not check the image: ' + e, 'error');
   }
   updateWriteButton();
+  return wready;
 }
 
 function setStep(index) {

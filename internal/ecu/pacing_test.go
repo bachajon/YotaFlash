@@ -34,8 +34,8 @@ func (l *pacingLink) Receive(time.Time) (Frame, error) {
 
 func (*pacingLink) Close() error { return nil }
 
-// With STmin 0, consecutive frames keep the requested average spacing; a
-// receiver's STmin holds between every two frames.
+// With STmin 0, frames may go out just ahead of schedule when less than a
+// millisecond is left to wait. A receiver's STmin holds between every pair.
 func TestConsecutiveFramePacing(t *testing.T) {
 	piece := make([]byte, 1024) // a first frame and 146 consecutive frames
 	l := &pacingLink{}
@@ -46,9 +46,13 @@ func TestConsecutiveFramePacing(t *testing.T) {
 	if len(l.sent) != 147 {
 		t.Fatalf("%d frames", len(l.sent))
 	}
-	elapsed := l.sent[146].Sub(l.sent[1])
-	if want := 145 * 300 * time.Microsecond; elapsed < want*9/10 || elapsed > want*4 {
-		t.Fatalf("145 gaps took %v, want about %v", elapsed, want)
+	// The schedule starts after the first frame gets flow control. The host
+	// may wake a timer late, so only an early frame violates the schedule.
+	for i, sent := range l.sent[1:] {
+		elapsed := sent.Sub(l.sent[0])
+		if due := time.Duration(i) * b.frameGap; elapsed < due-time.Millisecond {
+			t.Fatalf("consecutive frame %d sent at %v, due at %v", i+1, elapsed, due)
+		}
 	}
 
 	l = &pacingLink{stmin: 3}
@@ -56,8 +60,11 @@ func TestConsecutiveFramePacing(t *testing.T) {
 	if err := b.sendPDU(1, 2, make([]byte, 20), time.Second); err != nil {
 		t.Fatal(err)
 	}
-	if gap := l.sent[2].Sub(l.sent[1]); len(l.sent) != 3 || gap < 3*time.Millisecond {
-		t.Fatalf("STmin 3 ms: %d frames, gap %v", len(l.sent), gap)
+	if len(l.sent) != 3 {
+		t.Fatalf("STmin 3 ms: got %d frames, want 3", len(l.sent))
+	}
+	if gap := l.sent[2].Sub(l.sent[1]); gap < 3*time.Millisecond {
+		t.Fatalf("STmin 3 ms: gap %v", gap)
 	}
 }
 
