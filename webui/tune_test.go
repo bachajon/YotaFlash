@@ -19,6 +19,15 @@ import (
 	"github.com/bachajon/YotaFlash/internal/tune"
 )
 
+func TestTuneRuntimeAssets(t *testing.T) {
+	h := writeBackend(t)
+	for _, name := range []string{"editor.js", "worker.js", "editor.css", "flash-shell.css", "LICENSE.txt", "NOTICE.txt"} {
+		if call(t, h, "GET", "/static/tunerbro/"+name, "", "", 200).Body.Len() == 0 {
+			t.Fatalf("empty Tune asset %s", name)
+		}
+	}
+}
+
 func openTune(t *testing.T, h *backend, image []byte) tune.Summary {
 	t.Helper()
 	var summary tune.Summary
@@ -70,6 +79,7 @@ func TestTuneEditFinalizeWriteReadBack(t *testing.T) {
 	waitEvent(t, job, "confirm")
 	confirmRun(t, h, job, writePhrase)
 	waitEvent(t, job, "done")
+	waitForAdapterRelease(t, h)
 	query := startVirtualRead(t, h)
 	call(t, h, "GET", "/api/read/stream"+query, "", "", 200)
 	if got := call(t, h, "GET", "/api/read/download"+query, "", "", 200).Body.Bytes(); !bytes.Equal(got, tuned) {
@@ -273,6 +283,20 @@ func TestTuneSavesEveryBuiltinCalibration(t *testing.T) {
 				t.Fatalf("%s: the write check says %v", calibration, check.OK)
 			}
 		}
+	}
+}
+
+func TestEditorGetsOnlyAMatchingLocalDefinition(t *testing.T) {
+	h := testBackend()
+	const path = "/api/tune/definition"
+	call(t, h, "POST", path, string(h.virtualImage()), "", 403)
+	call(t, h, "POST", path, string(h.virtualImage()), h.token, 409)
+	call(t, h, "POST", path, string(make([]byte, 0x200000)), h.token, 204)
+	image := headerImage(t, "89663-04B83-")
+	response := call(t, h, "POST", path, string(image), h.token, 200)
+	source, err := tune.BuiltinFor("89663-04B83-").Original()
+	if err != nil || !bytes.Equal(response.Body.Bytes(), source) {
+		t.Fatal("expected the original XDF after checking the table layout", err)
 	}
 }
 

@@ -1,0 +1,47 @@
+MIT License
+
+Copyright (c) 2026 YotaFlash contributors
+Copyright (c) 2026 GitHub Inc. (Octicons mark-github icon)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Per-file sources for the MIT-derived work
+packages/core/src/model.ts                  internal/tune/tune.go in both hosts
+packages/core/src/values.ts                 webui/static/tune.js in both hosts
+packages/core/src/session.ts                webui/static/tune.js in both hosts
+packages/core/src/families.ts               internal/tune/combined.go in both hosts
+packages/core/src/scanner.ts                YotaFlash internal/tune/tune.go and defs.go
+packages/core/src/patches.ts                YamaFlash internal/tune/patches.go and YotaFlash internal/tune/toggles.go
+packages/core/src/platforms/                YotaFlash internal/firmware/checksum.go and YamaFlash internal/yamaha/yamaha.go
+packages/core/src/xdf/                      internal/tune/xdf.go in both hosts
+packages/core/src/layout.ts                 YotaFlash internal/tune/builtin.go (layout checks)
+examples/plain-host/style.css               YamaFlash webui/static/style.css
+
+packages/editor/src/Grid.tsx                both hosts webui/static/tune.js
+packages/editor/src/Plot.tsx                both hosts webui/static/tuneplot.js
+packages/editor/src/{Inspector,Changes}.tsx both hosts webui/static/tunehex.js and tunedefs.js
+packages/editor/src/editor.css              both hosts webui/src/style.css (palette)
+
+The GitHub mark in packages/editor/src/Landing.tsx is from Primer Octicons
+(https://github.com/primer/octicons), under the MIT license above.
+
+The distribution includes Preact (MIT), saxes (ISC and upstream notices), and
+xmlchars (MIT).
+The build copies their license files alongside the bundled scripts.
+The native JSON validator is generated using Ajv (MIT).

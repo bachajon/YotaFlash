@@ -4,6 +4,8 @@
 @import "tailwindcss" source(none);
 @source "../static/index.html";
 @source "../static/*.js";
+/* Native controls rendered by the embedded Tune toolbar. */
+@source inline("btn btn-primary btn-soft btn-sm btn-error btn-ghost btn-active join join-item");
 
 @plugin "daisyui" {
   themes: false;

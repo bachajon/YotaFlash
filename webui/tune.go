@@ -66,6 +66,26 @@ func (b *backend) serveTune(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch r.URL.Path {
+	case "/api/tune/definition":
+		// A recognized ID alone is insufficient. Virtual and revised images
+		// can have that ID with different tables.
+		pack := tune.BuiltinFor(firmware.Calibration(image))
+		if pack == nil {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		if err := pack.Check(image); err != nil {
+			failure(w, http.StatusConflict, err)
+			return
+		}
+		file, err := pack.Original()
+		if err != nil {
+			failure(w, http.StatusInternalServerError, err)
+			return
+		}
+		w.Header().Set("Content-Type", "application/xml; charset=utf-8")
+		w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": pack.File()}))
+		w.Write(file)
 	case "/api/tune/open":
 		reply(w, 200, tuneOpenReply(image))
 	case "/api/tune/toggles":
