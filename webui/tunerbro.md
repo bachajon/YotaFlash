@@ -2,7 +2,7 @@
 
 The Tune route lazy-loads the ESM editor from the Go executable. The editor mounts once and keeps its session across page changes. The runtime, worker and styles live under `webui/static/tunerbro/`. The host adapter lives in `webui/static/tune-host.js`. Opening Tune and using the synthetic demo work offline. The welcome screen and toolbar use the host’s native buttons and typography. The workspace uses the original YotaFlash system fonts. Table values are right-aligned in 26 px rows with 12 px monospace numerals. The table, floating plot, Constants, Hex and Diffs share one editing session.
 
-The embedded TunerBro source revision is [`ff6c59f`](https://github.com/bachajon/tunerbro/tree/ff6c59f0243e4ee200378ca8735f4b3df2c2faa3). The runtime carries AGPL-3.0-or-later and the included third-party notices. [License](static/tunerbro/LICENSE.txt) · [Notices](static/tunerbro/NOTICE.txt)
+The embedded TunerBro source revision is [`3858d4a`](https://github.com/bachajon/tunerbro/tree/3858d4aad9a1a64e9256d36e6476559ce86f7d1b). The runtime carries AGPL-3.0-or-later and the included third-party notices. [License](static/tunerbro/LICENSE.txt) · [Notices](static/tunerbro/NOTICE.txt)
 
 ## Reproduce the embedded files
 
