@@ -8,15 +8,20 @@ Confirmed on several **2016-2020 Toyota Tacoma 3.5L V6 (2GR-FKS) ECUs**. The sam
 shared across a wide range of same-generation Toyota/Lexus engine ECUs.
 
 <p align="center">
+  <img src="docs/screenshots/write-complete.webp" width="32%" alt="A CUW update written to the TCM and the engine on the WiCAN Pro, every record verified" title="Write on the WiCAN Pro: both cores, verified">
   <img src="docs/screenshots/read-complete.webp" width="32%" alt="Read ECU: the engine read on the WiCAN Pro, with its identity, SHA-256 and the dump to download" title="Read: identity, SHA-256 and the dump">
-  <img src="docs/screenshots/diagnostics.webp" width="32%" alt="Diagnostics: trouble codes and emission readiness monitors" title="Diagnostics: trouble codes and readiness">
   <img src="docs/screenshots/tune-maps.webp" width="32%" alt="Tune: a calibration map as a table and a 3D surface" title="Tune: maps and 3D surfaces">
 </p>
 <p align="center">
-  <img src="docs/screenshots/read-wican.webp" width="24%" alt="A 2 MiB engine read running on the WiCAN Pro" title="A read running on the WiCAN Pro">
+  <img src="docs/screenshots/write-checks.webp" width="24%" alt="The power cycle before a write: checks, key off, wait, key on" title="The power cycle before a write">
+  <img src="docs/screenshots/write-wican.webp" width="24%" alt="A write running on the WiCAN Pro, the engine's verify pass under way" title="A write running on the WiCAN Pro">
+  <img src="docs/screenshots/diagnostics.webp" width="24%" alt="Diagnostics: trouble codes and emission readiness monitors" title="Diagnostics: trouble codes and readiness">
   <img src="docs/screenshots/can-console.webp" width="24%" alt="CAN Console with read-only UDS and OBD requests, and the bus monitor" title="CAN Console and bus monitor">
-  <img src="docs/screenshots/tune-hex.webp" width="24%" alt="Tune: the hex editor" title="Tune: hex editor">
-  <img src="docs/screenshots/virtual-ecu.webp" width="24%" alt="Virtual ECU: the vehicle profile and the network listener" title="Virtual ECU and listener">
+</p>
+<p align="center">
+  <img src="docs/screenshots/read-wican.webp" width="32%" alt="A 2 MiB engine read running on the WiCAN Pro" title="A read running on the WiCAN Pro">
+  <img src="docs/screenshots/tune-hex.webp" width="32%" alt="Tune: the hex editor" title="Tune: hex editor">
+  <img src="docs/screenshots/virtual-ecu.webp" width="32%" alt="Virtual ECU: the vehicle profile and the network listener" title="Virtual ECU and listener">
 </p>
 
 ### 🚗 Will it work on your Toyota / Lexus?
