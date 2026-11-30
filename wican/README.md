@@ -5,7 +5,9 @@ script engine: a Toyota CUW update, or one BIN (an engine or TCM image, a tune i
 It also reads either core's whole flash into the WiCAN's SD card.
 Once a run starts, it no longer depends on this computer or its network link. YotaFlash
 checks the CUW, identifies the ECU, applies its gates, stages the records on the WiCAN's SD
-card and follows the run.
+card, reads each staged file back to compare it, and follows the run. The script uses only the
+transport, SD and run bindings: it computes no checksum in C, and an ECU image's own checksums are
+corrected on the computer before anything is staged.
 
 The sequence is Toyota's CUW update as `ecu.ProgramCUW` sends it:
 
@@ -80,8 +82,9 @@ yotaflash wican write -device <wican-ip> -image "cuw/T-0022-20 - 04B33.cuw" -mod
 - **`read [-module engine|transmission] [-size auto|1.28M|1.5M|2M] -out <file>`** reads a
   core's flash on the WiCAN: `10 03`, `23 15 01` in 250-byte blocks, `10 01`, with no arm and
   no cold boot. The WiCAN appends the image to `/sd/yotaflash/<job>/<part>-read.bin` 16 KB at a
-  time and logs the size, the Adler-32 of the bytes it received and the file's SHA-256. YotaFlash
-  then downloads the file and checks all three. A `7F 23 7F` (the ECU left its extended session)
+  time and logs the size and two word sums of the bytes it received (Fletcher's, over 32-bit
+  words, in Berry). YotaFlash then downloads the file and checks both. A `7F 23 7F` (the ECU left
+  its extended session)
   enters `10 03` again. Ctrl-C stops the run. In the web UI, **Read** reads this way while
   **WiCAN Pro** is picked.
 - **`follow`** re-attaches to the WiCAN's current or last run, for example after this computer
@@ -135,6 +138,7 @@ meatpi-components' script_engine README, "Memory in a long pass").
 | `recover` | **simulator only** |
 | Berry heap under the WiCAN's PSRAM | simulator, capped at 2.0 MB (peak 1.67 MB for T-0022-20's two parts) |
 | `read` | simulator: engine 2 MiB and TCM byte-exact, a session drop, Stop; heap peak 174 KB. On hardware: the bench engine's 2 MiB over WiFi in 995 s on the WiCAN, size found, no block asked twice, byte-identical to its 04B33 image. A TCM read has not run on hardware yet |
+| The script with no checksum or request bindings (meatpi-components#18 at `1754b05`: 18 `flash_*` bindings) | on hardware (ELF `c5ab550223db82a9`, November 29, 2026): T-0022-20 written to both cores in one run (TCM 39 s plus a 30 s verify, engine 68 s plus 69 s), both boot and identify with the same trouble codes; an engine read of 2 MiB in 1002 s, its word sums matching the download |
 
 ## The simulator
 

@@ -1,7 +1,7 @@
 package wicanjob
 
 import (
-	"crypto/sha256"
+	"encoding/binary"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -131,7 +131,7 @@ func (j Job) Stage() (map[string][]byte, map[string]any, error) {
 		if p.BIN() && (len(p.Finalizer) != 5 || p.Finalizer[0] != 0x55 || len(p.Target) != 36) {
 			return nil, nil, fmt.Errorf("the %s BIN part needs its 55 finalizer and destination identity", name)
 		}
-		file, sum, err := EncodeRecordsWithHeader(p.Header, p.Records, p.Transformed)
+		file, _, err := EncodeRecordsWithHeader(p.Header, p.Records, p.Transformed)
 		if err != nil {
 			return nil, nil, fmt.Errorf("%s records: %w", name, err)
 		}
@@ -139,11 +139,9 @@ func (j Job) Stage() (map[string][]byte, map[string]any, error) {
 			params[name+"_kind"] = "bin"
 			params[name+"_finalizer"] = strings.ToUpper(hex.EncodeToString(p.Finalizer))
 		}
-		digest := sha256.Sum256(file)
+		// Upload reads every staged file back, so the script checks none
 		files[j.RecordsPath(p)] = file
 		params[name+"_records"] = j.RecordsPath(p)
-		params[name+"_sha256"] = hex.EncodeToString(digest[:])
-		params[name+"_adler32"] = sum
 		params[name+"_installed"] = strings.ToUpper(hex.EncodeToString(p.Installed))
 		params[name+"_aux"] = strings.ToUpper(hex.EncodeToString(p.Aux))
 		if len(p.Target) == 36 {
@@ -165,30 +163,41 @@ type Identity struct {
 	Mirrored bool   // the block at the end of flash is the same
 }
 
-// ReadLine is what a read run logged at its end: "read <part> <size>
-// <Adler-32 of the bytes received> <SHA-256 of the file on the SD card>".
+// ReadLine is what a read run logged at its end: "read <part> <size> <sums>",
+// sums being WordSum's two sums of the bytes it received, s2 then s1, as 16
+// hex digits.
 type ReadLine struct {
-	Module  string
-	Size    int
-	Adler32 uint32
-	SHA256  string
+	Module string
+	Size   int
+	Sums   uint64 // s2<<32 | s1
 }
 
 // ParseRead reads a read run's last line.
 func ParseRead(line string) (ReadLine, bool) {
 	f := strings.Fields(line)
-	if len(f) != 5 || f[0] != "read" || len(f[3]) != 8 || len(f[4]) != 64 {
+	if len(f) != 4 || f[0] != "read" || len(f[3]) != 16 {
 		return ReadLine{}, false
 	}
 	var r ReadLine
-	if _, err := fmt.Sscanf(f[2]+" "+f[3], "%d %x", &r.Size, &r.Adler32); err != nil || r.Size <= 0 {
+	if _, err := fmt.Sscanf(f[2]+" "+f[3], "%d %x", &r.Size, &r.Sums); err != nil || r.Size <= 0 {
 		return ReadLine{}, false
 	}
-	if _, err := hex.DecodeString(f[4]); err != nil {
-		return ReadLine{}, false
-	}
-	r.Module, r.SHA256 = f[1], strings.ToLower(f[4])
+	r.Module = f[1]
 	return r, true
+}
+
+// WordSum is the read script's check: Fletcher's two sums over the data's
+// 32-bit little-endian words (a short tail padded with zeros), both mod 2^32,
+// s1 += word, s2 += s1. It returns s2<<32 | s1.
+func WordSum(data []byte) uint64 {
+	var s1, s2 uint32
+	for i := 0; i < len(data); i += 4 {
+		var w [4]byte
+		copy(w[:], data[i:])
+		s1 += binary.LittleEndian.Uint32(w[:])
+		s2 += s1
+	}
+	return uint64(s2)<<32 | uint64(s1)
 }
 
 // ParseReading reads a read run's first line, "reading <part> into <path>".

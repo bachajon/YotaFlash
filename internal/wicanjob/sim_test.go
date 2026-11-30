@@ -552,22 +552,6 @@ func TestScriptRefusesOtherECU(t *testing.T) {
 }
 
 // A staged file that changed after the job was made is refused.
-func TestScriptRefusesChangedFile(t *testing.T) {
-	u := update(t)
-	sel, _ := u.Select("transmission")
-	sd := t.TempDir()
-	v := bench(t, u)
-	_, params := jobFor(t, v, sel, ModeWrite, sd)
-	path := filepath.Join(sd, "yotaflash/test/transmission.yfr")
-	data, _ := os.ReadFile(path)
-	data[len(data)-1] ^= 1
-	os.WriteFile(path, data, 0o644)
-	link := &tap{Link: v}
-	res := runSim(t, link, sd, params, simHooks{})
-	if res.ok || !logHas(res, "SHA-256 differs") || len(link.sent) != 0 {
-		t.Fatalf("a changed file was used: %v %s (%d frames)", res.ok, res.text, len(link.sent))
-	}
-}
 
 // An arm the ECM refuses stops before the commit.
 func TestScriptArmRefused(t *testing.T) {

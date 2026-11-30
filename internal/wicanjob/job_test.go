@@ -53,10 +53,16 @@ func TestStageParams(t *testing.T) {
 	if _, ok := files["/sd/yotaflash/x/transmission.yfr"]; !ok || len(files) != 2 {
 		t.Fatalf("files %v", len(files))
 	}
-	for _, k := range []string{"mode", "parts", "gap_us", "transmission_records", "transmission_sha256",
-		"transmission_adler32", "transmission_size", "transmission_installed", "transmission_aux", "transmission_verify"} {
+	for _, k := range []string{"mode", "parts", "gap_us", "transmission_records", "transmission_size",
+		"transmission_installed", "transmission_aux", "transmission_verify"} {
 		if _, ok := params[k]; !ok {
 			t.Errorf("no param %s", k)
+		}
+	}
+	// Upload reads the staged files back; the script checks no checksum
+	for _, k := range []string{"transmission_sha256", "transmission_adler32"} {
+		if _, ok := params[k]; ok {
+			t.Errorf("param %s staged", k)
 		}
 	}
 	if params["parts"] != "transmission" || params["transmission_installed"] != strings.Repeat("20", 36) {
