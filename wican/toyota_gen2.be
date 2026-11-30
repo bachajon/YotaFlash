@@ -43,8 +43,8 @@
 #   read     one part's whole flash, as YotaFlash reads it (10 03, 23 15 01
 #            in 250-byte blocks, 10 01), into read_path on the SD card. It
 #            logs "reading <part> into <read_path>" first, then "ids <part>
-#            <22 F1 81 reply>" and, at the end, "read <part>
-#            <size> <Adler-32 of the bytes received> <SHA-256 of the file>".
+#            <22 F1 81 reply>" and, at the end, "read <part> <size> <s2 s1>":
+#            Fletcher's sums over the bytes' 32-bit words (word_sum).
 #            Without <part>_size the size is found as YotaFlash's read finds
 #            it: the identity block at 0x1000 mirrored at one flash end.
 #            Nothing is armed or committed: Stop ends it at once.
@@ -56,8 +56,6 @@
 #   read_path          read: the /sd/... file the image is written to (replaced)
 #   gap_us             frame spacing on the loaders, 250..1000 (default 300)
 #   <part>_records     /sd/... records file (format below)
-#   <part>_sha256      SHA-256 of that file, 64 hex characters
-#   <part>_adler32     Adler-32 of its record bytes (the file header's too)
 #   <part>_size        flash size: 0x200000 or 0x180000 engine, 0x140000 TCM
 #   <part>_installed   72 hex characters: the 36-byte identity block at 0x1000
 #                      YotaFlash approved for this ECU (password, calibration)
@@ -85,7 +83,8 @@
 #   6   u16 flags: bit 0 = transformed ZV (OEM CUW records); bit 1 = a BIN's
 #       header record comes first, ahead of the count's flash records
 #   8   u32 total record bytes
-#   12  u32 Adler-32 of the record bytes
+#   12  u32 Adler-32 of the record bytes (YotaFlash's; the script does not
+#       check it: YotaFlash reads each staged file back before the run)
 #   16  u32 length of each record
 #   ..  the records back to back, each one 4 KiB page as the loader takes it
 
@@ -224,19 +223,29 @@ end
 # A request and its reply, as YotaFlash's diagnostic() takes them: the positive
 # reply to the request's service (and sub-function for 10 and 27) is the answer,
 # 7F for the service with any NRC but 78 is a refusal, anything else is skipped.
-# Returns ['ok', reply], ['refused', reply] or ['timeout', nil].
+# 7F xx 78 (response pending) waits timeout again. Replies an earlier request
+# left behind are dropped before sending; flow control that never comes is a
+# timeout. Returns ['ok', reply], ['refused', reply] or ['timeout', nil].
 def diag(h, req, timeout)
+  while flash_recv(h, 0) != nil end
+  try
+    flash_send(h, req, timeout)
+  except .. as e, m
+    if e == 'flash_error' && m == 'ESP_ERR_TIMEOUT' return ['timeout', nil] end
+    raise e, m
+  end
   var until = now_ms() + timeout
-  var r = flash_request(h, req, timeout, {'raw': true, 'pending_ms': timeout})
   while true
+    var left = until - now_ms()
+    var r = left > 0 ? flash_recv(h, left) : nil
     if r == nil return ['timeout', nil] end
     var n = r.size()
     var echo = (req[0] != 0x10 && req[0] != 0x27) || (n >= 2 && r[1] == req[1])
     if n >= 1 && r[0] == req[0] + 0x40 && echo return ['ok', r] end
-    if n >= 3 && r[0] == 0x7F && r[1] == req[0] && r[2] != 0x78 return ['refused', r] end
-    var left = until - now_ms()
-    if left <= 0 return ['timeout', nil] end
-    r = flash_recv(h, left)
+    if n >= 3 && r[0] == 0x7F && r[1] == req[0]
+      if r[2] != 0x78 return ['refused', r] end
+      until = now_ms() + timeout
+    end
   end
 end
 
@@ -741,9 +750,6 @@ def part_of(name, mode)
   end
   if mode == 'identify' || mode == 'read' return part end
   part['path'] = p_str(name + '_records', nil)
-  part['sha256'] = string.tolower(p_str(name + '_sha256', nil))
-  if !is_hex(part['sha256'], 32) fail(name + '_sha256 must be 64 hex characters') end
-  part['adler32'] = p_int(name + '_adler32', nil, 0, 0xFFFFFFFF)
   part['installed'] = p_hex(name + '_installed', 36, true)
   part['aux'] = p_hex(name + '_aux', 2, false)
   part['verify'] = p_str(name + '_verify', 'match')
@@ -762,11 +768,6 @@ def part_of(name, mode)
   return part
 end
 
-def check_file(part)
-  var got = flash_file_sha256(part['path'])
-  if got == nil fail('cannot read ' + part['path']) end
-  if string.tolower(got) != part['sha256'] fail(part['path'] + ' is not the staged file (SHA-256 differs)') end
-end
 
 # The part's records, read into memory, so the SD card is not read while a
 # core is being written.
@@ -781,9 +782,7 @@ def load(part)
   var count = head.get(4, -2)
   var flags = head.get(6, -2)
   var total = head.get(8, -4) & 0xFFFFFFFF   # get() of 4 bytes is signed
-  var adler = head.get(12, -4) & 0xFFFFFFFF
   if count != part['size'] / 4096 fail(path + ': ' + str(count) + ' records for ' + str(part['size'] / 4096) + ' pages') end
-  if adler != part['adler32'] fail(path + ': its Adler-32 is not the job\'s') end
   var has_header = (flags & 2) != 0
   if has_header != (part['kind'] == 'bin')
     fail(path + (has_header ? ': a BIN\'s records, for a CUW part' : ': no header record, for a BIN part'))
@@ -793,7 +792,6 @@ def load(part)
   if lens == nil || lens.size() != 4 * n_all fail(path + ': short index') end
   var off = 16 + 4 * n_all
   if flash_file_size(path) != off + total fail(path + ': its size does not match its index') end
-  var a = 1
   var sum = 0
   var records = []
   for i: 0 .. n_all - 1
@@ -805,7 +803,6 @@ def load(part)
       var c = n - k < PIECE ? n - k : PIECE
       var b = flash_file_read(path, off + k, c)
       if b == nil || b.size() != c fail(path + ': read error at ' + str(off + k)) end
-      a = flash_adler32(b, a)
       pieces.push(b)
       k += c
     end
@@ -813,7 +810,7 @@ def load(part)
     off += n
     sum += n
   end
-  if sum != total || a != adler fail(path + ': the records read back differ from their checksum') end
+  if sum != total fail(path + ': its records do not add up to its index') end
   flash_log(label + ': ' + str(count) + ' records, ' + str(total) + ' bytes' + (has_header ? ' with the header record' : ''))
   var rec = {'pieces': records, 'count': count, 'bytes': total, 'transformed': (flags & 1) == 1}
   if has_header
@@ -952,6 +949,29 @@ def detect_size(h, what)
   return found
 end
 
+# Fletcher's two sums over the image's 32-bit little-endian words (a short
+# tail padded with zeros), both mod 2^32: s1 += word, s2 += s1. YotaFlash sums
+# the downloaded file the same way, so a match covers the ECU's bytes through
+# this script, the SD card and the download. sums is [s1, s2].
+def word_sum(b, sums)
+  var s1 = sums[0]
+  var s2 = sums[1]
+  var n = b.size()
+  var i = 0
+  while i + 4 <= n
+    s1 = (s1 + b.get(i, 4)) & 0xFFFFFFFF   # get() of 4 bytes is signed
+    s2 = (s2 + s1) & 0xFFFFFFFF
+    i += 4
+  end
+  if i < n
+    var t = b[i .. n - 1]
+    while t.size() < 4 t.add(0, 1) end
+    s1 = (s1 + t.get(0, 4)) & 0xFFFFFFFF
+    s2 = (s2 + s1) & 0xFFFFFFFF
+  end
+  return [s1, s2]
+end
+
 # The part's whole flash into path, appended READ_FLUSH bytes at a time so a
 # 2 MiB image never sits in memory.
 def read_flash(part, sessions, path)
@@ -978,7 +998,7 @@ def read_flash(part, sessions, path)
     flash_log('ids ' + part['name'] + ' ' + b.tohex())
   end
   var buf = bytes(READ_FLUSH + READ_BLOCK)
-  var adler = 1
+  var sums = [0, 0]
   var off = 0
   var first = true
   var began = now_ms()
@@ -990,7 +1010,7 @@ def read_flash(part, sessions, path)
     buf .. r[1 .. n]
     off += n
     if buf.size() >= READ_FLUSH || off == total
-      adler = flash_adler32(buf, adler)
+      sums = word_sum(buf, sums)
       flash_file_write(path, buf, !first)
       first = false
       buf.clear()
@@ -1001,11 +1021,9 @@ def read_flash(part, sessions, path)
   diag(h, bytes('1001'), 2000)
   var took = (now_ms() - began) / 1000
   if flash_file_size(path) != total fail(path + ': the file is not ' + str(total) + ' bytes') end
-  var sha = flash_file_sha256(path)
-  if sha == nil fail('cannot read ' + path + ' back') end
   flash_log(what + ': ' + str(total) + ' bytes in ' + str(took) + ' s' +
             (read_retries > 0 ? ', ' + str(read_retries) + ' blocks asked again' : ''))
-  flash_log('read ' + part['name'] + ' ' + str(total) + ' ' + string.format('%08x', adler) + ' ' + string.tolower(sha))
+  flash_log('read ' + part['name'] + ' ' + str(total) + ' ' + string.format('%08x%08x', sums[1], sums[0]))
   return m['label'] + ' read: ' + str(total) + ' bytes'
 end
 
@@ -1067,8 +1085,6 @@ def run()
     return found.concat(', ')
   end
   if mode == 'read' return read_flash(parts[0], sessions, read_path) end
-  flash_phase('check')
-  for part: parts check_file(part) end
   var loaders = {}
   var programmed = []
   for part: parts

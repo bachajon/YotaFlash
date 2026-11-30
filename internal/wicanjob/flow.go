@@ -1,12 +1,10 @@
 package wicanjob
 
 import (
+	"bytes"
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
-	"hash/adler32"
 	"slices"
 	"sort"
 	"strings"
@@ -171,7 +169,8 @@ func Preflight(ctx context.Context, c *Client, mode string) error {
 }
 
 // Upload makes dir and uploads files in path order, calling note (when not
-// nil) before each.
+// nil) before each. It reads every file back and compares it with what it
+// sent, so the script on the WiCAN uses its copies without checking them.
 func Upload(ctx context.Context, c *Client, dir string, files map[string][]byte, note func(path string, size int)) error {
 	if err := c.Mkdir(ctx, dir); err != nil {
 		return err
@@ -187,6 +186,13 @@ func Upload(ctx context.Context, c *Client, dir string, files map[string][]byte,
 		}
 		if err := c.Upload(ctx, p, files[p]); err != nil {
 			return err
+		}
+		back, err := c.Download(ctx, p, len(files[p]))
+		if err != nil {
+			return fmt.Errorf("read back %s: %w", p, err)
+		}
+		if !bytes.Equal(back, files[p]) {
+			return fmt.Errorf("the WiCAN's copy of %s differs from what was sent", p)
 		}
 	}
 	return nil
@@ -287,8 +293,8 @@ func ReadingModule(st Status) (ecu.Module, bool) {
 // FollowRead follows a read run from the log cursor since (0: every line the
 // WiCAN still holds, to take over a run another program started), then
 // downloads the image from the SD card and checks it against the run's last
-// line: its size (size 0: any), the Adler-32 of the bytes the WiCAN received
-// and the SHA-256 of its file. logf gets each log line and show each status
+// line: its size (size 0: any) and the word sums of the bytes the WiCAN
+// received (WordSum). logf gets each log line and show each status
 // while the run goes on. When ctx ends the run is stopped.
 func FollowRead(ctx context.Context, c *Client, run, since int, m ecu.Module, size int, logf func(string), show func(Status)) (ReadResult, error) {
 	if since == 0 {
@@ -361,14 +367,11 @@ func FollowRead(ctx context.Context, c *Client, run, since int, m ecu.Module, si
 	if err != nil {
 		return out, fmt.Errorf("download %s (it stays on the WiCAN's card): %w", out.Path, err)
 	}
-	digest := sha256.Sum256(data)
 	switch {
 	case len(data) != end.Size:
 		return out, fmt.Errorf("download %s: %d bytes, the run read %d", out.Path, len(data), end.Size)
-	case hex.EncodeToString(digest[:]) != end.SHA256:
-		return out, fmt.Errorf("download %s: its SHA-256 is not the file's on the card", out.Path)
-	case adler32.Checksum(data) != end.Adler32:
-		return out, fmt.Errorf("%s: the file on the card differs from the bytes the WiCAN received (Adler-32)", out.Path)
+	case WordSum(data) != end.Sums:
+		return out, fmt.Errorf("download %s: it differs from the bytes the WiCAN received (word sums %016x, the run's %016x)", out.Path, WordSum(data), end.Sums)
 	}
 	out.Image = data
 	return out, nil

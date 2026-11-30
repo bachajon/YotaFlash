@@ -535,7 +535,7 @@ settings: the script engine on, **Allow reflash** on, and a max runtime of at le
   starting. Hovering over the **two-stage** badge explains the two stages.
 - **Reads.** **Read** runs on the WiCAN too. It reads the core's flash into its SD card
   (`10 03`, `23 15 01` in 250-byte blocks, `10 01`), then YotaFlash downloads the file and
-  checks its size, the Adler-32 of the bytes the WiCAN received, and the file's SHA-256. A
+  checks its size and two word sums of the bytes the WiCAN received. A
   dropped connection only delays the download. Cancel stops the run, since a read commits
   nothing. The ECU sets the pace at 115 ms for each block, so a 2 MiB engine read takes about 16
   minutes, as over any adapter. On November 29, 2026, the CLI read the bench engine this way over

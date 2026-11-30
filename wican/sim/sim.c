@@ -51,7 +51,6 @@
 #include "cJSON.h"
 #include "esp_err.h"
 #include "esp_timer.h"
-#include "psa/crypto.h"
 
 #include "script_engine_flash.h"
 #include "script_engine_obd.h"
@@ -351,17 +350,6 @@ static sess_t *session(int h)
     return (h >= 0 && h < SE_TP_SESSIONS && s_tp[h].used) ? &s_tp[h] : NULL;
 }
 
-void se_tp_flush(int h)
-{
-    sess_t *s = session(h);
-
-    if (s != NULL)
-    {
-        q_reset(s->sub);
-        se_tp_rx_init(&s->rx, s->rx.buf, s->rx.cap);
-    }
-}
-
 static esp_err_t await_fc(sess_t *s, int64_t deadline, uint8_t *bs, uint32_t *stmin_us)
 {
     int waits = 0;
@@ -562,38 +550,6 @@ esp_err_t se_raw_recv(const uint32_t *ids, size_t n_ids, uint32_t timeout_ms,
     }
 }
 
-bool se_raw_quiet(const uint32_t *ids, size_t n_ids, uint32_t window_ms,
-                  uint32_t timeout_ms)
-{
-    if (raw_open() != ESP_OK)
-    {
-        return false;
-    }
-
-    int64_t deadline = s_now + (int64_t)timeout_ms * 1000;
-    int64_t quiet_until = s_now + (int64_t)window_ms * 1000;
-    can_core_frame_t f;
-
-    while (true)
-    {
-        if (s_now >= quiet_until)
-        {
-            return true;
-        }
-        if (s_now >= deadline)
-        {
-            return false;
-        }
-
-        int64_t until = (quiet_until < deadline) ? quiet_until : deadline;
-
-        if (q_receive(s_raw_sub, &f, until) && id_match(ids, n_ids, f.id))
-        {
-            quiet_until = s_now + (int64_t)window_ms * 1000;
-        }
-    }
-}
-
 void se_tp_epilogue(void)
 {
     for (int h = 0; h < SE_TP_SESSIONS; h++)
@@ -736,148 +692,6 @@ esp_err_t se_file_write(const char *path, const uint8_t *d, size_t len, bool app
     size_t n = fwrite(d, 1, len, f);
     fclose(f);
     return n == len ? ESP_OK : ESP_FAIL;
-}
-
-/* ---- SHA-256 (flash_sha256, flash_file_sha256) --------------------------------- */
-
-typedef struct
-{
-    uint32_t h[8];
-    uint64_t n;
-    uint8_t  b[64];
-    size_t   k;
-} sha_t;
-
-static const uint32_t K[64] = {
-    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
-};
-
-#define ROR(x, n) (((x) >> (n)) | ((x) << (32 - (n))))
-
-static void sha_block(sha_t *s, const uint8_t *p)
-{
-    uint32_t w[64], a, b, c, d, e, f, g, h;
-
-    for (int i = 0; i < 16; i++)
-    {
-        w[i] = (uint32_t)p[4 * i] << 24 | (uint32_t)p[4 * i + 1] << 16 | (uint32_t)p[4 * i + 2] << 8 | p[4 * i + 3];
-    }
-    for (int i = 16; i < 64; i++)
-    {
-        uint32_t s0 = ROR(w[i - 15], 7) ^ ROR(w[i - 15], 18) ^ (w[i - 15] >> 3);
-        uint32_t s1 = ROR(w[i - 2], 17) ^ ROR(w[i - 2], 19) ^ (w[i - 2] >> 10);
-        w[i] = w[i - 16] + s0 + w[i - 7] + s1;
-    }
-    a = s->h[0]; b = s->h[1]; c = s->h[2]; d = s->h[3];
-    e = s->h[4]; f = s->h[5]; g = s->h[6]; h = s->h[7];
-    for (int i = 0; i < 64; i++)
-    {
-        uint32_t t1 = h + (ROR(e, 6) ^ ROR(e, 11) ^ ROR(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i];
-        uint32_t t2 = (ROR(a, 2) ^ ROR(a, 13) ^ ROR(a, 22)) + ((a & b) ^ (a & c) ^ (b & c));
-        h = g; g = f; f = e; e = d + t1; d = c; c = b; b = a; a = t1 + t2;
-    }
-    s->h[0] += a; s->h[1] += b; s->h[2] += c; s->h[3] += d;
-    s->h[4] += e; s->h[5] += f; s->h[6] += g; s->h[7] += h;
-}
-
-static void sha_init(sha_t *s)
-{
-    static const uint32_t iv[8] = { 0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
-                                    0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19 };
-    memcpy(s->h, iv, sizeof(iv));
-    s->n = 0;
-    s->k = 0;
-}
-
-static void sha_update(sha_t *s, const uint8_t *d, size_t n)
-{
-    for (size_t i = 0; i < n; i++)
-    {
-        s->b[s->k++] = d[i];
-        if (s->k == 64)
-        {
-            sha_block(s, s->b);
-            s->k = 0;
-        }
-    }
-    s->n += n;
-}
-
-static void sha_final(sha_t *s, uint8_t out[32])
-{
-    uint64_t bits = s->n * 8;
-    uint8_t one = 0x80, zero = 0;
-
-    sha_update(s, &one, 1);
-    while (s->k != 56)
-    {
-        sha_update(s, &zero, 1);
-    }
-    for (int i = 7; i >= 0; i--)
-    {
-        uint8_t v = (uint8_t)(bits >> (8 * i));
-        sha_update(s, &v, 1);
-    }
-    for (int i = 0; i < 8; i++)
-    {
-        out[4 * i] = (uint8_t)(s->h[i] >> 24);
-        out[4 * i + 1] = (uint8_t)(s->h[i] >> 16);
-        out[4 * i + 2] = (uint8_t)(s->h[i] >> 8);
-        out[4 * i + 3] = (uint8_t)s->h[i];
-    }
-}
-
-psa_status_t psa_crypto_init(void) { return PSA_SUCCESS; }
-
-psa_status_t psa_hash_compute(psa_algorithm_t alg, const uint8_t *in, size_t n,
-                              uint8_t *hash, size_t size, size_t *length)
-{
-    sha_t s;
-
-    if (alg != PSA_ALG_SHA_256 || size < 32)
-    {
-        return -1;
-    }
-    sha_init(&s);
-    sha_update(&s, in, n);
-    sha_final(&s, hash);
-    *length = 32;
-    return PSA_SUCCESS;
-}
-
-esp_err_t se_file_sha256(const char *path, char hex[65])
-{
-    char p[512];
-    host_path(path, p, sizeof(p));
-    FILE *f = fopen(p, "rb");
-    if (f == NULL)
-    {
-        return ESP_ERR_NOT_FOUND;
-    }
-
-    sha_t s;
-    uint8_t buf[4096], out[32];
-    size_t n;
-
-    sha_init(&s);
-    while ((n = fread(buf, 1, sizeof(buf), f)) > 0)
-    {
-        sha_update(&s, buf, n);
-    }
-    fclose(f);
-    sha_final(&s, out);
-    for (int i = 0; i < 32; i++)
-    {
-        sprintf(hex + 2 * i, "%02x", out[i]);
-    }
-    return ESP_OK;
 }
 
 /* ---- the rest of what the binding files link against -------------------------- */

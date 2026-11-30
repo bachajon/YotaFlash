@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"io"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -140,12 +142,12 @@ func TestReadStageRefusesSize(t *testing.T) {
 }
 
 func TestParseRead(t *testing.T) {
-	sha := strings.Repeat("ab", 32)
-	r, ok := ParseRead("read engine 2097152 0a1b2c3d " + strings.ToUpper(sha))
-	if !ok || r.Module != "engine" || r.Size != 0x200000 || r.Adler32 != 0x0a1b2c3d || r.SHA256 != sha {
+	r, ok := ParseRead("read engine 2097152 0a1b2c3d4e5f6071")
+	if !ok || r.Module != "engine" || r.Size != 0x200000 || r.Sums != 0x0a1b2c3d4e5f6071 {
 		t.Fatalf("%+v %v", r, ok)
 	}
-	for _, bad := range []string{"read engine 2097152 0a1b2c3d", "read engine x 0a1b2c3d " + sha, "read engine 0 0a1b2c3d " + sha, "engine read: 2097152 bytes"} {
+	for _, bad := range []string{"read engine 2097152", "read engine x 0a1b2c3d4e5f6071", "read engine 0 0a1b2c3d4e5f6071",
+		"read engine 2097152 0a1b2c3d", "engine read: 2097152 bytes"} {
 		if _, ok := ParseRead(bad); ok {
 			t.Errorf("%q parsed", bad)
 		}
@@ -153,6 +155,20 @@ func TestParseRead(t *testing.T) {
 	m, reply, ok := ParseIDs("ids transmission 62F181013839")
 	if !ok || m != "transmission" || !bytes.Equal(reply, []byte{0x62, 0xf1, 0x81, 1, 0x38, 0x39}) {
 		t.Fatalf("%s % X %v", m, reply, ok)
+	}
+}
+
+// WordSum is Fletcher's two sums over little-endian 32-bit words, a short
+// tail padded with zeros, both wrapping at 2^32.
+func TestWordSum(t *testing.T) {
+	data := []byte{1, 0, 0, 0, 2, 0, 0, 0, 3}
+	// words 1, 2, 3: s1 = 1, 3, 6; s2 = 1, 4, 10
+	if got := WordSum(data); got != 10<<32|6 {
+		t.Fatalf("%x", got)
+	}
+	ff := bytes.Repeat([]byte{0xff}, 8) // two words of 2^32-1
+	if got := WordSum(ff); got != uint64(0xfffffffd)<<32|0xfffffffe {
+		t.Fatalf("wrap: %x", got)
 	}
 }
 
@@ -219,5 +235,37 @@ func TestVirtualReadTakeOver(t *testing.T) {
 	}
 	if _, ok := ReadingModule(Status{Running: true, Phase: "TCM: verify"}); ok {
 		t.Fatal("a verify reads as a read")
+	}
+}
+
+// corruptStore stands for a WiCAN that keeps a different copy of an upload.
+type corruptStore struct{ http.Handler }
+
+func (c corruptStore) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path == "/api/fs/upload" {
+		body, _ := io.ReadAll(r.Body)
+		if len(body) > 0 {
+			body[len(body)-1] ^= 1
+		}
+		r.Body = io.NopCloser(bytes.NewReader(body))
+		r.ContentLength = int64(len(body))
+	}
+	c.Handler.ServeHTTP(w, r)
+}
+
+// Upload reads each staged file back, so a WiCAN that stored something else
+// stops the job before the script runs (the script itself checks no checksum).
+func TestUploadReadsBack(t *testing.T) {
+	b := newBenchLink(bench(t, update(t)))
+	v, err := NewVirtual(simPath(t), func() ecu.Link { return b })
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(corruptStore{v})
+	t.Cleanup(func() { srv.Close(); v.Close() })
+	c := NewClient(srv.URL)
+	err = Upload(context.Background(), c, "/sd/yotaflash/x", map[string][]byte{"/sd/yotaflash/x/a.bin": []byte("records")}, nil)
+	if err == nil || !strings.Contains(err.Error(), "differs from what was sent") {
+		t.Fatalf("upload to a WiCAN that stores another copy: %v", err)
 	}
 }
