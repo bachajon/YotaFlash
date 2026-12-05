@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="en" data-theme="yotaflash">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>YotaFlash | Toyota &amp; Lexus ECU tools</title>
+    <meta
+      name="description"
+      content="Read, tune, flash and recover supported Toyota and Lexus Denso Gen-2 ECUs with YotaFlash. Explore the application, download a release and read the user guide."
+    />
+    <meta name="theme-color" content="#0c0e12" />
+    <link rel="canonical" href="https://yotaflash.io/" />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="assets/webui.css" />
+    <link rel="stylesheet" href="site.css" />
+    <script defer src="screens.js"></script>
+  </head>
+  <body>
+    <a href="#main" class="skip">Skip to content</a>
+    <header class="topbar">
+      <div class="wrap navrow">
+        <a class="brand" href="./" aria-label="YotaFlash home"
+          ><svg
+            class="icon"
+            aria-hidden="true"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          >
+            <rect x="5" y="5" width="14" height="14" rx="2" />
+            <rect x="9" y="9" width="6" height="6" rx="1" />
+            <path
+              d="M8 2v3m4-3v3m4-3v3M8 19v3m4-3v3m4-3v3M2 8h3m-3 4h3m-3 4h3m14-8h3m-3 4h3m-3 4h3"
+            /></svg
+          ><span>Yota<span class="text-primary">Flash</span></span></a
+        >
+        <nav aria-label="Main navigation">
+          <a href="#features">Features</a
+          ><a href="#compatibility">Compatibility</a
+          ><a href="docs/index.html">Docs</a
+          ><a class="source" href="https://github.com/bachajon/YotaFlash"
+            >GitHub</a
+          >
+        </nav>
+      </div>
+    </header>
+    <main id="main">
+      <section class="overview">
+        <div class="wrap intro">
+          <div class="intro-text">
+            <p class="family">Denso Gen-2</p>
+            <h1>ECU tools for<br />Toyota &amp; Lexus</h1>
+            <p class="lead">
+              Read, tune and flash supported controllers from your browser.
+              YotaFlash runs locally as a Go executable on Windows, macOS and
+              Linux.
+            </p>
+            <div class="actions">
+              <a class="btn btn-primary" href="docs/index.html#downloads"
+                ><svg
+                  class="icon"
+                  aria-hidden="true"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linejoin="round"
+                  stroke-linecap="round"
+                >
+                  <path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4" />
+                </svg>
+                Download v0.0.5</a
+              ><a class="btn btn-soft" href="docs/index.html"
+                ><svg
+                  class="icon"
+                  aria-hidden="true"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linejoin="round"
+                  stroke-linecap="round"
+                >
+                  <path
+                    d="M12 6C9 4 6 4 3 4v14c3 0 6 0 9 2 3-2 6-2 9-2V4c-3 0-6 0-9 2Zm0 0v14"
+                  />
+                </svg>
+                Read the docs</a
+              >
+            </div>
+          </div>
+          <section
+            class="lineup"
+            aria-label="Toyota and Lexus vehicles"
+            aria-roledescription="carousel"
+          >
+            <div class="vehicle-slides" aria-live="off">
+              <figure>
+                <div class="garage">
+                  <img
+                    src="assets/tacoma.webp"
+                    width="654"
+                    height="326"
+                    alt="Silver Toyota Tacoma pickup"
+                    fetchpriority="high"
+                  />
+                </div>
+                <figcaption>
+                  <a href="#bench-models">Tacoma V6 · bench reference</a>
+                  <ul
+                    class="vehicle-checks"
+                    role="list"
+                    aria-label="Tacoma bench results"
+                  >
+                    <li class="verified">
+                      <span aria-hidden="true">✓</span
+                      ><span><strong>ECU read</strong>Verified</span>
+                    </li>
+                    <li class="verified">
+                      <span aria-hidden="true">✓</span
+                      ><span><strong>ECU write</strong>Verified</span>
+                    </li>
+                    <li class="verified">
+                      <span aria-hidden="true">✓</span
+                      ><span><strong>CVN check</strong>Verified</span>
+                    </li>
+                  </ul>
+                </figcaption>
+              </figure>
+              <figure hidden>
+                <div class="garage">
+                  <img
+                    src="assets/lexus-es.webp"
+                    width="654"
+                    height="302"
+                    alt="Silver Lexus ES 350 sedan"
+                  />
+                </div>
+                <figcaption>
+                  <a href="#candidate-models">Lexus ES 350 · candidate</a>
+                  <ul
+                    class="vehicle-checks"
+                    role="list"
+                    aria-label="Lexus ES 350 verification status"
+                  >
+                    <li class="candidate">
+                      <span aria-hidden="true">✓</span
+                      ><span><strong>ECU read</strong>Candidate</span>
+                    </li>
+                    <li class="candidate">
+                      <span aria-hidden="true">✓</span
+                      ><span><strong>ECU write</strong>Candidate</span>
+                    </li>
+                    <li class="candidate">
+                      <span aria-hidden="true">✓</span
+                      ><span><strong>CVN check</strong>Candidate</span>
+                    </li>
+                  </ul>
+                </figcaption>
+              </figure>
+            </div>
+            <div class="vehicle-controls" hidden>
+              <button type="button" data-previous aria-label="Previous vehicle">
+                <svg
+                  class="icon"
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                >
+                  <path d="m15 6-6 6 6 6" />
+                </svg>
+              </button>
+              <button type="button" data-playback>Pause</button>
+              <button type="button" data-next aria-label="Next vehicle">
+                <svg
+                  class="icon"
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                >
+                  <path d="m9 6 6 6-6 6" />
+                </svg>
+              </button>
+            </div>
+          </section>
+        </div>
+      </section>
+      <section
+        class="wrap features"
+        id="features"
+        aria-labelledby="features-title"
+      >
+        <div class="section-heading">
+          <h2 id="features-title">Inside YotaFlash</h2>
+          <a href="docs/workflows.html">Application guide</a>
+        </div>
+        <table class="feature-table" aria-labelledby="features-title">
+          <tbody>
+            <tr>
+              <td>
+                <article>
+                  <h3>
+                    <svg
+                      class="icon"
+                      aria-hidden="true"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      stroke-width="1.7"
+                      stroke-linejoin="round"
+                      stroke-linecap="round"
+                    >
+                      <path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4" /></svg
+                    ><a href="docs/workflows.html#read-ecu">Read ECU</a>
+                  </h3>
+                  <a
+                    class="screen"
+                    href="assets/screens/read.webp"
+                    aria-label="Enlarge screenshot of Read ECU"
+                    ><img
+                      src="assets/screens/read.webp"
+                      width="761"
+                      height="321"
+                      alt="Completed 2 MiB virtual ECU read with a BIN download" /><span
+                      class="expand"
+                      ><svg
+                        class="icon"
+                        aria-hidden="true"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        stroke-width="1.7"
+                        stroke-linejoin="round"
+                        stroke-linecap="round"
+                      >
+                        <path
+                          d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"
+                        /></svg></span
+                  ></a>
+                  <p>
+                    Back up the engine or transmission BIN and save its SHA-256
+                    fingerprint.
+                  </p>
+                </article>
+              </td>
+              <td>
+                <article>
+                  <h3>
+                    <svg
+                      class="icon"
+                      aria-hidden="true"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      stroke-width="1.7"
+                      stroke-linejoin="round"
+                      stroke-linecap="round"
+                    >
+                      <path d="M4 6h8m4 0h4M4 12h3m4 0h9M4 18h10m4 0h2" />
+                      <circle cx="14" cy="6" r="2" />
+                      <circle cx="9" cy="12" r="2" />
+                      <circle cx="16" cy="18" r="2" /></svg
+                    ><a href="docs/workflows.html#tune-maps">Tune maps</a>
+                  </h3>
+                  <a
+                    class="screen"
+                    href="assets/screens/tune.webp"
+                    aria-label="Enlarge screenshot of Tune maps"
+                    ><img
+                      src="assets/screens/tune.webp"
+                      width="643"
+                      height="338"
+                      alt="Calibration table next to its 3D surface plot" /><span
+                      class="expand"
+                      ><svg
+                        class="icon"
+                        aria-hidden="true"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        stroke-width="1.7"
+                        stroke-linejoin="round"
+                        stroke-linecap="round"
+                      >
+                        <path
+                          d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"
+                        /></svg></span
+                  ></a>
+                  <p>
+                    Explore 700+ tables and scalar settings for 04B31/04B33.
+                    Inspect maps in 3D and save a checksum-corrected BIN.
+                  </p>
+                </article>
+              </td>
+              <td>
+                <article>
+                  <h3>
+                    <svg
+                      class="icon"
+                      aria-hidden="true"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      stroke-width="1.7"
+                      stroke-linejoin="round"
+                      stroke-linecap="round"
+                    >
+                      <path d="M13 2 4 14h7l-1 8 10-13h-8l1-7Z" /></svg
+                    ><a href="docs/writing.html">Flash &amp; recover</a>
+                  </h3>
+                  <a
+                    class="screen"
+                    href="assets/screens/flash.webp"
+                    aria-label="Enlarge screenshot of Flash &amp; recover"
+                    ><img
+                      src="assets/screens/flash.webp"
+                      width="761"
+                      height="369"
+                      alt="WiCAN write completion with loader verification" /><span
+                      class="expand"
+                      ><svg
+                        class="icon"
+                        aria-hidden="true"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        stroke-width="1.7"
+                        stroke-linejoin="round"
+                        stroke-linecap="round"
+                      >
+                        <path
+                          d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"
+                        /></svg></span
+                  ></a>
+                  <p>
+                    Write a matching Toyota CUW or prepared BIN. A journal keeps
+                    track of an interrupted write.
+                  </p>
+                </article>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <article>
+                  <h3>
+                    <svg
+                      class="icon"
+                      aria-hidden="true"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      stroke-width="1.7"
+                      stroke-linejoin="round"
+                      stroke-linecap="round"
+                    >
+                      <path d="M2 12h5l3-8 4 16 3-8h5" /></svg
+                    ><a href="docs/workflows.html#diagnostics">Diagnostics</a>
+                  </h3>
+                  <a
+                    class="screen"
+                    href="assets/screens/diagnostics.webp"
+                    aria-label="Enlarge screenshot of Diagnostics"
+                    ><img
+                      src="assets/screens/diagnostics.webp"
+                      width="508"
+                      height="268"
+                      alt="Four diagnostic trouble codes with their descriptions" /><span
+                      class="expand"
+                      ><svg
+                        class="icon"
+                        aria-hidden="true"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        stroke-width="1.7"
+                        stroke-linejoin="round"
+                        stroke-linecap="round"
+                      >
+                        <path
+                          d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"
+                        /></svg></span
+                  ></a>
+                  <p>
+                    Read engine trouble codes, check readiness monitors and
+                    review decoded faults.
+                  </p>
+                </article>
+              </td>
+              <td>
+                <article>
+                  <h3>
+                    <svg
+                      class="icon"
+                      aria-hidden="true"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      stroke-width="1.7"
+                      stroke-linejoin="round"
+                      stroke-linecap="round"
+                    >
+                      <rect x="2" y="4" width="20" height="16" rx="2" />
+                      <path d="m6 9 3 3-3 3m6 0h5" /></svg
+                    ><a href="docs/workflows.html#can-console">CAN console</a>
+                  </h3>
+                  <a
+                    class="screen"
+                    href="assets/screens/console.webp"
+                    aria-label="Enlarge screenshot of CAN console"
+                    ><img
+                      src="assets/screens/console.webp"
+                      width="940"
+                      height="480"
+                      alt="CAN console with module selectors and a read-only indicator" /><span
+                      class="expand"
+                      ><svg
+                        class="icon"
+                        aria-hidden="true"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        stroke-width="1.7"
+                        stroke-linejoin="round"
+                        stroke-linecap="round"
+                      >
+                        <path
+                          d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"
+                        /></svg></span
+                  ></a>
+                  <p>
+                    Send read-only diagnostic requests to a module or monitor
+                    messages on the bus.
+                  </p>
+                </article>
+              </td>
+              <td>
+                <article>
+                  <h3>
+                    <svg
+                      class="icon"
+                      aria-hidden="true"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      stroke-width="1.7"
+                      stroke-linejoin="round"
+                      stroke-linecap="round"
+                    >
+                      <path
+                        d="m3 7 9-5 9 5v10l-9 5-9-5V7Zm1 0 8 5 8-5m-8 5v9"
+                      /></svg
+                    ><a href="docs/workflows.html#virtual-ecu">Virtual ECU</a>
+                  </h3>
+                  <a
+                    class="screen"
+                    href="assets/screens/virtual.webp"
+                    aria-label="Enlarge screenshot of Virtual ECU"
+                    ><img
+                      src="assets/screens/virtual.webp"
+                      width="538"
+                      height="232"
+                      alt="Virtual ECU profile selector showing the synthetic demo" /><span
+                      class="expand"
+                      ><svg
+                        class="icon"
+                        aria-hidden="true"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        stroke-width="1.7"
+                        stroke-linejoin="round"
+                        stroke-linecap="round"
+                      >
+                        <path
+                          d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"
+                        /></svg></span
+                  ></a>
+                  <p>
+                    Try an identification or a full read using the built-in
+                    synthetic vehicle profile.
+                  </p>
+                </article>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+      <section
+        class="wrap reference"
+        id="compatibility"
+        aria-labelledby="compat-title"
+      >
+        <div class="section-heading">
+          <h2 id="compat-title">Vehicle &amp; adapter compatibility</h2>
+          <a href="docs/compatibility.html">Full reference</a>
+        </div>
+        <div class="reference-panels">
+          <section
+            class="panel coverage"
+            id="vehicle-coverage"
+            aria-labelledby="coverage-title"
+          >
+            <h3 id="coverage-title">Vehicle coverage</h3>
+            <h4 id="bench-models">Bench verified on select ECUs</h4>
+            <ul class="verified" role="list" aria-labelledby="bench-models">
+              <li>
+                <strong>Toyota Tacoma</strong>
+                <small>2016–2023 · 3.5L V6</small>
+              </li>
+            </ul>
+            <h4 id="candidate-models">Same-family candidates</h4>
+            <ul
+              class="candidate"
+              role="list"
+              aria-labelledby="candidate-models"
+            >
+              <li>
+                <strong>Toyota Avalon</strong>
+                <small>2016–2022 · 3.5L V6</small>
+              </li>
+              <li>
+                <strong>Toyota Camry</strong>
+                <small>2018–2024 · 3.5L V6</small>
+              </li>
+              <li>
+                <strong>Toyota Highlander</strong>
+                <small>2017–2023 · 3.5L V6</small>
+              </li>
+              <li>
+                <strong>Toyota Sienna</strong>
+                <small>2017–2020 · 3.5L V6</small>
+              </li>
+              <li>
+                <strong>Lexus ES 350</strong>
+                <small>2019–2024 · 3.5L V6</small>
+              </li>
+              <li>
+                <strong>Lexus GS 350</strong>
+                <small>2016–2020 · 3.5L V6</small>
+              </li>
+              <li>
+                <strong>Lexus IS 350</strong>
+                <small>2016–2023 · 3.5L V6</small>
+              </li>
+              <li>
+                <strong>Lexus RX 350</strong>
+                <small>2016–2022 · 3.5L V6</small>
+              </li>
+            </ul>
+            <h4 id="lower-confidence-models">Lower-confidence candidates</h4>
+            <ul
+              class="lower-confidence"
+              role="list"
+              aria-labelledby="lower-confidence-models"
+            >
+              <li>
+                <strong>Toyota Auris</strong>
+                <small>2015–2019 · 1.2T</small>
+              </li>
+              <li>
+                <strong>Toyota Camry (China)</strong>
+                <small>2015–2019 · 2.0L</small>
+              </li>
+              <li>
+                <strong>Toyota Corolla</strong>
+                <small>2015–2019 · 1.2T</small>
+              </li>
+              <li>
+                <strong>Lexus GS 200t / 300</strong>
+                <small>2015–2022 · 2.0T</small>
+              </li>
+              <li>
+                <strong>Lexus IS 200t / 300</strong>
+                <small>2015–2022 · 2.0T</small>
+              </li>
+              <li>
+                <strong>Lexus NX 200t / 300</strong>
+                <small>2015–2022 · 2.0T</small>
+              </li>
+              <li>
+                <strong>Lexus RC 200t / 300</strong>
+                <small>2015–2022 · 2.0T</small>
+              </li>
+              <li>
+                <strong>Lexus RX 200t / 300</strong>
+                <small>2015–2022 · 2.0T</small>
+              </li>
+            </ul>
+          </section>
+          <section class="panel" id="adapter-interfaces">
+            <h3>Adapter interfaces</h3>
+            <ul class="adapters-list">
+              <li>
+                <img
+                  src="assets/adapters/wican-pro.webp"
+                  width="480"
+                  height="270"
+                  loading="lazy"
+                  alt="White WiCAN Pro OBD-II adapter held in one hand"
+                />
+                <div>
+                  <h4>
+                    <a href="https://www.meatpi.com/products/wican-pro/"
+                      >MeatPi WiCAN Pro</a
+                    >
+                  </h4>
+                  <p>USB SLCAN or Wi-Fi on Windows, macOS and Linux.</p>
+                </div>
+              </li>
+              <li>
+                <img
+                  src="assets/adapters/openport-2.jpg"
+                  width="320"
+                  height="240"
+                  loading="lazy"
+                  alt="OpenPort 2.0 with its clear case and OBD-II plug"
+                />
+                <div>
+                  <h4>
+                    <a href="https://ecutools.eu/chip-tuning/openport-20/"
+                      >Tactrix OpenPort 2.0</a
+                    >
+                  </h4>
+                  <p>
+                    J2534 PassThru on Windows. Match the app to the driver’s 32-
+                    or 64-bit version.
+                  </p>
+                </div>
+              </li>
+              <li>
+                <img
+                  src="assets/adapters/canable-2.jpg"
+                  width="1000"
+                  height="666"
+                  loading="lazy"
+                  alt="CANable 2.0 board with a USB cable and CAN screw terminals"
+                />
+                <div>
+                  <h4><a href="https://canable.io/">CANable 2.0</a></h4>
+                  <p>
+                    USB SLCAN on Windows, macOS and Linux with SLCAN firmware.
+                  </p>
+                </div>
+              </li>
+            </ul>
+          </section>
+        </div>
+      </section>
+      <section class="wrap notes" aria-labelledby="notes-title">
+        <h2 id="notes-title">Project notes</h2>
+        <div>
+          <p>
+            YotaFlash grew out of reverse-engineering Toyota Techstream’s CUW
+            update protocol. PCMFlash Module 46 served as a reference for
+            programming and checksum behavior. The project is independent of
+            Toyota, Lexus and the tool vendors.
+          </p>
+          <p>
+            YotaFlash is free for permitted noncommercial use. Paid tuning shops
+            and commercial tuners need a commercial license.
+            <a
+              href="https://github.com/bachajon/YotaFlash/blob/main/COMMERCIAL-LICENSE.md"
+              >Commercial licensing</a
+            >
+          </p>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap">
+        <span>Yota<span class="text-primary">Flash</span></span>
+        <nav aria-label="Project links">
+          <a href="docs/index.html">User guide</a
+          ><a href="https://github.com/bachajon/YotaFlash/releases/latest"
+            >Releases</a
+          ><a href="https://github.com/bachajon/YotaFlash/blob/main/LICENSE"
+            >License</a
+          ><a href="https://github.com/bachajon/YotaFlash">GitHub</a>
+        </nav>
+      </div>
+    </footer>
+    <dialog id="viewer" aria-labelledby="viewer-title">
+      <div class="viewer-head">
+        <h2 id="viewer-title"></h2>
+        <button
+          type="button"
+          class="btn btn-ghost btn-sm"
+          aria-label="Close screenshot"
+        >
+          <svg
+            class="icon"
+            aria-hidden="true"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          >
+            <path d="m6 6 12 12M18 6 6 18" />
+          </svg>
+        </button>
+      </div>
+      <img alt="" /><a class="original" href="assets/screens/read.webp"
+        >Open original image</a
+      >
+    </dialog>
+  </body>
+</html>

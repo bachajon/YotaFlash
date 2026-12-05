@@ -1,0 +1,61 @@
+Application guide
+=================
+
+Read ECU
+--------
+
+Start with **Virtual ECU** selected in the device menu. Choose **Read IDs**,
+leave flash size on **Auto**, then choose **Read ECU**. When the read finishes,
+**Download .bin** saves the image and **Open in Tune** opens the editor.
+
+For a vehicle read, first confirm :doc:`compatibility`. Connect the adapter,
+keep vehicle power stable and switch the ignition on with the engine off.
+Select the adapter and module, read the IDs, and keep the original BIN and its
+SHA-256 fingerprint as your backup.
+
+Tune maps
+---------
+
+Open a supported BIN in **Tune**. YotaFlash reads its exact calibration ID and
+uses the registry to select an XDF map definition. It checks the image size,
+item bounds and applicable table dimensions before applying the definition.
+The current registry maps **18 calibration IDs to 14 definitions**.
+
+Select a table to inspect its values and axes, change a cell and compare edits
+with the original. Save the edited BIN separately. For supported images,
+saving recalculates the ROM checksums. A valid checksum confirms the image’s
+internal consistency. Vehicle compatibility and the CVN reported over OBD
+are separate checks.
+
+In **v0.0.5**, the shared **04B31/04B33** definition contains **756
+calibration items** (542 tables and 214 scalar settings). The project verified
+422 of those items by comparing third-party editor values with the bytes
+changed by controlled edits. The definition flags axes whose physical meaning
+still needs verification.
+See the `definition registry and validation notes <https://github.com/bachajon/YotaFlash/blob/main/internal/tune/xdfs/README.md>`_.
+
+Diagnostics
+-----------
+
+Open **Diagnostics** to read engine trouble codes, see their decoded descriptions
+and check readiness status. Record the results before clearing any codes.
+Clearing codes can also clear freeze-frame data and reset readiness monitors.
+
+CAN console
+-----------
+
+Select the engine, transmission or functional OBD address and choose a preset
+to send a read-only request. The bus monitor listens without transmitting.
+Download a log to inspect the messages offline. Logs from a vehicle can contain
+identifiers and should be reviewed before sharing.
+
+Virtual ECU
+-----------
+
+The built-in synthetic profile provides a deterministic 2 MiB engine image
+and demo maps. Use it to practice reading and editing without an adapter.
+You can also create a profile from an image you supply. Simulator results
+describe the simulated controller. Physical verification is recorded in
+:doc:`compatibility`.
+
+`Project home`_

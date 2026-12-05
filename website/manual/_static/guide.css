@@ -1,0 +1,162 @@
+/* The same compiled daisyUI theme used by YotaFlash sets the color variables. */
+:root {
+  --guide-soft: color-mix(
+    in oklab,
+    var(--color-base-content) 78%,
+    var(--color-base-300)
+  );
+  --guide-border: color-mix(
+    in oklab,
+    var(--color-base-content) 21%,
+    var(--color-base-200)
+  );
+}
+body,
+.wy-body-for-nav,
+.wy-nav-content-wrap,
+.wy-nav-content {
+  background: var(--color-base-300);
+  color: var(--color-base-content);
+}
+body,
+.rst-content,
+.rst-content h1,
+.rst-content h2,
+.rst-content h3,
+.wy-menu,
+.wy-side-nav-search {
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+.wy-nav-content {
+  max-width: 64rem;
+}
+.wy-nav-side,
+.wy-menu-vertical,
+.wy-side-nav-search,
+.wy-nav-top {
+  background: var(--color-base-200);
+}
+.wy-nav-side {
+  border-right: 1px solid var(--guide-border);
+}
+.wy-nav-top,
+.wy-side-nav-search {
+  border-bottom: 2px solid var(--color-primary);
+}
+.wy-side-nav-search > a,
+.wy-nav-top a,
+.wy-nav-top i {
+  color: var(--color-base-content);
+}
+.wy-side-nav-search input[type="text"],
+.rst-content input[type="text"] {
+  background: var(--color-base-100);
+  color: var(--color-base-content);
+  border: 1px solid var(--guide-border);
+  border-radius: var(--radius-field);
+  box-shadow: none;
+}
+.wy-menu-vertical a,
+.wy-menu-vertical li.current a,
+.wy-menu-vertical li.toctree-l2.current > a,
+.wy-menu-vertical li.toctree-l2.current li.toctree-l3 > a {
+  color: var(--guide-soft);
+  background: var(--color-base-200);
+  border-color: var(--guide-border);
+}
+.wy-menu-vertical li.current,
+.wy-menu-vertical li.current > a,
+.wy-menu-vertical li.toctree-l1.current > a {
+  color: var(--color-base-content);
+  background: var(--color-base-100);
+  border-color: var(--guide-border);
+}
+.wy-menu-vertical a:hover,
+.wy-menu-vertical li.current a:hover {
+  color: var(--color-base-content);
+  background: var(--color-neutral);
+}
+.wy-menu-vertical header,
+.wy-menu-vertical p.caption {
+  color: var(--color-secondary);
+}
+.wy-menu-vertical a button.toctree-expand {
+  color: var(--guide-soft);
+}
+.rst-content h1,
+.rst-content h2,
+.rst-content h3 {
+  color: var(--color-base-content);
+  letter-spacing: -0.03em;
+}
+.rst-content p,
+.rst-content li {
+  color: var(--guide-soft);
+}
+.rst-content a,
+.rst-content a:visited,
+.wy-breadcrumbs a {
+  color: var(--color-info);
+}
+.rst-content a:hover,
+.wy-breadcrumbs a:hover {
+  text-decoration: underline;
+}
+.rst-content code.literal {
+  background: var(--color-base-100);
+  color: var(--color-accent);
+  border-color: var(--guide-border);
+}
+.wy-table-responsive {
+  margin-block: 0.9rem 1.25rem;
+}
+.rst-content table.docutils {
+  width: 100%;
+  border: 1px solid var(--guide-border);
+}
+.rst-content table.docutils th,
+.rst-content table.docutils td,
+.rst-content table.docutils td p,
+.rst-content table.docutils th p {
+  color: var(--color-base-content);
+  white-space: normal;
+}
+.rst-content table.docutils td,
+.rst-content table.docutils th,
+.wy-table-bordered-all td {
+  border-color: var(--guide-border);
+}
+.rst-content table.docutils tr,
+.rst-content table.docutils:not(.field-list) tr:nth-child(2n-1) td {
+  background: var(--color-base-100);
+}
+.rst-content table.docutils thead th {
+  background: var(--color-base-200);
+}
+hr {
+  border-color: var(--guide-border);
+}
+.rst-content a.btn-neutral,
+.rst-content a.btn-neutral:visited {
+  background: var(--color-base-100) !important;
+  color: var(--color-base-content) !important;
+  border-color: var(--guide-border);
+  border-radius: var(--radius-field);
+  box-shadow: none;
+}
+.rst-content .highlighted {
+  background: var(--color-accent);
+  color: var(--color-accent-content);
+}
+.rst-content .headerlink:after {
+  color: var(--color-primary);
+}
+.rst-footer-buttons a .fa {
+  font-family: FontAwesome;
+}
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--color-info);
+  outline-offset: 3px;
+}
