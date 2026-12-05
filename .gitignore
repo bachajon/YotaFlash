@@ -1,0 +1,13 @@
+.DS_Store
+node_modules/
+
+# Keep ECU dumps and generated firmware out of Git.
+*.bin
+*.hex
+*.p5f
+*.pcm
+*.cuw
+# The cuw/ directory contains the curated stock service packages.
+!/cuw/*.cuw
+# raw CAN / OBD logs can contain a full image as hex
+*.log

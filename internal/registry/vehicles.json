@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "vehicles": [
+    {
+      "make": "Toyota",
+      "model": "Tacoma",
+      "years": "2016-2023",
+      "engine": "3.5 V6 (2GR-FKS)",
+      "status": "verified",
+      "hardware": ["04K53", "04K54", "04L01", "04L03", "04L50"],
+      "engine_calibrations": ["89663-04A61-", "89663-04A71-", "89663-04A72-", "89663-04B00-B", "89663-04B04-", "89663-04B14-", "89663-04B31-", "89663-04B33-", "89663-04B42-", "89663-04B81-", "89663-04B82-", "89663-04B83-", "89663-04B91-", "89663-04C21-"],
+      "transmission_calibrations": ["89665-04014-", "89665-04041-", "89665-04070-A", "89665-04072-", "89665-04101-"],
+      "notes": "The reference vehicle: read, write and recovery verified on bench ECMs and one truck. Hardware as DID 0105 reports it."
+    },
+    {"make": "Toyota", "model": "Highlander", "years": "2017-2023", "engine": "3.5 V6 (2GR-FKS)", "status": "candidate"},
+    {"make": "Toyota", "model": "Sienna", "years": "2017-2020", "engine": "3.5 V6 (2GR-FKS)", "status": "candidate"},
+    {"make": "Toyota", "model": "Avalon", "years": "2016-2022", "engine": "3.5 V6 (2GR-FKS)", "status": "candidate"},
+    {"make": "Toyota", "model": "Camry", "years": "2018-2024", "engine": "3.5 V6 (2GR-FKS)", "status": "candidate"},
+    {"make": "Lexus", "model": "RX350", "years": "2016-2022", "engine": "3.5 V6 (2GR-FKS)", "status": "candidate"},
+    {"make": "Lexus", "model": "ES350", "years": "2019-2024", "engine": "3.5 V6 (2GR-FKS)", "status": "candidate"},
+    {"make": "Lexus", "model": "IS350", "years": "2016-2023", "engine": "3.5 V6 (2GR-FKS)", "status": "candidate"},
+    {"make": "Lexus", "model": "GS350", "years": "2016-2020", "engine": "3.5 V6 (2GR-FKS)", "status": "candidate"},
+    {"make": "Lexus", "model": "NX/RX/IS/GS/RC 200t-300", "years": "2015-2022", "engine": "2.0T (8AR-FTS)", "status": "lower-confidence"},
+    {"make": "Toyota", "model": "Corolla / Auris", "years": "2015-2019", "engine": "1.2T (8NR-FTS)", "status": "lower-confidence"},
+    {"make": "Toyota", "model": "Camry (China)", "years": "2015-2019", "engine": "2.0 (6AR-FSE)", "status": "lower-confidence"}
+  ]
+}

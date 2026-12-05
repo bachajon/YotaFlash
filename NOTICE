@@ -1,0 +1,13 @@
+Required Notice: Copyright (c) 2026 YotaFlash contributors.
+Required Notice: YotaFlash is offered under PolyForm Noncommercial License 1.0.0. Commercial licenses: bachajon@protonmail.com.
+
+The project-owned software in this distribution is licensed as described in LICENSE.
+The project owner's embedded TunerBro code is offered under the same terms for
+this YotaFlash distribution. The separate upstream TunerBro project and earlier
+distributions retain their own licenses.
+
+Third-party components retain their respective licenses; see THIRD-PARTY-NOTICES.txt. Preserve the notices
+in webui/static/tunerbro/NOTICE.txt and its *-license.txt files, including Preact,
+saxes, xmlchars, Ajv and Primer Octicons. Go dependencies retain the licenses in
+their upstream modules. Toyota firmware is user-supplied and is not relicensed
+by this project.

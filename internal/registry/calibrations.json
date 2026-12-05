@@ -1,0 +1,365 @@
+{
+  "version": 1,
+  "calibrations": [
+    {
+      "id": "89663-04A61-",
+      "module": "engine",
+      "size": 2097152,
+      "xdf": "89663-04A61.xdf",
+      "images": [
+        "03e13ff54b85f27f9f8290dbfa5d30a3bf708bdb9eabbceb6bc95b38be64602e"
+      ],
+      "updates": [
+        "89663-04A60-"
+      ],
+      "cuws": [
+        {
+          "file": "T-0036-18 - 04A61.cuw",
+          "sha256": "24aa61d71891d433b986e7e8819ffd7d763bcfc670201966a0d3e395846c5828",
+          "attachment": "engine"
+        }
+      ]
+    },
+    {
+      "id": "89663-04A71-",
+      "module": "engine",
+      "size": 2097152,
+      "xdf": "89663-04A71-04A72.xdf",
+      "images": [
+        "ecf21ca189080d129b9af643fdefcb210b91ab45bb6ed57690317e260c15d82e"
+      ],
+      "updates": [
+        "89663-04A70-"
+      ],
+      "cuws": [
+        {
+          "file": "T-0037-18 - 04A71.cuw",
+          "sha256": "a2462044980eb02c5f5b1073fe5fb2610c432d77889e85cf8eaaa2b86f56f770",
+          "attachment": "engine"
+        }
+      ]
+    },
+    {
+      "id": "89663-04A72-",
+      "module": "engine",
+      "size": 2097152,
+      "xdf": "89663-04A71-04A72.xdf",
+      "images": [
+        "6d60268b330201d101ab287e88113050564e05038a713591d7edcb3e050713b4"
+      ],
+      "updates": [
+        "89663-04A70-",
+        "89663-04A71-"
+      ],
+      "cuws": [
+        {
+          "file": "T-0002-21 - 04A72.cuw",
+          "sha256": "8329b19f4e02d6902bb1702b156a6890f578f87f83888c3a641e46ee1bc4847b",
+          "attachment": "engine"
+        }
+      ]
+    },
+    {
+      "id": "89663-04B00-B",
+      "module": "engine",
+      "size": 1572864,
+      "images": [
+        "ba06e757d0e0179cea28f0d363721da0811a825f1faa08813aba45ca58c33e0e"
+      ],
+      "notes": "First user-submitted entry: a verified read from a 2017-era 1.5 MiB ECM."
+    },
+    {
+      "id": "89663-04B04-",
+      "module": "engine",
+      "size": 1572864,
+      "xdf": "89663-04B04.xdf",
+      "images": [
+        "aee0f288b9ba36fc8d2048832748df6deb97f2cb226a75a963935daf73350adb"
+      ],
+      "updates": [
+        "89663-04B00-",
+        "89663-04B01-",
+        "89663-04B02-",
+        "89663-04B03-"
+      ],
+      "cuws": [
+        {
+          "file": "T-0034-18 - 04B04.cuw",
+          "sha256": "34480b3d167f0834d622992973408958ace89cd2b1ceb2bfb78b1f9ef868f246",
+          "attachment": "engine"
+        }
+      ],
+      "hardware": [
+        "04K53",
+        "04K54"
+      ]
+    },
+    {
+      "id": "89663-04B14-",
+      "module": "engine",
+      "size": 1572864,
+      "xdf": "89663-04B14.xdf",
+      "images": [
+        "d8b29193b1cb270d90b60c7fcfdb315c1d224d5cff4e7c543642022acf3c71b7"
+      ],
+      "updates": [
+        "89663-04B10-",
+        "89663-04B11-",
+        "89663-04B12-",
+        "89663-04B13-"
+      ],
+      "cuws": [
+        {
+          "file": "T-0014-20 - 04B14.cuw",
+          "sha256": "1615d3f4e463f7088ada0149e9c42d7238a831ab693c4b7b6d93cb6c9c14196b",
+          "attachment": "engine"
+        }
+      ]
+    },
+    {
+      "id": "89663-04B31-",
+      "module": "engine",
+      "size": 2097152,
+      "xdf": "89663-04B31-04B33.xdf",
+      "images": [
+        "f82520d498e61b1c77b6b7c10dde0ab7e1371ef9e6cecb287667c4744e6df59f"
+      ],
+      "hardware": [
+        "04L01"
+      ],
+      "notes": "The reference truck's calibration; verified read."
+    },
+    {
+      "id": "89663-04B33-",
+      "module": "engine",
+      "size": 2097152,
+      "xdf": "89663-04B31-04B33.xdf",
+      "images": [
+        "ff829349f622d7ae45a627cee7aa9a4b1f294d82341369eb023e524d62aae659"
+      ],
+      "updates": [
+        "89663-04B30-",
+        "89663-04B31-",
+        "89663-04B32-"
+      ],
+      "cuws": [
+        {
+          "file": "T-0022-20 - 04B33.cuw",
+          "sha256": "579c898a34e27b4b25ac5d233a4102a12f6eadb3f18e4e3bd1c95cf50c46b908",
+          "attachment": "engine"
+        }
+      ],
+      "hardware": [
+        "04L01",
+        "04L03"
+      ]
+    },
+    {
+      "id": "89663-04B42-",
+      "module": "engine",
+      "size": 2097152,
+      "xdf": "89663-04B42.xdf",
+      "images": [
+        "c32ba18b11f3cbd5aeca0aa19cd1daeda1a583f35afe97cfb2f1c6950992017d"
+      ],
+      "updates": [
+        "89663-04B40-",
+        "89663-04B41-"
+      ],
+      "cuws": [
+        {
+          "file": "T-0003-21 - 04B42.cuw",
+          "sha256": "1424b70028e3eb4ec35e8f52e5d6dc6d2f76766ac287fada7f112e83da63cdd9",
+          "attachment": "engine"
+        }
+      ]
+    },
+    {
+      "id": "89663-04B81-",
+      "module": "engine",
+      "size": 2097152,
+      "xdf": "89663-04B81-04B82-04B83.xdf",
+      "images": [
+        "6b0abe9f41f555b39ccd276039ea08e25616b8c4f9ed8cfc3482241131aed2bb"
+      ],
+      "updates": [
+        "89663-04B80-"
+      ],
+      "cuws": [
+        {
+          "file": "T-0023-20 - 04B81.cuw",
+          "sha256": "4a6d6616b0307b8f4b92d8a5b3eede1e5db43a884c781d6ff12777e991d57337",
+          "attachment": "engine"
+        }
+      ]
+    },
+    {
+      "id": "89663-04B82-",
+      "module": "engine",
+      "size": 2097152,
+      "xdf": "89663-04B81-04B82-04B83.xdf",
+      "images": [
+        "1c94b7b624a3690a03018d4a64dddcf34edbee1a5cfcff0cbe22955db9845e0a"
+      ],
+      "updates": [
+        "89663-04B80-",
+        "89663-04B81-"
+      ],
+      "cuws": [
+        {
+          "file": "T-0012-21 - 04B82.cuw",
+          "sha256": "6f88600c05ff90e05d55482caf41901b6a27e30c62d7fdf997c81ecc82f576be",
+          "attachment": "engine"
+        }
+      ],
+      "hardware": [
+        "04L50"
+      ]
+    },
+    {
+      "id": "89663-04B83-",
+      "module": "engine",
+      "size": 2097152,
+      "xdf": "89663-04B81-04B82-04B83.xdf",
+      "images": [
+        "244823309ee4c666efefeaf7551808d03a888775c8c009632e702b79e4d1873a"
+      ],
+      "hardware": [
+        "04L50"
+      ],
+      "notes": "The 2020 bench mule's calibration; verified read."
+    },
+    {
+      "id": "89663-04B91-",
+      "module": "engine",
+      "size": 2097152,
+      "xdf": "89663-04B91.xdf",
+      "images": [
+        "dc29ab2ce50d23fe60b4e00f1a6c6e2fae5c9f713cd12ada4d246878b1b95b65"
+      ],
+      "updates": [
+        "89663-04B90-"
+      ],
+      "cuws": [
+        {
+          "file": "T-0004-21 - 04B91.cuw",
+          "sha256": "626153b7ea6092c482d7588866f8970cb23bf531b86e10958766f8f8d96cebba",
+          "attachment": "engine"
+        }
+      ]
+    },
+    {
+      "id": "89663-04C21-",
+      "module": "engine",
+      "size": 2097152,
+      "xdf": "89663-04C21.xdf",
+      "images": [
+        "d10de41092649aa26c46256259fb209e0d87bcc42e279d3cb3b94ad362dc318e"
+      ],
+      "updates": [
+        "89663-04C20-"
+      ],
+      "cuws": [
+        {
+          "file": "T-0011-21 - 04C21.cuw",
+          "sha256": "e0525b4fe0224772a3dde68d16bf2fb7a808d6d937fa32a337db34d95f5ba61d",
+          "attachment": "engine"
+        }
+      ]
+    },
+    {
+      "id": "89665-04014-",
+      "module": "transmission",
+      "size": 1310720,
+      "xdf": "89665-04014.xdf",
+      "images": [
+        "0b0fa420af5f6791dc73efb7fe39f9526c5c6f65ae0a43cbe83d48f8d1f9d863"
+      ],
+      "updates": [
+        "89665-04010-",
+        "89665-04011-",
+        "89665-04012-",
+        "89665-04013-"
+      ],
+      "cuws": [
+        {
+          "file": "T-0034-18 - 04B04.cuw",
+          "sha256": "34480b3d167f0834d622992973408958ace89cd2b1ceb2bfb78b1f9ef868f246",
+          "attachment": "transmission"
+        }
+      ]
+    },
+    {
+      "id": "89665-04041-",
+      "module": "transmission",
+      "size": 1310720,
+      "xdf": "89665-04041.xdf",
+      "images": [
+        "1c6174d286039791c99b397f0191828322e00faad11c390b5f5fca142244de32"
+      ],
+      "updates": [
+        "89665-04040-"
+      ],
+      "cuws": [
+        {
+          "file": "T-0036-18 - 04A61.cuw",
+          "sha256": "24aa61d71891d433b986e7e8819ffd7d763bcfc670201966a0d3e395846c5828",
+          "attachment": "transmission"
+        }
+      ]
+    },
+    {
+      "id": "89665-04070-A",
+      "module": "transmission",
+      "size": 1310720,
+      "xdf": "89665-04070.xdf",
+      "images": [
+        "c76d60d501512f24590fa165f7a8b86032d22f35eddafbdea37d8ccfee2ee4f2"
+      ]
+    },
+    {
+      "id": "89665-04072-",
+      "module": "transmission",
+      "size": 1310720,
+      "xdf": "89665-04072.xdf",
+      "images": [
+        "76ed9d9abdb9729ce8fd93dd1df36344b184cde6dfbbadeb12b6a205fbcac380"
+      ],
+      "updates": [
+        "89665-04070-",
+        "89665-04071-"
+      ],
+      "cuws": [
+        {
+          "file": "T-0022-20 - 04B33.cuw",
+          "sha256": "579c898a34e27b4b25ac5d233a4102a12f6eadb3f18e4e3bd1c95cf50c46b908",
+          "attachment": "transmission"
+        }
+      ]
+    },
+    {
+      "id": "89665-04101-",
+      "module": "transmission",
+      "size": 1310720,
+      "xdf": "89665-04101.xdf",
+      "images": [
+        "c68f9ccd80165fa405b7eb8a63cde9668ea4b1762c051904c5a05c5ce6f0dbb9"
+      ],
+      "updates": [
+        "89665-04100-"
+      ],
+      "cuws": [
+        {
+          "file": "T-0012-21 - 04B82.cuw",
+          "sha256": "6f88600c05ff90e05d55482caf41901b6a27e30c62d7fdf997c81ecc82f576be",
+          "attachment": "transmission"
+        },
+        {
+          "file": "T-0023-20 - 04B81.cuw",
+          "sha256": "4a6d6616b0307b8f4b92d8a5b3eede1e5db43a884c781d6ff12777e991d57337",
+          "attachment": "transmission"
+        }
+      ]
+    }
+  ]
+}

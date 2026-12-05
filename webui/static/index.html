@@ -1,0 +1,818 @@
+<!doctype html>
+<html lang="en" data-theme="yotaflash" class="bg-base-300">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="yf-token" content="{{TOKEN}}">
+<title>YotaFlash</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="min-h-screen bg-base-300 bg-[radial-gradient(ellipse_70%_40%_at_50%_-6%,oklch(62%_0.205_25/0.16),transparent)] bg-no-repeat text-base-content antialiased">
+
+<header class="sticky top-0 z-30 border-b border-base-content/10 bg-base-300/75 backdrop-blur">
+  <div class="navbar gap-3 px-4 sm:px-6">
+    <div class="flex flex-1 items-center gap-3">
+      <label for="navtoggle" class="btn btn-ghost btn-sm btn-square lg:hidden" aria-label="Open the page menu">
+        <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/></svg>
+      </label>
+      <div class="leading-tight">
+        <div class="text-lg font-semibold tracking-tight">Yota<span class="text-primary">Flash</span></div>
+        <div class="hidden text-xs text-base-content/50 sm:block">Denso Gen-2 Toyota / Lexus ECU tool</div>
+      </div>
+    </div>
+    <details id="device" class="dropdown dropdown-end">
+      <summary class="btn btn-soft btn-sm h-8 max-w-[60vw] gap-2 px-3 font-mono text-xs font-normal normal-case sm:max-w-xs" title="Choose the device">
+        <span id="linkdot" class="status bg-base-content/50"></span>
+        <span id="linktext" class="truncate">—</span>
+        <svg class="size-3.5 shrink-0 opacity-60" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+      </summary>
+      <div class="dropdown-content z-40 mt-2 max-h-[80vh] w-80 max-w-[calc(100vw-2rem)] space-y-2 overflow-y-auto rounded-box border border-base-content/10 bg-base-100 p-3 shadow-xl">
+        <label class="flex cursor-pointer items-start gap-3 rounded-box border border-base-content/10 bg-base-200 p-3 transition-colors has-checked:border-primary/60">
+          <input id="sim" type="radio" name="device" value="sim://" class="radio radio-sm radio-primary mt-0.5" checked>
+          <span>
+            <span class="block text-sm font-medium">🧪 Virtual ECU</span>
+            <span class="mt-0.5 block text-xs leading-relaxed text-base-content/55">Built-in simulator. Everything works with no adapter or car. Presents <a href="#/vecu" id="simprofile" class="link">the synthetic demo</a>.</span>
+          </span>
+        </label>
+
+        <div class="flex items-center justify-between px-1 pt-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-base-content/50">Safest for flashing</span>
+        </div>
+        <div class="rounded-box border border-success/30 bg-success/5 p-3 transition-colors has-checked:border-success">
+          <label class="flex cursor-pointer items-start gap-3">
+            <input id="devwican" type="radio" name="device" value="wican" class="radio radio-sm radio-success mt-0.5">
+            <span class="min-w-0">
+              <span class="block text-sm font-medium">
+                <svg class="mr-0.5 inline size-4 align-[-3px] text-success" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z"/></svg>
+                WiCAN Pro
+                <span class="tooltip tooltip-bottom ml-0.5 align-[1px]">
+                  <span id="wtwostage" role="tooltip" class="tooltip-content w-64 p-2 text-left text-xs font-normal leading-relaxed">
+                    <span class="block"><b class="font-semibold">1 · Stage.</b> YotaFlash checks the CUW or BIN and the ECU, then copies the records to the WiCAN's SD card.</span>
+                    <span class="mt-1 block"><b class="font-semibold">2 · Flash.</b> The WiCAN writes and verifies it on its own. A dropped connection or this computer sleeping cannot cut the write, and a failure is retried without a power cycle.</span>
+                  </span>
+                  <span class="badge badge-success badge-soft badge-xs cursor-help" tabindex="0" aria-describedby="wtwostage">two-stage</span>
+                </span>
+              </span>
+            </span>
+          </label>
+          <div class="mt-3 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2">
+            <label for="wdevice" class="text-xs text-base-content/60">Address</label>
+            <input id="wdevice" type="text" class="input input-sm min-w-0 bg-base-100 font-mono text-xs" placeholder="192.168.0.10" autocomplete="off" spellcheck="false" aria-label="The WiCAN's IP address">
+            <button id="wcheckdev" type="button" class="btn btn-soft btn-sm">Check</button>
+          </div>
+          <div id="wdevstatus" class="mt-1.5 text-xs leading-relaxed text-base-content/60" aria-live="polite">Enter the WiCAN's address and check it.</div>
+        </div>
+
+        <div class="flex items-center justify-between px-1 pt-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-base-content/50">USB</span>
+          <button id="devrefresh" type="button" class="btn btn-ghost btn-xs gap-1 font-normal text-base-content/60" title="Ask each USB serial port for an SLCAN adapter and hide the ones that don't answer">
+            <svg class="size-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
+            <span id="devscanlabel">Scan</span>
+          </button>
+        </div>
+        <div id="usblist" class="space-y-2"></div>
+        <p id="usbnone" class="px-1 text-xs leading-relaxed text-base-content/50">No USB serial ports found. Plug in the adapter, then scan.</p>
+
+        <div class="px-1 pt-2 text-xs font-semibold uppercase tracking-wider text-base-content/50">J2534 PassThru</div>
+        <div id="j2534list" class="space-y-2"></div>
+        <p id="j2534none" class="px-1 text-xs leading-relaxed text-base-content/50">Installed J2534 drivers are Windows only.</p>
+
+        <div class="px-1 pt-2 text-xs font-semibold uppercase tracking-wider text-base-content/50">Network</div>
+        <div class="rounded-box border border-base-content/10 bg-base-200 p-3 transition-colors has-checked:border-primary/60">
+          <label class="flex cursor-pointer items-center gap-3">
+            <input id="devnet" type="radio" name="device" class="radio radio-sm radio-primary">
+            <span class="text-sm font-medium">Network address</span>
+          </label>
+          <input id="transport" type="text" class="input input-sm mt-2 w-full bg-base-100 font-mono text-xs" placeholder="tcp://192.168.0.10:3333" autocomplete="off" spellcheck="false" aria-label="Network address">
+          <p class="mt-1.5 text-xs leading-relaxed text-base-content/50">WiFi SLCAN <code class="font-mono">tcp://host:3333</code> · WiCAN raw CAN <code class="font-mono">j2534://host:6809</code>. Last resort: WiFi can drop mid-read or mid-write.</p>
+        </div>
+      </div>
+    </details>
+  </div>
+</header>
+
+<div class="drawer lg:drawer-open">
+<input id="navtoggle" type="checkbox" class="drawer-toggle" aria-label="Open the page menu">
+<div class="drawer-content flex min-h-[calc(100dvh-4rem-1px)] min-w-0 flex-col">
+
+
+<div id="recoverywrap" class="mx-auto w-full max-w-6xl space-y-3 px-4 pt-6 sm:px-6">
+    <div id="recoverybar" role="alert" class="alert alert-error alert-soft alert-vertical sm:alert-horizontal" hidden>
+      <svg class="size-6 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/></svg>
+      <div class="min-w-0 text-left">
+        <div class="font-medium">An interrupted write needs recovery</div>
+        <div id="recoveryinfo" class="mt-0.5 break-all font-mono text-xs opacity-80"></div>
+        <div class="mt-1 text-xs opacity-80">Keep the same ECM and adapter connected. Click Recover, then cold-boot the ECM when prompted.</div>
+      </div>
+      <button id="recover" class="btn btn-error btn-sm">Recover</button>
+    </div>
+    <div id="wicanbar" role="alert" class="alert alert-warning alert-soft alert-vertical sm:alert-horizontal" hidden>
+      <svg class="size-6 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.288 15.038a5.25 5.25 0 0 1 7.424 0M5.106 11.856c3.807-3.808 9.98-3.808 13.788 0M1.924 8.674c5.565-5.565 14.587-5.565 20.152 0M12.53 18.22l-.53.53-.53-.53a.75.75 0 0 1 1.06 0Z"/></svg>
+      <div class="min-w-0 text-left">
+        <div id="wicantitle" class="font-medium"></div>
+        <div id="wicaninfo" class="mt-0.5 break-all font-mono text-xs opacity-80"></div>
+        <div id="wicanadvice" class="mt-1 text-xs leading-relaxed opacity-80"></div>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button id="wicanfollow" class="btn btn-warning btn-sm" hidden>Follow the run</button>
+        <button id="wicanrecover" class="btn btn-error btn-sm" hidden>Recover</button>
+        <button id="wicanrelease" class="btn btn-soft btn-sm" hidden>Release the lock</button>
+        <button id="wicanforget" class="btn btn-ghost btn-sm" hidden>Forget</button>
+      </div>
+    </div>
+</div>
+
+<main data-page="rw" class="mx-auto grid w-full max-w-6xl items-start gap-5 px-4 py-6 sm:px-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
+
+
+  <div class="flex flex-col gap-5">
+    <section class="card card-border border-base-content/10 bg-base-100">
+      <div class="card-body gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="card-title text-base">
+            <svg class="size-5 text-primary" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 9h3.75M15 12h3.75M15 15h3.75M4.5 19.5h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Zm6-10.125a1.875 1.875 0 1 1-3.75 0 1.875 1.875 0 0 1 3.75 0Zm1.294 6.336a6.721 6.721 0 0 1-3.17.789 6.721 6.721 0 0 1-3.168-.789 3.376 3.376 0 0 1 6.338 0Z"/></svg>
+            ECU identity
+          </h2>
+          <button id="identify" class="btn btn-soft btn-sm">Read IDs</button>
+        </div>
+        <p id="idempty" class="text-sm leading-relaxed text-base-content/55">VIN, software and hardware IDs, CVN and flash size, as PCMflash's identification shows them. Read-only.</p>
+        <div id="vehicle" class="rounded-box border border-base-content/10 bg-base-200 p-3" hidden>
+          <img id="vehicleimg" class="mx-auto mb-2 aspect-[3/2] w-full max-w-72 object-contain" alt="" hidden>
+          <div id="vehicletitle" class="font-semibold"></div>
+          <div id="vehiclesub" class="mt-0.5 text-xs leading-relaxed text-base-content/55"></div>
+        </div>
+        <table id="idtable" class="table table-sm" hidden></table>
+        <template id="vinedit-template">
+          <button id="vinedit" type="button" class="btn btn-ghost btn-xs btn-square shrink-0"
+                  aria-label="Edit VIN" title="Edit VIN" aria-haspopup="dialog" aria-controls="vindialog">
+            <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="m16.5 4.5 3 3M4 20l3.75-.75L20 7a2.12 2.12 0 0 0-3-3L4.75 16.25 4 20Z"/>
+            </svg>
+          </button>
+        </template>
+      </div>
+    </section>
+
+    <section class="collapse collapse-arrow rounded-box border border-base-content/10 bg-base-100">
+      <input type="checkbox" checked aria-label="Toggle activity log">
+      <div class="collapse-title flex items-center gap-2 text-sm font-medium">
+        <svg class="size-4 text-base-content/60" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"/></svg>
+        Activity log
+      </div>
+      <div class="collapse-content">
+        <pre id="log" class="max-h-96 overflow-y-auto whitespace-pre-wrap font-mono text-xs leading-relaxed text-base-content/70 empty:before:text-base-content/40 empty:before:content-['No_activity_yet.']"></pre>
+      </div>
+    </section>
+  </div>
+
+  <div class="flex min-w-0 flex-col gap-5">
+    <section class="card card-border border-base-content/10 bg-base-100">
+      <div class="card-body gap-5">
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="card-title">
+              <svg class="size-5 text-primary" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 3v1.5M4.5 8.25H3m18 0h-1.5M4.5 12H3m18 0h-1.5m-15 3.75H3m18 0h-1.5M8.25 19.5V21M12 3v1.5m0 15V21m3.75-18v1.5m0 15V21m-9-1.5h10.5a2.25 2.25 0 0 0 2.25-2.25V6.75a2.25 2.25 0 0 0-2.25-2.25H6.75A2.25 2.25 0 0 0 4.5 6.75v10.5a2.25 2.25 0 0 0 2.25 2.25Zm.75-12h9v9h-9v-9Z"/></svg>
+              Read &amp; Write ECU
+            </h2>
+            <div class="flex flex-wrap gap-2">
+              <select id="rmodule" class="select select-sm w-auto" aria-label="Module to read" title="Module Read ECU reads">
+                <option value="engine">Engine ECM</option>
+                <option value="transmission">TCM</option>
+              </select>
+              <button id="cancel" class="btn btn-outline btn-error btn-sm" hidden>Cancel</button>
+              <button id="wstop" class="btn btn-outline btn-error btn-sm" hidden title="Before the erase the run ends with nothing erased; after it, a part that has not started does not start">Stop on the WiCAN</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <fieldset class="fieldset min-w-0 py-0">
+            <legend class="fieldset-legend">Write image (BIN or CUW)</legend>
+            <label class="flex min-w-0 cursor-pointer items-center gap-3 rounded-field border border-base-content/20 bg-base-200 p-1.5 pr-3 transition-colors hover:border-base-content/40 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary has-disabled:cursor-not-allowed has-disabled:opacity-60">
+              <input id="wfile" type="file" accept=".bin,.cuw,application/octet-stream" class="sr-only">
+              <span class="btn btn-soft btn-sm pointer-events-none shrink-0">Choose file</span>
+              <span id="wfilename" class="min-w-0 truncate text-sm text-base-content/50">No file selected</span>
+            </label>
+          </fieldset>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="read" class="btn btn-primary btn-sm">
+              <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+              Read ECU
+            </button>
+            <button id="wstart" class="btn btn-error btn-sm" disabled>
+              <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5"/></svg>
+              <span id="wstartlabel">Start write</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="wreport" class="rounded-box border border-base-content/10 bg-base-200 p-3 text-sm" hidden>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span id="wstatus" class="font-medium"></span>
+            <span id="wcal" class="font-mono text-xs text-base-content/60"></span>
+          </div>
+          <ul id="wparts" class="mt-1 space-y-0.5 font-mono text-xs text-base-content/60" hidden></ul>
+          <label id="wpartpick" class="mt-2 flex flex-wrap items-center gap-2 text-xs" hidden>
+            <span class="text-base-content/60">Update</span>
+            <select id="wpart" class="select select-xs w-auto">
+              <option value="">TCM, then engine (Toyota's order)</option>
+              <option value="engine">Engine only</option>
+              <option value="transmission">TCM only</option>
+            </select>
+          </label>
+          <div id="wsha" class="mt-1 break-all font-mono text-xs text-base-content/50"></div>
+          <div id="wproblem" class="mt-1 text-xs text-error" hidden></div>
+        </div>
+
+        <div id="wroute" class="rounded-box border border-success/30 bg-success/5 p-3 text-sm" hidden>
+          <div class="font-medium">
+            <svg class="mr-0.5 inline size-4 align-[-3px] text-success" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z"/></svg>
+            Two-stage flashing on the <span id="wroutedev"></span>
+          </div>
+          <ol class="mt-2 space-y-1 text-xs leading-relaxed text-base-content/65">
+            <li><b class="font-semibold text-base-content/85">1 · Stage, from this computer.</b> The WiCAN reads each core's identity, YotaFlash applies its checks, you hold to confirm, and the records go to the WiCAN's SD card.</li>
+            <li><b class="font-semibold text-base-content/85">2 · Flash, on the WiCAN.</b> It arms the ECM, writes, verifies every record and ends reprogramming on its own. This page only watches: closing it, a dropped connection or this computer sleeping changes nothing.</li>
+          </ol>
+          <div id="wroutestatus" class="mt-2 text-xs leading-relaxed text-base-content/60" aria-live="polite"></div>
+
+        </div>
+        <label id="wverifyoption" hidden class="flex cursor-pointer items-start gap-3 rounded-box border border-success/30 bg-success/5 p-3 text-sm">
+          <input id="wverify" type="checkbox" checked class="checkbox checkbox-sm checkbox-success mt-0.5">
+          <span><b>Dry run first</b><span class="mt-1 block text-xs text-base-content/65">Compare the full transfer without erasing, then stop for your five-second write confirmation. A two-part CUW compares the engine and TCM in the same powered session. Different contents are allowed; communication failures stop the run. Uncheck to go directly to write confirmation.</span></span>
+        </label>
+
+        <div id="wwifi" role="alert" class="alert alert-warning alert-soft text-sm" hidden>WiFi can drop mid-write. Use the WiCAN's USB serial port for writing, or flash on the WiCAN itself.</div>
+
+        <div class="rounded-box border border-base-content/10 bg-base-200 p-4">
+          <div id="wstages" class="mb-1 hidden grid-cols-2 gap-2 text-center text-[0.7rem] font-semibold uppercase tracking-wider sm:grid" hidden>
+            <span class="rounded-full bg-base-content/5 py-0.5 text-base-content/60">1 · Stage · this computer</span>
+            <span id="wstage2" class="rounded-full bg-success/10 py-0.5 text-success">2 · Flash · the WiCAN, on its own</span>
+          </div>
+          <p id="wmode" hidden class="mb-3 text-sm font-semibold text-info" role="status"></p>
+          <ul id="wsteps" hidden class="mb-4 steps steps-vertical w-full text-xs sm:steps-horizontal">
+            <li class="step">Preflight</li>
+            <li class="step">Confirm</li>
+            <li class="step">Loader</li>
+            <li class="step">Header</li>
+            <li class="step">Flash</li>
+            <li class="step">Finalize</li>
+          </ul>
+          <div class="mb-3 flex items-center justify-between gap-3 text-sm">
+            <span class="flex min-w-0 items-center gap-2 text-base-content/70">
+              <span id="spin" class="inline-block size-3.5 shrink-0 animate-spin rounded-full border-2 border-primary border-t-transparent" hidden></span>
+              <span id="phase" class="truncate">Idle</span>
+            </span>
+            <span class="flex shrink-0 gap-3 font-mono tabular-nums text-base-content/70">
+              <span id="elapsed" class="text-base-content/50" hidden>0s</span>
+              <span id="pct">0%</span>
+            </span>
+          </div>
+          <div id="bar" class="h-2.5 w-full overflow-hidden rounded-full bg-primary/20" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="barfill" class="h-full w-0 rounded-full bg-primary"></div>
+          </div>
+          <dl class="mt-4 grid grid-cols-3 divide-x divide-base-content/10 text-center">
+            <div class="px-2">
+              <dt id="statlabel" class="text-[0.7rem] uppercase tracking-wider text-base-content/45">Read</dt>
+              <dd id="statdone" class="mt-1 font-mono text-sm tabular-nums">—</dd>
+            </div>
+            <div class="px-2">
+              <dt class="text-[0.7rem] uppercase tracking-wider text-base-content/45">Speed</dt>
+              <dd id="statrate" class="mt-1 font-mono text-sm tabular-nums">—</dd>
+            </div>
+            <div class="px-2">
+              <dt class="text-[0.7rem] uppercase tracking-wider text-base-content/45">Remaining</dt>
+              <dd id="stateta" class="mt-1 font-mono text-sm tabular-nums">—</dd>
+            </div>
+          </dl>
+          <div id="wdanger" role="alert" class="alert alert-warning alert-soft mt-3 text-sm" hidden>Programming in progress. Do not disconnect power or the adapter, and keep this computer awake.</div>
+        </div>
+
+        <div id="result" class="alert alert-success alert-soft alert-vertical sm:alert-horizontal" hidden>
+          <svg class="size-6 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
+          <div class="min-w-0 text-left">
+            <div class="font-medium">Dump complete · <span id="resultbytes"></span></div>
+            <div id="sha" class="mt-0.5 break-all font-mono text-xs opacity-75"></div>
+          </div>
+          <a id="download" class="btn btn-success btn-sm">
+            <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+            Download .bin
+          </a>
+          <button id="totune" type="button" class="btn btn-soft btn-sm">Open in Tune</button>
+          <button id="tovecu" type="button" class="btn btn-soft btn-sm" title="File the read in the Virtual ECU's image store, by SHA-256, for a vehicle profile to use">Send to Virtual ECU</button>
+        </div>
+
+        <div id="wresult" role="alert" class="alert alert-soft text-sm" hidden></div>
+      </div>
+    </section>
+
+    <section class="card card-border border-base-content/10 bg-base-100">
+      <div class="card-body gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="card-title text-base">
+            <svg class="size-5 text-primary" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6.75 7.5 3 2.25-3 2.25m4.5 0h3m-9 8.25h13.5A2.25 2.25 0 0 0 21 18V6a2.25 2.25 0 0 0-2.25-2.25H5.25A2.25 2.25 0 0 0 3 6v12a2.25 2.25 0 0 0 2.25 2.25Z"/></svg>
+            CAN logger
+          </h2>
+          <div class="flex gap-2">
+            <button type="button" data-logclear class="btn btn-ghost btn-xs">Clear</button>
+            <a data-logdownload class="btn btn-soft btn-xs">Download log</a>
+          </div>
+        </div>
+        <p class="text-sm text-base-content/60">Live CAN messages of every identify, read and write, reassembled, without flow control or unrelated bus traffic. The download has every message with its full payload. Send requests from the <a href="#/console" class="link">CAN Console</a>.</p>
+        <div class="canlog h-52 overflow-y-auto rounded-box border border-base-content/10 bg-base-300 p-3 font-mono text-xs leading-relaxed" aria-live="polite">
+          <div data-logempty class="text-base-content/40">No CAN traffic yet.</div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+
+<main data-page="dtc" class="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6" hidden>
+  <section class="card card-border border-base-content/10 bg-base-100">
+    <div class="card-body gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="card-title">
+          <svg class="size-5 text-primary" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
+          Learned values
+        </h2>
+        <div class="flex gap-2">
+          <button id="learnengine" class="btn btn-soft btn-error btn-sm">Reset engine</button>
+          <button id="learntcm" class="btn btn-soft btn-error btn-sm">Reset TCM</button>
+        </div>
+      </div>
+      <p class="text-sm text-base-content/60">Clears what the ECM has learned, the same way Techstream does, so a new calibration starts fresh. <strong>Engine</strong> (Techstream: Engine, Utility) runs routine <code class="font-mono">0x1183</code> and clears the trouble codes. <strong>TCM</strong> (Techstream: Transmission, Utility, Reset Memory) runs routine <code class="font-mono">0x1187</code>, which clears the learned shift and lock-up values in about 5 seconds. Engine off, key on.</p>
+    </div>
+  </section>
+
+  <section class="card card-border mt-6 border-base-content/10 bg-base-100">
+    <div class="card-body gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="card-title">
+          <svg class="size-5 text-primary" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/></svg>
+          Trouble codes
+        </h2>
+        <button id="dtcread" class="btn btn-primary btn-sm">Read codes</button>
+      </div>
+      <p class="text-sm text-base-content/60">Reads the engine ECM's codes with UDS <code class="font-mono">19 02</code> and the OBD stored, pending and permanent codes. The ECM numbers OBD codes its own way (UDS <span class="font-mono">P2120-14</span> is OBD <span class="font-mono">P2122</span>), so they are listed separately.</p>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <span id="dtcsummary" class="text-sm text-base-content/60">Not read yet.</span>
+        <div class="flex gap-2">
+          <button id="dtcclear" class="btn btn-soft btn-error btn-sm" disabled>Clear selected</button>
+          <button id="dtcclearall" class="btn btn-error btn-sm" disabled>Clear all</button>
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="table table-sm">
+          <thead>
+            <tr>
+              <th class="w-8"><input id="dtcall" type="checkbox" class="checkbox checkbox-sm" aria-label="Select every code" disabled></th>
+              <th>Code</th>
+              <th>Description</th>
+              <th>Status</th>
+              <th>Reported by</th>
+            </tr>
+          </thead>
+          <tbody id="dtcrows"></tbody>
+        </table>
+      </div>
+      <p class="text-xs leading-relaxed text-base-content/50">Clear all does what Techstream does: the default session (<code class="font-mono">10 01</code>) on the engine, then OBD mode <code class="font-mono">04</code> on the functional address, then the same for the transmission. The ECM refuses UDS <code class="font-mono">14</code>, so it cannot clear individual codes. Permanent codes stay until their monitor passes.</p>
+    </div>
+  </section>
+
+  <section class="card card-border mt-6 border-base-content/10 bg-base-100">
+    <div class="card-body gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="card-title">
+          <svg class="size-5 text-primary" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 0 1-1.043 3.296 3.745 3.745 0 0 1-3.296 1.043A3.745 3.745 0 0 1 12 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 0 1-3.296-1.043 3.745 3.745 0 0 1-1.043-3.296A3.745 3.745 0 0 1 3 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 0 1 1.043-3.296 3.746 3.746 0 0 1 3.296-1.043A3.746 3.746 0 0 1 12 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 0 1 3.296 1.043 3.746 3.746 0 0 1 1.043 3.296A3.745 3.745 0 0 1 21 12Z"/></svg>
+          Readiness
+        </h2>
+        <button id="readyread" class="btn btn-primary btn-sm">Read monitors</button>
+      </div>
+      <p class="text-sm text-base-content/60">The engine ECM's emission monitors, as on Techstream's Monitor screen: OBD <code class="font-mono">01 01</code> reports each one since the codes were last cleared, <code class="font-mono">01 41</code> this drive cycle. A clear sets every monitor back to incomplete until it runs again.</p>
+      <span id="readysummary" class="text-sm text-base-content/60">Not read yet.</span>
+      <div class="overflow-x-auto">
+        <table class="table table-sm">
+          <thead>
+            <tr>
+              <th>Monitor</th>
+              <th>Since codes cleared</th>
+              <th>This drive cycle</th>
+            </tr>
+          </thead>
+          <tbody id="readyrows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<main data-page="vecu" hidden class="mx-auto grid w-full max-w-6xl items-start gap-5 px-4 py-6 sm:px-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+  <section class="card card-border min-w-0 border-base-content/10 bg-base-100">
+    <div class="card-body gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="card-title">
+          <svg class="size-5 text-primary" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 0 1-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 0 1 4.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0 1 12 15a9.065 9.065 0 0 0-6.23-.693L5 14.5m14.8.8 1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0 1 12 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5"/></svg>
+          Vehicle profile
+        </h2>
+        <span id="vactive" class="badge badge-soft badge-primary max-w-full truncate text-xs">sim:// · …</span>
+      </div>
+      <p class="text-sm text-base-content/60">The vehicle the Virtual ECU presents, on <code class="font-mono">sim://</code> and on the listener: its VIN, hardware ID, modules, trouble codes and a calibration per module. Calibration IDs, CVN and flash size come from the images. Writes change memory only.</p>
+      <div class="flex flex-wrap items-end gap-2">
+        <fieldset class="fieldset min-w-0 flex-1 py-0">
+          <legend class="fieldset-legend">Profile</legend>
+          <select id="vprofile" class="select select-sm w-full" aria-label="Profile"></select>
+        </fieldset>
+        <button id="vuse" type="button" class="btn btn-primary btn-sm">Use for sim://</button>
+      </div>
+      <div id="vnote" role="alert" class="alert alert-warning alert-soft text-sm" hidden></div>
+      <div id="videntity" class="rounded-box border border-base-content/10 bg-base-200 p-3 text-sm">
+        <dl id="vidlist" class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1"></dl>
+        <p id="viderror" class="text-sm text-error" hidden></p>
+      </div>
+
+      <form id="vform" class="space-y-3" autocomplete="off">
+        <div class="grid gap-x-3 sm:grid-cols-2">
+          <fieldset class="fieldset min-w-0 py-1">
+            <legend class="fieldset-legend">Name</legend>
+            <input id="vpname" type="text" class="input input-sm w-full" maxlength="64" spellcheck="false">
+          </fieldset>
+          <fieldset class="fieldset min-w-0 py-1">
+            <legend class="fieldset-legend">VIN · 22 F190, OBD 09 02</legend>
+            <input id="vpvin" type="text" class="input input-sm w-full font-mono uppercase" maxlength="17" spellcheck="false" placeholder="blank: not programmed">
+          </fieldset>
+          <fieldset class="fieldset min-w-0 py-1">
+            <legend class="fieldset-legend">Hardware · 22 0105</legend>
+            <input id="vphw" type="text" class="input input-sm w-full font-mono" maxlength="16" spellcheck="false">
+          </fieldset>
+          <fieldset class="fieldset min-w-0 py-1">
+            <legend class="fieldset-legend">Modules</legend>
+            <div class="flex flex-wrap gap-x-4 gap-y-1 pt-1">
+              <label class="flex cursor-pointer items-center gap-2 text-sm"><input id="vptcm" type="checkbox" class="checkbox checkbox-sm checkbox-primary"> Transmission 0x701</label>
+              <label class="flex cursor-pointer items-center gap-2 text-sm"><input id="vpgw" type="checkbox" class="checkbox checkbox-sm checkbox-primary"> Gateway 0x750</label>
+            </div>
+          </fieldset>
+        </div>
+        <label class="flex cursor-pointer items-start gap-2 text-sm"><input id="vpwrite" type="checkbox" class="checkbox checkbox-sm checkbox-primary mt-0.5"> <span>Write path plays along: the arm starts the native loader and a write is decoded and kept in memory. Off: the ECM refuses the arm (<code class="font-mono">7F 31 22</code>).</span></label>
+
+        <div class="grid gap-3 sm:grid-cols-2">
+          <fieldset class="fieldset min-w-0 rounded-box border border-base-content/10 p-3">
+            <legend class="fieldset-legend px-1">Engine calibration</legend>
+            <select id="vpekind" class="select select-sm w-full" aria-label="Engine calibration source">
+              <option value="synthetic">Synthetic (04B82, demo maps)</option>
+              <option value="image">Stored image (upload or read)</option>
+              <option value="bin">BIN file</option>
+              <option value="cuw">Toyota CUW package</option>
+            </select>
+            <div id="vpeimgbox" class="flex gap-1.5">
+              <select id="vpeimg" class="select select-sm min-w-0 flex-1 font-mono text-xs" aria-label="Engine stored image"></select>
+              <button id="vpeupload" type="button" class="btn btn-soft btn-sm shrink-0" title="Store a CUW package, a BIN or a read; profiles then use it by its SHA-256">Upload…</button>
+              <input id="vpefile" type="file" class="hidden" accept=".bin,.cuw">
+            </div>
+            <input id="vpepath" type="text" class="input input-sm w-full font-mono text-xs" list="vcuws" spellcheck="false" placeholder="/path/to/engine.bin" aria-label="Engine file path">
+            <select id="vpeatt" class="select select-sm w-full" aria-label="Engine CUW attachment">
+              <option value="engine">Engine attachment</option>
+              <option value="transmission">Transmission attachment</option>
+            </select>
+          </fieldset>
+          <fieldset id="vptcmbox" class="fieldset min-w-0 rounded-box border border-base-content/10 p-3">
+            <legend class="fieldset-legend px-1">Transmission calibration</legend>
+            <select id="vptkind" class="select select-sm w-full" aria-label="Transmission calibration source">
+              <option value="synthetic">Synthetic (bench ID, no flash)</option>
+              <option value="image">Stored image (upload or read)</option>
+              <option value="bin">BIN file</option>
+              <option value="cuw">Toyota CUW package</option>
+            </select>
+            <div id="vptimgbox" class="flex gap-1.5">
+              <select id="vptimg" class="select select-sm min-w-0 flex-1 font-mono text-xs" aria-label="Transmission stored image"></select>
+              <button id="vptupload" type="button" class="btn btn-soft btn-sm shrink-0" title="Store a CUW package, a BIN or a read; profiles then use it by its SHA-256">Upload…</button>
+              <input id="vptfile" type="file" class="hidden" accept=".bin,.cuw">
+            </div>
+            <input id="vptpath" type="text" class="input input-sm w-full font-mono text-xs" list="vcuws" spellcheck="false" placeholder="/path/to/tcm.bin" aria-label="Transmission file path">
+            <select id="vptatt" class="select select-sm w-full" aria-label="Transmission CUW attachment">
+              <option value="transmission">Transmission attachment</option>
+              <option value="engine">Engine attachment</option>
+            </select>
+          </fieldset>
+        </div>
+        <datalist id="vcuws"></datalist>
+        <p id="vpathhint" class="text-xs leading-relaxed text-base-content/50">Paths are on this computer. Stored images live in the image store, filed by SHA-256.</p>
+
+        <fieldset class="fieldset min-w-0 py-0">
+          <legend class="fieldset-legend">Trouble codes</legend>
+          <select id="vpcodes" class="select select-sm w-full" aria-label="Trouble codes">
+            <option value="bench">The bench 04B82 ECM's capture</option>
+            <option value="none">None</option>
+            <option value="list">These codes (confirmed, MIL on)</option>
+          </select>
+          <div id="vpcodelists" class="grid gap-2 sm:grid-cols-2">
+            <input id="vpcodese" type="text" class="input input-sm w-full font-mono text-xs" spellcheck="false" placeholder="Engine: P0171-00 P0300-00" aria-label="Engine codes">
+            <input id="vpcodest" type="text" class="input input-sm w-full font-mono text-xs" spellcheck="false" placeholder="Transmission: P0705-00" aria-label="Transmission codes">
+          </div>
+        </fieldset>
+        <fieldset class="fieldset min-w-0 py-0">
+          <legend class="fieldset-legend">Notes</legend>
+          <textarea id="vpnotes" class="textarea textarea-sm h-16 w-full text-xs" maxlength="2000"></textarea>
+        </fieldset>
+        <p id="vperror" class="text-sm text-error" hidden></p>
+        <div class="flex flex-wrap gap-2">
+          <button id="vpsave" type="submit" class="btn btn-soft btn-primary btn-sm">Save</button>
+          <button id="vprevert" type="button" class="btn btn-ghost btn-sm">Revert</button>
+          <button id="vpdelete" type="button" class="btn btn-ghost btn-sm text-error">Delete</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <div class="flex min-w-0 flex-col gap-5">
+    <section class="card card-border border-base-content/10 bg-base-100">
+      <div class="card-body gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="card-title">
+            <svg class="size-5 text-primary" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9.348 14.652a3.75 3.75 0 0 1 0-5.304m5.304 0a3.75 3.75 0 0 1 0 5.304m-7.425 2.121a6.75 6.75 0 0 1 0-9.546m9.546 0a6.75 6.75 0 0 1 0 9.546M5.106 18.894c-3.808-3.807-3.808-9.98 0-13.788m13.788 0c3.808 3.807 3.808 9.98 0 13.788M12 12h.008v.008H12V12Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"/></svg>
+            Listener
+          </h2>
+          <span id="vlstatus" class="badge badge-soft text-xs">stopped</span>
+        </div>
+        <p class="text-sm text-base-content/60">Serve the active profile to a diagnostic tool over the network or through an SLCAN adapter on an isolated bench.</p>
+        <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <fieldset class="fieldset col-span-2 min-w-0 py-0 sm:col-span-1">
+            <legend class="fieldset-legend">Protocol</legend>
+            <select id="vlmode" class="select select-sm w-full">
+              <option value="j2534">WiCAN J2534 over TCP</option>
+              <option value="slcan">SLCAN over TCP</option>
+              <option value="adapter">SLCAN bench adapter</option>
+            </select>
+          </fieldset>
+          <fieldset class="fieldset min-w-0 py-0">
+            <legend class="fieldset-legend">Bind address</legend>
+            <input id="vlbind" type="text" class="input input-sm w-full font-mono" value="0.0.0.0" spellcheck="false">
+          </fieldset>
+          <fieldset class="fieldset min-w-0 py-0">
+            <legend class="fieldset-legend">Port</legend>
+            <input id="vlport" type="number" min="1" max="65535" class="input input-sm w-full font-mono" value="6809">
+          </fieldset>
+          <fieldset class="fieldset min-w-0 py-0" hidden>
+            <legend class="fieldset-legend">Reply adapter</legend>
+            <input id="vltransport" class="input input-sm w-full font-mono" placeholder="serial:///dev/…" spellcheck="false">
+          </fieldset>
+          <fieldset class="fieldset min-w-0 py-0" hidden>
+            <legend class="fieldset-legend">Receive mirror (optional)</legend>
+            <input id="vlmirror" class="input input-sm w-full font-mono" placeholder="tcp://host:3333" spellcheck="false">
+          </fieldset>
+        </div>
+        <p id="vlbenchhint" class="text-xs text-base-content/50" hidden>Connect the tester and reply adapter to an isolated bus with the real ECM disconnected. A receive mirror must observe that same bus.</p>
+        <p id="vlnethint" class="text-xs text-base-content/50"><span class="font-mono">0.0.0.0</span> accepts tools on the local network (a Windows PC running Techstream or PCMflash); <span class="font-mono">127.0.0.1</span> only on this computer.</p>
+        <div class="flex flex-wrap gap-2">
+          <button id="vlstart" type="button" class="btn btn-primary btn-sm">Start</button>
+          <button id="vlstop" type="button" class="btn btn-soft btn-sm" disabled>Stop</button>
+          <button id="vlcycle" type="button" class="btn btn-soft btn-sm" title="Cold-boot the listener's virtual vehicle: clears sessions, unlocks and the abort latch" disabled>Power cycle</button>
+        </div>
+        <div id="vltargets" class="rounded-box border border-base-content/10 bg-base-200 p-3 text-sm" hidden></div>
+        <div id="vlstate" class="flex flex-wrap gap-1.5" hidden></div>
+        <p id="vlerror" class="text-sm text-error" hidden></p>
+      </div>
+    </section>
+
+    <section class="card card-border border-base-content/10 bg-base-100">
+      <div class="card-body gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="card-title text-base">Live capture</h2>
+          <div class="flex items-center gap-2">
+            <label class="flex cursor-pointer items-center gap-1.5 text-xs text-base-content/60"><input id="vlframes" type="checkbox" class="toggle toggle-xs" checked> CAN frames</label>
+            <button id="vlclear" type="button" class="btn btn-ghost btn-xs">Clear</button>
+            <a id="vldownload" class="btn btn-soft btn-xs">Download capture</a>
+          </div>
+        </div>
+        <p class="text-xs text-base-content/50"><span class="text-info">« request</span> · <span class="text-success">» reply</span> · <span class="text-error">» negative</span> · <span class="text-warning"># state</span> · <span class="text-info/60">tx</span>/<span class="text-success/60">rx</span> CAN frames. Each session also saves a capture in the logs folder.</p>
+        <div id="vllog" class="h-[28rem] overflow-y-auto rounded-box border border-base-content/10 bg-base-300 p-3 font-mono text-xs leading-relaxed break-all" aria-live="polite">
+          <div data-vlempty class="text-base-content/40">Start the listener, then point the tool at it.</div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<main data-page="console" class="mx-auto grid w-full max-w-6xl gap-5 px-4 py-6 sm:px-6" hidden>
+  <section class="card card-border border-base-content/10 bg-base-100">
+    <div class="card-body gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="card-title">
+          <svg class="size-5 text-primary" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6.75 7.5 3 2.25-3 2.25m4.5 0h3m-9 8.25h13.5A2.25 2.25 0 0 0 21 18V6a2.25 2.25 0 0 0-2.25-2.25H5.25A2.25 2.25 0 0 0 3 6v12a2.25 2.25 0 0 0 2.25 2.25Z"/></svg>
+          CAN Console
+        </h2>
+        <span class="badge badge-soft badge-warning text-xs">read-only services</span>
+      </div>
+      <p class="text-sm text-base-content/60">Send UDS or OBD requests to a module and watch every message the adapter carries for YotaFlash. Write, erase, routine, security and reset services, and OBD mode 04, are blocked by the Go backend; clear codes on the <a href="#/dtc" class="link">Diagnostics</a> page.</p>
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="join" role="radiogroup" aria-label="Target module">
+          <input type="radio" name="target" value="engine" class="join-item btn btn-sm" aria-label="Engine 0x700" checked>
+          <input type="radio" name="target" value="transmission" class="join-item btn btn-sm" aria-label="Transmission 0x701">
+          <input type="radio" name="target" value="obd" class="join-item btn btn-sm" aria-label="OBD 0x7DF">
+        </div>
+        <select id="preset" class="select select-sm w-auto min-w-48" aria-label="Common requests"></select>
+        <div class="ml-auto flex gap-2">
+          <button type="button" data-logclear class="btn btn-ghost btn-xs">Clear</button>
+          <a data-logdownload class="btn btn-soft btn-xs">Download log</a>
+        </div>
+      </div>
+      <div class="canlog h-[26rem] overflow-y-auto rounded-box border border-base-content/10 bg-base-300 p-3 font-mono text-xs leading-relaxed" aria-live="polite">
+        <div data-logempty class="text-base-content/40">Try <kbd class="kbd kbd-xs">22 F1 90</kbd> for the VIN or <kbd class="kbd kbd-xs">3E 00</kbd> for tester-present. <kbd class="kbd kbd-xs">↑</kbd> recalls history.</div>
+      </div>
+      <div class="join w-full">
+        <input id="cmd" type="text" class="input join-item w-full bg-base-200 font-mono text-sm" placeholder="22 F1 90" autocomplete="off" spellcheck="false" aria-label="Request in hex">
+        <button id="send" class="btn btn-primary join-item">Send</button>
+      </div>
+      <div id="cmdresult" class="min-h-5 font-mono text-xs text-base-content/70"></div>
+      <p id="targethint" class="text-xs text-base-content/50"></p>
+    </div>
+  </section>
+
+  <section class="card card-border border-base-content/10 bg-base-100">
+    <div class="card-body gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="card-title text-base">
+          <svg class="size-5 text-primary" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3v11.25A2.25 2.25 0 0 0 6 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0 1 18 16.5h-2.25m-7.5 0h7.5m-7.5 0-1 3m8.5-3 1 3m0 0 .5 1.5m-.5-1.5h-9.5m0 0-.5 1.5m.75-9 3-3 2.148 2.148A12.061 12.061 0 0 1 16.5 7.605"/></svg>
+          Bus monitor
+        </h2>
+        <div class="flex items-center gap-2">
+          <span class="badge badge-soft text-xs">receive only</span>
+          <a id="mondownload" class="btn btn-soft btn-xs">Download candump</a>
+          <button id="monstart" class="btn btn-primary btn-sm">Start</button>
+        </div>
+      </div>
+      <p class="text-sm text-base-content/60">Listens to every frame on the bus without sending anything, one row per CAN ID. It holds the adapter while it runs and stops if this page is closed. The download is a can-utils log that SavvyCAN imports.</p>
+      <div id="monstatus" class="text-sm text-base-content/60">Stopped.</div>
+      <div class="max-h-[28rem] overflow-auto rounded-box border border-base-content/10">
+        <table class="table table-xs table-pin-rows font-mono">
+          <thead><tr><th>ID</th><th class="text-right">Count</th><th class="text-right">Period</th><th>Data</th></tr></thead>
+          <tbody id="monrows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<main data-page="tune" class="min-w-0 w-full" hidden>
+  <div id="tune-editor" class="tb-flash-mount" aria-label="Calibration editor"></div>
+</main>
+
+<footer id="footer" class="mx-auto mt-auto w-full max-w-6xl px-4 pb-10 text-center text-xs text-base-content/40 sm:px-6">
+  Loopback only · the local Go server handles all CAN I/O · writes are journaled for recovery
+  <p>Noncommercial use · <a class="link" href="/static/legal.txt" target="_blank" rel="noopener">License and notices</a> · <a class="link" href="mailto:bachajon@protonmail.com">Commercial licensing</a></p>
+</footer>
+</div>
+
+<div class="drawer-side z-40 lg:top-[calc(4rem+1px)] lg:z-20 lg:h-[calc(100dvh-4rem-1px)]">
+  <label for="navtoggle" aria-label="Close the page menu" class="drawer-overlay"></label>
+  <nav class="min-h-full w-60 border-r border-base-content/10 bg-base-200 p-3" aria-label="Pages">
+    <ul class="menu w-full gap-1">
+      <li><a href="#/rw" data-nav="rw">
+        <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 3v1.5M4.5 8.25H3m18 0h-1.5M4.5 12H3m18 0h-1.5m-15 3.75H3m18 0h-1.5M8.25 19.5V21M12 3v1.5m0 15V21m3.75-18v1.5m0 15V21m-9-1.5h10.5a2.25 2.25 0 0 0 2.25-2.25V6.75a2.25 2.25 0 0 0-2.25-2.25H6.75A2.25 2.25 0 0 0 4.5 6.75v10.5a2.25 2.25 0 0 0 2.25 2.25Zm.75-12h9v9h-9v-9Z"/></svg>
+        Read &amp; Write ECU</a></li>
+      <li><a href="#/dtc" data-nav="dtc">
+        <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/></svg>
+        Diagnostics</a></li>
+      <li><a href="#/console" data-nav="console">
+        <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6.75 7.5 3 2.25-3 2.25m4.5 0h3m-9 8.25h13.5A2.25 2.25 0 0 0 21 18V6a2.25 2.25 0 0 0-2.25-2.25H5.25A2.25 2.25 0 0 0 3 6v12a2.25 2.25 0 0 0 2.25 2.25Z"/></svg>
+        CAN Console</a></li>
+      <li><a href="#/tune" data-nav="tune">
+        <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-9.75 0h9.75"/></svg>
+        Tune</a></li>
+      <li><a href="#/vecu" data-nav="vecu">
+        <svg class="size-5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 0 1-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 0 1 4.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0 1 12 15a9.065 9.065 0 0 0-6.23-.693L5 14.5m14.8.8 1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0 1 12 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5"/></svg>
+        Virtual ECU</a></li>
+    </ul>
+  </nav>
+</div>
+</div>
+
+<dialog id="wpower" class="modal">
+  <div class="modal-box">
+    <div id="wpeyebrow" class="text-xs font-semibold uppercase tracking-wider text-base-content/50">Before writing</div>
+    <h3 id="wptitle" class="mt-1 text-lg font-semibold">Check the setup</h3>
+    <p id="wpbody" class="mt-2 text-sm text-base-content/70"></p>
+    <div id="wpchecks" class="mt-4 space-y-2">
+      <label class="flex cursor-pointer items-start gap-3 text-sm"><input type="checkbox" data-wcheck class="checkbox checkbox-sm checkbox-primary mt-0.5"> The engine is off and nothing else is using the adapter</label>
+      <label class="flex cursor-pointer items-start gap-3 text-sm"><input type="checkbox" data-wcheck class="checkbox checkbox-sm checkbox-primary mt-0.5"> Power is stable (battery maintainer or bench supply)</label>
+    </div>
+    <div class="mt-5 flex justify-center">
+      <div id="wpcount" class="radial-progress text-primary font-mono text-2xl tabular-nums" style="--value:100; --size:6.5rem; --thickness:6px" role="progressbar" hidden>10</div>
+    </div>
+    <ul class="steps mt-5 w-full text-xs">
+      <li id="wps0" class="step">Checks</li>
+      <li id="wps1" class="step">Key off</li>
+      <li id="wps2" class="step">Wait 10 s</li>
+      <li id="wps3" class="step">Key on</li>
+    </ul>
+    <div class="modal-action">
+      <button id="wpcancel" class="btn btn-ghost btn-sm">Cancel</button>
+      <button id="wpnext" class="btn btn-primary btn-sm">Continue</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="wconfirm" class="modal">
+  <div class="modal-box border border-error/40">
+    <h3 id="wctitle" class="text-lg font-semibold">Erase and program the ECM?</h3>
+    <p id="wcbody" class="mt-2 text-sm text-base-content/70">The running ECU's loader layout matches the target. Programming erases flash; if it is interrupted, the ECM must be recovered.</p>
+    <div id="wcdowngrade" role="alert" class="alert alert-warning alert-soft mt-3 text-sm" hidden></div>
+    <dl class="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
+      <dt class="text-base-content/50">Adapter</dt><dd id="wcadapter" class="break-all font-mono"></dd>
+      <dt id="wcmodulelabel" class="text-base-content/50" hidden>Module</dt><dd id="wcmodule" hidden></dd>
+      <dt id="wcfromlabel" class="text-base-content/50" hidden>Calibration</dt><dd id="wcfrom" class="whitespace-pre-line font-mono" hidden></dd>
+      <dt class="text-base-content/50">Loader layout</dt><dd id="wclayout" class="text-success">Matches the running ECU</dd>
+      <dt id="wccallabel" class="text-base-content/50">Calibration</dt><dd id="wccal" class="font-mono"></dd>
+      <dt class="text-base-content/50">SHA-256</dt><dd id="wcsha" class="break-all font-mono text-xs leading-relaxed"></dd>
+    </dl>
+    <p class="mt-5 text-sm text-base-content/70">Press and hold for 5 seconds to confirm. Letting go early cancels.</p>
+    <button id="wchold" type="button" class="btn btn-error relative mt-3 w-full touch-none select-none overflow-hidden">
+      <span id="wcfill" class="absolute inset-y-0 left-0 w-0 bg-white/25"></span>
+      <span id="wclabel" class="relative">Hold to erase and program</span>
+    </button>
+    <div class="modal-action">
+      <button id="wcabort" class="btn btn-ghost btn-sm">Abort</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="wrecdlg" class="modal" aria-labelledby="wrectitle">
+  <div class="modal-box">
+    <h3 id="wrectitle" class="text-lg font-semibold">Recover on the WiCAN</h3>
+    <p id="wrecbody" class="mt-2 text-sm text-base-content/70"></p>
+    <fieldset class="mt-4 space-y-2">
+      <legend class="text-sm font-medium">Since the write stopped, the ECM has</legend>
+      <label class="flex cursor-pointer items-start gap-3 text-sm"><input type="radio" name="wrecpow" value="still-powered" class="radio radio-sm radio-primary mt-0.5"><span>stayed powered. The WiCAN reaches the loader that took the write with a status poll.</span></label>
+      <label class="flex cursor-pointer items-start gap-3 text-sm"><input type="radio" name="wrecpow" value="power-cycled" class="radio radio-sm radio-primary mt-0.5"><span>been power-cycled. The WiCAN listens, then logs in once to the loader a blank application leaves running.</span></label>
+    </fieldset>
+    <fieldset id="wrecpass" class="mt-4 space-y-2" hidden>
+      <legend class="text-sm font-medium">Its single login sends</legend>
+      <label class="flex cursor-pointer items-start gap-3 text-sm"><input type="radio" name="wrecpw" value="installed" class="radio radio-sm radio-primary mt-0.5" checked><span>the installed calibration's password. Try this first.</span></label>
+      <label class="flex cursor-pointer items-start gap-3 text-sm"><input type="radio" name="wrecpw" value="target" class="radio radio-sm radio-primary mt-0.5"><span>the destination's password, after the installed one got no answer, on the next power cycle.</span></label>
+      <p class="text-xs leading-relaxed text-base-content/55">Nobody knows yet which password such a loader takes after an update. A login that gets no answer erases nothing.</p>
+    </fieldset>
+    <div class="modal-action">
+      <button id="wreccancel" type="button" class="btn btn-ghost btn-sm">Cancel</button>
+      <button id="wrecgo" type="button" class="btn btn-error btn-sm" disabled>Continue</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="wask" class="modal" aria-labelledby="wasktitle">
+  <div class="modal-box">
+    <h3 id="wasktitle" class="text-lg font-semibold"></h3>
+    <p id="waskbody" class="mt-2 whitespace-pre-line text-sm text-base-content/70"></p>
+    <div id="waskactions" class="modal-action flex-wrap"></div>
+  </div>
+</dialog>
+
+<dialog id="vindialog" class="modal" aria-labelledby="vintitle">
+  <form id="vinform" class="modal-box">
+    <h3 id="vintitle" class="text-lg font-semibold">Write engine ECM VIN</h3>
+    <p class="mt-2 text-sm">Current VIN on <span id="vinadapter"></span></p>
+    <p id="vinbefore" class="font-mono"></p>
+    <label class="fieldset mt-4">
+      <span class="fieldset-legend">New VIN</span>
+      <input id="vinnew" class="input w-full font-mono" required minlength="17" maxlength="17"
+        pattern="[A-HJ-NPR-Z0-9]{17}" autocapitalize="characters" autocomplete="off" spellcheck="false"
+        title="17 uppercase letters and digits, excluding I, O and Q">
+    </label>
+    <p class="alert alert-warning alert-soft mt-4 text-sm">This writes the VIN, clears emissions trouble codes and freeze-frame data, and resets readiness monitors on responding OBD modules. Keep the ignition on and engine off.</p>
+    <div class="modal-action">
+      <button type="button" id="vincancel" class="btn btn-ghost btn-sm">Cancel</button>
+      <button type="submit" class="btn btn-error btn-sm">Write VIN and clear codes</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="learnconfirm" class="modal">
+  <div class="modal-box border border-error/40">
+    <h3 id="learnctitle" class="text-lg font-semibold">Reset learned values?</h3>
+    <p id="learncbody" class="mt-2 text-sm text-base-content/70"></p>
+    <div class="modal-action">
+      <button id="learncancel" class="btn btn-ghost btn-sm">Cancel</button>
+      <button id="learngo" class="btn btn-error btn-sm">Reset</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="dtcconfirm" class="modal">
+  <div class="modal-box border border-error/40">
+    <h3 id="dtcctitle" class="text-lg font-semibold">Clear trouble codes?</h3>
+    <p id="dtccbody" class="mt-2 text-sm text-base-content/70"></p>
+    <div role="alert" class="alert alert-warning alert-soft mt-4 text-sm">Clearing also erases freeze-frame data and resets the readiness monitors: an emissions inspection fails until they complete again. Engine off, key on.</div>
+    <div class="modal-action">
+      <button id="dtccancel" class="btn btn-ghost btn-sm">Cancel</button>
+      <button id="dtcgo" class="btn btn-error btn-sm">Clear codes</button>
+    </div>
+  </div>
+</dialog>
+
+<div id="toasts" class="toast toast-end z-50"></div>
+
+<script src="/static/app.js"></script>
+<script src="/static/console.js"></script>
+<script src="/static/vecu.js"></script>
+<script src="/static/dtc.js"></script>
+<script src="/static/tune-host.js"></script>
+</body>
+</html>
