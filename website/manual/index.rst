@@ -9,9 +9,9 @@ connecting any hardware.
 Downloads
 ---------
 
-The current release is `v0.0.5 <https://github.com/bachajon/YotaFlash/releases/tag/v0.0.5>`_.
-The repository is currently private. Sign in to GitHub with project access to
-download a binary or open the repository links.
+Choose your operating system and architecture from the
+`latest GitHub release <https://github.com/bachajon/YotaFlash/releases/latest>`_.
+If GitHub shows a 404, sign in with an account that has release access.
 
 .. list-table::
    :header-rows: 1
@@ -21,17 +21,17 @@ download a binary or open the repository links.
      - Build
      - Alternate build
    * - Windows
-     - `64-bit <https://github.com/bachajon/YotaFlash/releases/download/v0.0.5/YotaFlash-windows-amd64.exe>`_
-     - `32-bit <https://github.com/bachajon/YotaFlash/releases/download/v0.0.5/YotaFlash-windows-386.exe>`_
+     - `64-bit <https://github.com/bachajon/YotaFlash/releases/latest/download/YotaFlash-windows-amd64.exe>`_
+     - `32-bit <https://github.com/bachajon/YotaFlash/releases/latest/download/YotaFlash-windows-386.exe>`_
    * - macOS
-     - `Apple silicon <https://github.com/bachajon/YotaFlash/releases/download/v0.0.5/YotaFlash-macos-arm64>`_
-     - `Intel <https://github.com/bachajon/YotaFlash/releases/download/v0.0.5/YotaFlash-macos-amd64>`_
+     - `Apple silicon <https://github.com/bachajon/YotaFlash/releases/latest/download/YotaFlash-macos-arm64>`_
+     - `Intel <https://github.com/bachajon/YotaFlash/releases/latest/download/YotaFlash-macos-amd64>`_
    * - Linux
-     - `x86-64 <https://github.com/bachajon/YotaFlash/releases/download/v0.0.5/YotaFlash-linux-amd64>`_
-     - `ARM64 <https://github.com/bachajon/YotaFlash/releases/download/v0.0.5/YotaFlash-linux-arm64>`_
+     - `x86-64 <https://github.com/bachajon/YotaFlash/releases/latest/download/YotaFlash-linux-amd64>`_
+     - `ARM64 <https://github.com/bachajon/YotaFlash/releases/latest/download/YotaFlash-linux-arm64>`_
 
 Compare the downloaded binary with the release’s
-`SHA-256 checksums <https://github.com/bachajon/YotaFlash/releases/download/v0.0.5/SHA256SUMS>`_.
+`SHA-256 checksums <https://github.com/bachajon/YotaFlash/releases/latest/download/SHA256SUMS>`_.
 On macOS and Linux, give the binary execute permission before launching it.
 For Windows J2534, use a build that matches the vendor driver's bitness.
 

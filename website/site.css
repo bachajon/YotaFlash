@@ -280,9 +280,34 @@ h1 {
     }
   }
 }
+.downloads,
 .features,
 .reference {
   padding-top: 2.5rem;
+}
+.download-platforms {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.75rem;
+}
+.download-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.85rem;
+}
+.download-buttons .btn {
+  min-height: 2.65rem;
+}
+.download-help {
+  margin-top: 0.7rem;
+  color: var(--soft-text);
+  font-size: 0.875rem;
+}
+.download-help a {
+  color: var(--color-info);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 .section-heading {
   justify-content: space-between;
@@ -582,6 +607,7 @@ footer .wrap > span {
     width: min(28rem, 100%);
     justify-self: center;
   }
+  .downloads,
   .features,
   .reference {
     padding-top: 1.65rem;
