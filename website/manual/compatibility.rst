@@ -38,8 +38,8 @@ interface on Windows, macOS or Linux. The verified Tacoma bench read used
 WiCAN Pro over USB SLCAN. The WiCAN two-stage writer can stage an update on
 the device, which then performs the write.
 
-**Windows J2534 PassThru.** Install the vendor driver and use the matching
-32- or 64-bit Windows executable. Select the registered device in the menu.
+**Windows J2534 PassThru.** Use the x86 (32-bit) Windows build and install
+the vendor’s 32-bit driver. Select the registered device in the menu.
 The Tactrix OpenPort 2.0 is an interface example awaiting model-specific
 bench verification.
 

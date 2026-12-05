@@ -33,7 +33,7 @@ If GitHub shows a 404, sign in with an account that has release access.
 Compare the downloaded binary with the release’s
 `SHA-256 checksums <https://github.com/bachajon/YotaFlash/releases/latest/download/SHA256SUMS>`_.
 On macOS and Linux, give the binary execute permission before launching it.
-For Windows J2534, use a build that matches the vendor driver's bitness.
+J2534 is supported only in the **x86 (32-bit) Windows build**.
 
 .. toctree::
    :maxdepth: 2
