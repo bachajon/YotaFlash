@@ -248,6 +248,10 @@ func (b *backend) serveVirtualPost(w http.ResponseWriter, r *http.Request) {
 		b.traffic.note("sim:// now presents the Virtual ECU profile " + strconv.Quote(v.Profile.Name))
 		reply(w, 200, event{"ok": true, "active": v.Profile.Name, "identity": v.Info})
 	case "/api/vecu/listener/start":
+		if b.virtualOnly {
+			failure(w, http.StatusBadRequest, errors.New("the network listener requires the desktop app"))
+			return
+		}
 		b.mu.Lock()
 		vehicle := *b.vehicleLocked()
 		engine, gearbox, faults := bytes.Clone(b.simFlash), bytes.Clone(b.simGearbox), b.simFaults

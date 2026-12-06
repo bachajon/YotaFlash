@@ -348,7 +348,7 @@
     }
     $('vlstatus').textContent = running ? `listening · ${{adapter: 'bench adapter', slcan: 'SLCAN', j2534: 'J2534'}[s.mode]}` : 'stopped';
     $('vlstatus').className = running ? 'badge badge-soft badge-success text-xs' : 'badge badge-soft text-xs';
-    $('vlstart').disabled = running;
+    $('vlstart').disabled = running || virtualOnly;
     $('vlstop').disabled = !running;
     $('vlcycle').disabled = !running;
     for (const id of ['vlmode', 'vlbind', 'vlport', 'vltransport', 'vlmirror']) $(id).disabled = running;

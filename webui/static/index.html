@@ -35,6 +35,7 @@
           </span>
         </label>
 
+        <fieldset id="physical-devices" class="min-w-0 space-y-2" aria-label="Physical adapters">
         <div class="flex items-center justify-between px-1 pt-2">
           <span class="text-xs font-semibold uppercase tracking-wider text-base-content/50">Safest for flashing</span>
         </div>
@@ -86,6 +87,7 @@
           <input id="transport" type="text" class="input input-sm mt-2 w-full bg-base-100 font-mono text-xs" placeholder="tcp://192.168.0.10:3333" autocomplete="off" spellcheck="false" aria-label="Network address">
           <p class="mt-1.5 text-xs leading-relaxed text-base-content/50">WiFi SLCAN <code class="font-mono">tcp://host:3333</code> · WiCAN raw CAN <code class="font-mono">j2534://host:6809</code>. Last resort: WiFi can drop mid-read or mid-write.</p>
         </div>
+        </fieldset>
       </div>
     </details>
   </div>
@@ -657,7 +659,7 @@
 </main>
 
 <footer id="footer" class="mx-auto mt-auto w-full max-w-6xl px-4 pb-10 text-center text-xs text-base-content/40 sm:px-6">
-  Loopback only · the local Go server handles all CAN I/O · writes are journaled for recovery
+  <span id="runtime-note">Loopback only · the local Go server handles all CAN I/O · writes are journaled for recovery</span>
   <p>Noncommercial use · <a class="link" href="/static/legal.txt" target="_blank" rel="noopener">License and notices</a> · <a class="link" href="mailto:bachajon@protonmail.com">Commercial licensing</a></p>
 </footer>
 </div>

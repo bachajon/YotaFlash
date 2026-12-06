@@ -87,6 +87,7 @@ func (j *readJob) finished() bool {
 }
 
 type backend struct {
+	virtualOnly            bool // browser build: only the in-process simulator is available
 	host, token, transport string
 	adapter                sync.Mutex
 	mu                     sync.Mutex
@@ -228,7 +229,7 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			http.FileServer(http.FS(assets)).ServeHTTP(w, r)
 		case "/api/info":
 			reply(w, 200, event{"name": "YotaFlash", "version": "Go", "sizes": []string{"Auto", "1.28M", "1.5M", "2M"},
-				"default_size": "2M", "default_transport": b.transport, "wican_virtual": b.wicanSim != ""})
+				"default_size": "2M", "default_transport": b.transport, "wican_virtual": b.wicanSim != "", "virtual_only": b.virtualOnly})
 		case "/api/write/status", "/api/write/stream":
 			b.serveWriteGet(w, r)
 		case "/api/wican/status":

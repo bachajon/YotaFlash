@@ -186,6 +186,9 @@ func wicanAddress(s string) (string, error) {
 
 // wicanClient reaches the WiCAN at device.
 func (b *backend) wicanClient(device string) (*wicanjob.Client, string, error) {
+	if b.virtualOnly {
+		return nil, "", fmt.Errorf("use the desktop app to connect a WiCAN adapter")
+	}
 	device, err := wicanAddress(device)
 	if err != nil {
 		return nil, "", err

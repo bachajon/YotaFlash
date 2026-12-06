@@ -12,6 +12,7 @@ const attached = new Set();
 let es = null;
 let busy = false;
 let defaultTransport = '';
+let virtualOnly = false;
 
 const spaceHex = (h) => (h.match(/../g) || []).join(' ').toUpperCase();
 const fmtBytes = (n) => (n >= 1048576 ? (n / 1048576).toFixed(2) + ' MiB' : n >= 1024 ? Math.round(n / 1024) + ' KiB' : n + ' B');
@@ -331,15 +332,26 @@ async function init() {
   try {
     const info = await (await api('/api/info')).json();
     defaultTransport = info.default_transport || '';
+    virtualOnly = !!info.virtual_only;
+    if (virtualOnly) {
+      $('runtime-note').textContent = 'Browser demo · The virtual ECU and session files live in this tab. Reload to start fresh.';
+      $('physical-devices').disabled = true;
+      $('physical-devices').title = 'Available in the desktop app';
+      $('vlstart').title = 'Available in the desktop app';
+    }
   } catch (e) {
     log('could not reach the local server: ' + e);
     toast('Local server unreachable', 'error');
   }
   setDeviceFields(storedDevice());
-  await scanDevices();
+  if (virtualOnly) {
+    $('usbnone').textContent = 'Use the desktop app to connect a physical adapter.';
+  } else {
+    await scanDevices();
+  }
   // the device picked before the reload, else -transport, else the virtual ECU
   const pick = storedPick();
-  if (pick && pick.under === defaultTransport && pickDevice(pick)) {
+  if (!virtualOnly && pick && pick.under === defaultTransport && pickDevice(pick)) {
     if (pick.id === 'adapter') await scanDevices(); // a picked port stays usable
   } else if (defaultTransport) {
     selectTransport(defaultTransport);
@@ -430,6 +442,7 @@ function attachRead(job) {
   if (es) es.close();
   es = new EventSource(`/api/read/stream?job=${job}&token=${TOKEN}`);
   es.onmessage = (m) => {
+    if (!m.data) return;
     const ev = JSON.parse(m.data);
     if (ev.type === 'progress') {
       setPhase('Reading flash…', true);
@@ -1160,7 +1173,9 @@ function attachWrite(id, recover, adapter, cuw = false, opts = {}) {
   setStep(0);
   if (wes) wes.close();
   wes = new EventSource(`/api/write/stream?job=${id}&token=${TOKEN}`);
-  wes.onmessage = (m) => onWriteEvent(JSON.parse(m.data), recover);
+  wes.onmessage = (m) => {
+    if (m.data) onWriteEvent(JSON.parse(m.data), recover);
+  };
   wes.onerror = () => { /* server closed the stream */ };
 }
 
