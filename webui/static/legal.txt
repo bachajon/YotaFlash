@@ -1,5 +1,5 @@
 Required Notice: Copyright (c) 2026 YotaFlash contributors.
-Required Notice: YotaFlash is offered under PolyForm Noncommercial License 1.0.0. Commercial licenses: bachajon@protonmail.com.
+Required Notice: YotaFlash is offered under the YotaFlash Noncommercial License 1.0. All commercial use requires a paid written license from bachajon@protonmail.com.
 
 The project-owned software in this distribution is licensed as described in LICENSE.
 The project owner's embedded TunerBro code is offered under the same terms for
@@ -12,9 +12,31 @@ saxes, xmlchars, Ajv and Primer Octicons. Go dependencies retain the licenses in
 their upstream modules. Toyota firmware is user-supplied and is not relicensed
 by this project.
 
-# PolyForm Noncommercial License 1.0.0
+# YotaFlash Noncommercial License 1.0
 
-<https://polyformproject.org/licenses/noncommercial/1.0.0>
+These terms cover the project-owned software in copies of YotaFlash issued
+under this license. Earlier releases are governed by the terms provided
+with those releases. Third-party components retain their own licenses.
+
+## Commercial Use
+
+Only noncommercial purposes are permitted under this license. Before any
+commercial use, obtain a separate paid written license from the YotaFlash
+project owner covering that use. Contact bachajon@protonmail.com.
+
+A commercial purpose includes seeking a business advantage or compensation
+for yourself or another party. Examples include internal business use,
+developing a product for sale, paid tuning or support, bundling the software
+with hardware, and promoting a product or service using YotaFlash. The
+requirement applies to original and modified copies, even if you supply
+YotaFlash for free or charge only for the hardware or service.
+
+Turbocharger and supercharger kit manufacturers, including Magnuson
+Superchargers and ProCharger, must obtain that license before including
+YotaFlash with a kit or advertising YotaFlash as part of their offering.
+This includes preloading the software on a device, supplying it through a
+customer download, or promoting it as the kit's flashing software even
+when customers download it separately.
 
 ## Acceptance
 
@@ -36,7 +58,7 @@ License](#changes-and-new-works-license).
 ## Distribution License
 
 The licensor grants you an additional copyright license
-to distribute copies of the software.  Your license
+to distribute copies of the software for a permitted purpose.  Your license
 to distribute covers distributing the software with
 changes and new works permitted by [Changes and New Works
 License](#changes-and-new-works-license).
@@ -45,7 +67,7 @@ License](#changes-and-new-works-license).
 
 You must ensure that anyone who gets a copy of any part of
 the software from you also gets a copy of these terms or the
-URL for them above, as well as copies of any plain-text lines
+URL for this version of the terms, as well as copies of any plain-text lines
 beginning with `Required Notice:` that the licensor provided
 with the software.  For example:
 
@@ -77,17 +99,15 @@ is use for a permitted purpose.
 
 ## Noncommercial Organizations
 
-Use by any charitable organization, educational institution,
-public research organization, public safety or health
-organization, environmental protection organization,
-or government institution is use for a permitted purpose
-regardless of the source of funding or obligations resulting
-from the funding.
+Charitable, educational, research and government organizations may use
+the software for noncommercial purposes. The commercial-use requirement
+applies to activities undertaken for a commercial purpose by any organization.
 
 ## Fair Use
 
 You may have "fair use" rights for the software under the
-law. These terms do not limit them.
+law. You retain those rights and any right under applicable law to make
+truthful, independent references to the software or its compatibility.
 
 ## No Other Rights
 

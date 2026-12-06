@@ -59,7 +59,7 @@ func TestIntegrationVirtualBrowserWorkflow(t *testing.T) {
 	}
 	call(t, h, "GET", "/static/app.js", "", "", 200)
 	legal := call(t, h, "GET", "/static/legal.txt", "", "", 200).Body.String()
-	if !strings.Contains(legal, "PolyForm Noncommercial License 1.0.0") || !strings.Contains(legal, "bachajon@protonmail.com") {
+	if !strings.Contains(legal, "YotaFlash Noncommercial License 1.0") || !strings.Contains(legal, "bachajon@protonmail.com") {
 		t.Fatal("embedded license or commercial contact missing")
 	}
 	call(t, h, "POST", "/api/selftest", "", "", 403)

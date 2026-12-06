@@ -2,7 +2,7 @@
 
 **Read, tune and flash supported Toyota and Lexus ECUs from your browser.** YotaFlash targets Denso Gen-2 controllers across sedans, SUVs, trucks and minivans. Check your model below, or try a full read with the built-in virtual ECU. The app runs locally on **Windows, macOS and Linux**.
 
-**Free for permitted noncommercial use. Paid tuning shops and commercial tuners must purchase a commercial license before using or modifying YotaFlash for their services.** [Commercial licensing](COMMERCIAL-LICENSE.md) · [bachajon@protonmail.com](mailto:bachajon@protonmail.com)
+**YotaFlash is free for noncommercial use. Every commercial use requires a separate paid written license.** This includes paid tuning and turbocharger or supercharger kit makers bundling or advertising YotaFlash with their products. [Commercial licensing](COMMERCIAL-LICENSE.md) · [bachajon@protonmail.com](mailto:bachajon@protonmail.com)
 
 **[Download YotaFlash](https://github.com/bachajon/YotaFlash/releases/latest)** · [Check your vehicle](#-vehicle-compatibility) · [Supported adapters](#supported-adapters) · [User guide](webui/README.md)
 
@@ -60,6 +60,6 @@ If metadata reads are also blocked, YotaFlash can obtain the installed calibrati
 
 ## Project
 
-YotaFlash is independent software for research and off-road or competition use on vehicles you own. ECU programming carries risk. You are responsible for emissions compliance and use the software without warranty. Toyota firmware is supplied by the user. The project-owned software is licensed under [PolyForm Noncommercial 1.0.0](LICENSE); third-party components retain their own licenses. The documentation describes observable diagnostic behavior as a factual reference.
+YotaFlash is independent software for research and off-road or competition use on vehicles you own. ECU programming carries risk. You are responsible for emissions compliance and use the software without warranty. Toyota firmware is supplied by the user. The project-owned software is licensed under the [YotaFlash Noncommercial License 1.0](LICENSE); third-party components retain their own licenses. The documentation describes observable diagnostic behavior as a factual reference.
 
 [License](LICENSE) · [Commercial licensing](COMMERCIAL-LICENSE.md) · [Contributor agreement](CLA.md) · [Development](DEVELOPMENT.md) · [Contributing](CONTRIBUTING.md)

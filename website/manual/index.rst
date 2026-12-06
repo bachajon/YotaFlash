@@ -47,10 +47,18 @@ Licensing
 ---------
 
 YotaFlash is free for permitted noncommercial use under the
-`PolyForm Noncommercial License 1.0.0 <https://github.com/bachajon/YotaFlash/blob/main/LICENSE>`_.
-Paid tuning shops and commercial tuners need a
-`commercial license <https://github.com/bachajon/YotaFlash/blob/main/COMMERCIAL-LICENSE.md>`_
-for their services. Firmware is supplied by the user.
+`YotaFlash Noncommercial License 1.0 <https://yotaflash.io/license.txt>`_.
+Every commercial use requires a separate paid written license. This includes
+internal business use, paid tuning services, and commercial distribution.
+Turbocharger and supercharger kit makers, including Magnuson Superchargers
+and ProCharger, must obtain a license before including YotaFlash with a kit
+or advertising it as the kit's flashing software, even if customers download
+it separately.
+
+Contact `bachajon@protonmail.com <mailto:bachajon@protonmail.com>`_ with your
+business name and intended use.
+
+Firmware is supplied by the user.
 See the project README for its research and off-road or competition-use terms.
 
 `Project home`_

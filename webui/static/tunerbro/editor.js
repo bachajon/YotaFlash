@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 */
+/* SPDX-License-Identifier: LicenseRef-YotaFlash-Noncommercial-1.0 */
 const TB_ASSETS=new URL('./',import.meta.url).href;
 var Oo=Object.create;var rs=Object.defineProperty;var Fo=Object.getOwnPropertyDescriptor;var Lo=Object.getOwnPropertyNames;var Uo=Object.getPrototypeOf,Bo=Object.prototype.hasOwnProperty;var mr=(t,e)=>()=>(e||t((e={exports:{}}).exports,e),e.exports);var $o=(t,e,r,i)=>{if(e&&typeof e=="object"||typeof e=="function")for(let a of Lo(e))!Bo.call(t,a)&&a!==r&&rs(t,a,{get:()=>e[a],enumerable:!(i=Fo(e,a))||i.enumerable});return t};var Vo=(t,e,r)=>(r=t!=null?Oo(Uo(t)):{},$o(e||!t||!t.__esModule?rs(r,"default",{value:t,enumerable:!0}):r,t));var Zs=mr(Ne=>{"use strict";Object.defineProperty(Ne,"__esModule",{value:!0});Ne.CHAR=`	
 \r -\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}`;Ne.S=` 	\r

@@ -1,13 +1,20 @@
 # Commercial licensing
 
-YotaFlash is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE). Commercial use requires a separate paid commercial license from the project owner.
+**Every commercial use of YotaFlash requires a separate paid written license from the project owner before that use begins.** This includes internal business use, commercial product development, paid tuning, installation or support, and distributing or promoting YotaFlash with a product or service. The requirement applies even when customers receive the software for free.
 
-**Tuning shops, tuners who charge money, and commercial tuning services—including services such as OTT—are not licensed to use or modify this version of YotaFlash for their commercial work without first obtaining a paid commercial license.** This includes using it to read, flash, recover, diagnose or develop calibrations for paying customers; incorporating it into a paid service or product; and modifying or forking it for those purposes. Charging for the surrounding service rather than for YotaFlash itself does not make that activity noncommercial.
+## Turbocharger and supercharger kits
 
-To discuss purchasing a commercial license, email **[bachajon@protonmail.com](mailto:bachajon@protonmail.com)** with your business name and intended use. Sending an inquiry, making a donation or submitting a contribution does not itself grant commercial permission. Permission must come from a separate written commercial license.
+Manufacturers such as **Magnuson Superchargers** and **ProCharger**, and any other business making or selling turbocharger or supercharger kits, must obtain a license covering the intended activity before they:
 
-Personal hobby use and other purposes permitted by PolyForm Noncommercial remain available under that license. This page explains the commercial licensing policy; the license text governs and its statutory-rights and permitted-purpose provisions remain intact.
+- Include YotaFlash or a modified version with a kit, preload it on a handheld device, or supply it through a customer download.
+- Advertise YotaFlash as part of their kit offering, including on a product page, packaging or promotional video. This applies even when customers download YotaFlash separately.
 
-## Scope
+## Tuning shops and services
 
-The project-owned software in this release, including the embedded project-owned TunerBro code, is offered under PolyForm Noncommercial. Third-party components and their notices retain their own licenses; this policy does not restrict rights granted independently for those components. See [NOTICE](NOTICE).
+Paid tuning shops, individual commercial tuners, and services such as OTT need a license before using or modifying YotaFlash for customer work. This includes reading, flashing, recovery, diagnostics and calibration development.
+
+## Obtain a license
+
+Email [bachajon@protonmail.com](mailto:bachajon@protonmail.com) with your business name and how you plan to use, distribute or advertise YotaFlash. Commercial permission begins under the terms of the written agreement.
+
+The [YotaFlash Noncommercial License 1.0](LICENSE) governs project-owned software in this version, including the embedded project-owned TunerBro code. Hobbyists may use it for personal, noncommercial projects. Earlier releases and third-party components carry their own terms. See [NOTICE](NOTICE).
