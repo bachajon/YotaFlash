@@ -13,12 +13,17 @@
   gap: .75rem;
   padding: .75rem 1rem;
 }
+.registry-actions, .registry-row-actions { display: flex; align-items: center; gap: .35rem; }
+.registry-row-actions { margin-top: .25rem; }
+.registry-state { color: var(--color-secondary); white-space: nowrap; font-size: .75rem; }
+.registry-state.available { color: var(--color-success); }
 .registry-search { width: min(100%, 23rem); min-width: 0; }
 .registry-table { width: 100%; table-layout: fixed; }
 .registry-table thead { background: var(--color-base-200); }
 .registry-table th, .registry-table td { text-align: left; padding: .55rem 1rem; overflow-wrap: anywhere; }
-.registry-table thead th:first-child { width: 35%; }
-.registry-table thead .registry-type { width: 16%; }
+.registry-table thead th:first-child { width: 33%; }
+.registry-table thead .registry-type { width: 15%; }
+.registry-table thead .registry-availability { width: 13%; }
 .registry-table tbody th { font-weight: 500; }
 .registry-table td { vertical-align: middle; }
 .registry-table .registry-type, .registry-meta { color: color-mix(in oklab, var(--color-base-content) 67%, transparent); }
@@ -32,11 +37,13 @@
 .registry-child { background: color-mix(in oklab, var(--color-base-200) 65%, transparent); }
 .registry-table .registry-child th { padding-inline-start: 2.35rem; }
 .registry-export { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .6rem; margin-top: .25rem; }
-#registry-directory { overflow-wrap: anywhere; }
+#registry-directory, #registry-cuw-directory { overflow-wrap: anywhere; }
 @media (max-width: 700px) {
-  .registry-toolbar { padding: .6rem .7rem; }
+  .registry-toolbar { padding: .6rem .7rem; flex-wrap: wrap; gap: .35rem; }
+  .registry-search { flex: 1 1 10rem; }
+  .registry-table thead .registry-availability { width: 22%; }
   .registry-table th, .registry-table td { padding: .55rem .7rem; }
-  .registry-table thead th:first-child { width: 58%; }
+  .registry-table thead th:first-child { width: 45%; }
   .registry-type, .registry-full-sha { display: none; }
   .registry-table .registry-child th { padding-inline-start: 1.5rem; }
   .registry-mobile-type, .registry-short-sha { display: block; }

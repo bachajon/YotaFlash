@@ -62,6 +62,7 @@ test(
     await rows.getByRole("link", { name: "Export BIN" }).waitFor();
     const pkg = rows.getByRole("button", { name: "T-0022-20 - 04B33.cuw" });
     assert.equal(await pkg.getAttribute("aria-expanded"), "false");
+    assert.equal(await pkg.locator("xpath=ancestor::tr").locator(".registry-state").textContent(), "Missing");
     await pkg.click();
     assert.equal(await rows.locator("tr[data-parent]").count(), 2);
     await pkg.click();
@@ -79,6 +80,14 @@ test(
     ]);
     assert.deepEqual(await readFile(await archived.path()), image);
     assert.equal(archived.suggestedFilename(), download.suggestedFilename());
+    const savedRow = rows.locator("tr").filter({ has: page.locator('[data-source="virtual"]') });
+    assert.equal(await savedRow.locator(".registry-state").textContent(), "Present");
+    await savedRow.getByRole("button", { name: "write", exact: true }).click();
+    await page.waitForFunction(() => location.hash === "#/rw");
+    assert.ok((await page.locator("#wsha").textContent()).includes(digest));
+    await page.locator('[data-nav="registry"]').click();
+    await savedRow.getByRole("button", { name: "tune", exact: true }).click();
+    await page.waitForFunction(() => location.hash === "#/tune");
     await page.locator('[data-nav="rw"]').click();
     await page.locator("#tovecu").click();
     await page.waitForFunction(() => location.hash === "#/vecu");

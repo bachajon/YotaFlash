@@ -1,6 +1,6 @@
 // TunerBro owns the edit session. YotaFlash owns its definitions, CUW
 // packages, checksum finalization and the checked Read & Write handoff.
-(() => {
+const openInTune = (() => {
   const page = document.querySelector('main[data-page="tune"]');
   const mount = $('tune-editor');
   let mounted, dirty = false;
@@ -118,18 +118,22 @@
     }
   });
 
+  async function openImage(name, bytes) {
+    const handle = await editor();
+    if (dirty && !confirm('Discard unsaved changes in Tune?')) return;
+    await handle.open(name, bytes);
+    location.hash = '#/tune';
+  }
+
   $('totune').addEventListener('click', async () => {
     const link = $('download');
     try {
       const response = await fetch(link.href);
       if (!response.ok) throw new Error('Could not open the completed read');
-      const bytes = await response.arrayBuffer();
-      const handle = await editor();
-      if (dirty && !confirm('Discard unsaved changes in Tune?')) return;
-      await handle.open(link.download || 'dump.bin', bytes);
-      location.hash = '#/tune';
+      await openImage(link.download || 'dump.bin', await response.arrayBuffer());
     } catch (error) { toast(error.message, 'error'); }
   });
   document.addEventListener('pagechange', openPage);
   openPage();
+  return openImage;
 })();

@@ -275,7 +275,7 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			default:
 				attach(w, "yotaflash-bus-"+stamp+".log", b.bus.candump())
 			}
-		case "/api/registry", "/api/registry/download":
+		case "/api/registry", "/api/registry/download", "/api/registry/file":
 			b.serveRegistry(w, r)
 		case "/api/read/status":
 			if !b.authorized(query.Get("token")) {
@@ -325,6 +325,10 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.URL.Path == "/api/write" || r.URL.Path == "/api/recover" || strings.HasPrefix(r.URL.Path, "/api/write/") {
 		b.serveWritePost(w, r)
+		return
+	}
+	if r.URL.Path == "/api/registry/import" {
+		b.importRegistryCUW(w, r)
 		return
 	}
 	if strings.HasPrefix(r.URL.Path, "/api/tune/") {

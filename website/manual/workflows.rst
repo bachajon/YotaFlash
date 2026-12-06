@@ -17,10 +17,19 @@ SHA-256 fingerprint as your backup.
 Registry
 --------
 
+Choose **Import CUW** to add your own package to the displayed CUW directory.
+YotaFlash checks its contents by SHA-256 even when the filename has changed.
+**Present** means a local copy was found. **Missing** means the registry has
+only its fingerprint. Choose **Refresh** after adding or removing files on disk.
+
 Search the table by filename, calibration ID or SHA-256. Expand a CUW to see
 its engine and transmission BINs. A matching BIN search opens its package rows
 automatically. Saved copies appear beside their exact fingerprint with an
 **Export BIN** link. Independent reads and tunes have their own rows.
+
+Choose **tune** on an available BIN to open the editor. Choose **write** on
+a BIN or CUW to review it in Read & Write ECU. Starting a write is a separate
+step. A BIN marked **In CUW** opens directly from its package.
 
 Choose **Export BIN** beside a saved read or tune to download it. Use your
 browser’s “Ask where to save” setting to choose a folder for each export. The

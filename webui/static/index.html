@@ -661,7 +661,8 @@
   <header>
     <h1 class="text-2xl font-semibold">Registry</h1>
     <p class="mt-1 text-sm text-base-content/60">YotaFlash stores the desktop registry on disk in <code id="registry-directory">~/git/yotaflash/registry</code>.</p>
-    <p id="registry-demo-note" class="text-sm text-base-content/60" hidden>Demo files stay in this tab. Export them before reloading or closing it.</p>
+    <p class="text-sm text-base-content/60" id="registry-cuw-note" hidden>Imported CUWs are saved in <code id="registry-cuw-directory"></code>. Files are matched by SHA-256.</p>
+    <p id="registry-demo-note" class="text-sm text-base-content/60" hidden>Import your CUW to see it marked present in this tab. Demo files clear on reload.</p>
   </header>
   <section class="registry-panel" aria-label="Registry files">
     <div class="registry-toolbar">
@@ -669,11 +670,16 @@
         <span class="sr-only">Search files, calibrations or SHA-256 hashes</span>
         <input id="registry-search" type="search" class="input input-sm w-full" placeholder="Search files, calibrations or SHA-256">
       </label>
-      <button type="button" id="registry-refresh" class="btn btn-ghost btn-sm">Refresh</button>
+      <div class="registry-actions">
+        <button type="button" id="registry-import" class="btn btn-soft btn-sm">Import CUW</button>
+        <input id="registry-file" type="file" multiple hidden>
+        <button type="button" id="registry-refresh" class="btn btn-ghost btn-sm">Refresh</button>
+      </div>
     </div>
+    <p id="registry-import-status" role="status" class="px-4 py-2 text-sm" hidden></p>
     <p id="registry-status" role="status" class="px-4 py-2 text-sm text-warning" hidden></p>
     <table class="table table-sm registry-table" aria-label="Registry files and fingerprints">
-      <thead><tr><th scope="col">File</th><th scope="col" class="registry-type">Type</th><th scope="col">SHA-256</th></tr></thead>
+      <thead><tr><th scope="col">File</th><th scope="col" class="registry-type">Type</th><th scope="col" class="registry-availability">Local status</th><th scope="col">SHA-256</th></tr></thead>
       <tbody id="registry-rows"></tbody>
     </table>
     <p id="registry-empty" class="px-4 py-3 text-sm text-base-content/60" hidden></p>

@@ -1,6 +1,7 @@
 package registry
 
 import (
+	"bufio"
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
@@ -25,6 +26,7 @@ type Fingerprint struct {
 	Label        string         `json:"label"`
 	Calibrations []string       `json:"calibrations,omitempty"`
 	Children     []PackageImage `json:"children,omitempty"`
+	LocalFiles   []string       `json:"localFiles,omitempty"` // paths verified during this disk scan
 }
 
 // PackageImage identifies a plaintext BIN decoded from this exact CUW.
@@ -34,17 +36,20 @@ type PackageImage struct {
 	Module      string `json:"module"`
 }
 
-func fileDigest(path string) (string, error) {
+func inspectFile(path string) (digest string, cuw bool, err error) {
 	f, err := os.Open(path)
 	if err != nil {
-		return "", err
+		return "", false, err
 	}
 	defer f.Close()
+	reader := bufio.NewReader(f)
+	prefix, _ := reader.Peek(16)
+	cuw = firmware.IsCUW(prefix)
 	h := sha256.New()
-	if _, err := io.Copy(h, f); err != nil {
-		return "", err
+	if _, err := io.Copy(h, reader); err != nil {
+		return "", false, err
 	}
-	return fmt.Sprintf("%x", h.Sum(nil)), nil
+	return fmt.Sprintf("%x", h.Sum(nil)), cuw, nil
 }
 
 // Fingerprints includes the embedded hashes even on installations with no
@@ -99,6 +104,7 @@ func Fingerprints() ([]Fingerprint, error) {
 				if f.Label == "" {
 					f.Label = "Local reference"
 				}
+				f.LocalFiles = nil // only a successful disk scan establishes presence
 				add(f, "")
 			}
 		}
@@ -127,23 +133,49 @@ func Fingerprints() ([]Fingerprint, error) {
 			continue
 		}
 		for _, f := range files {
-			if !f.Type().IsRegular() || !strings.EqualFold(filepath.Ext(f.Name()), ".cuw") {
+			if strings.HasPrefix(f.Name(), ".yotaflash-import-") {
 				continue
 			}
 			path := filepath.Join(dir, f.Name())
-			hash, err := fileDigest(path)
+			if !f.Type().IsRegular() {
+				if f.Type()&os.ModeSymlink == 0 {
+					continue
+				}
+				info, err := os.Stat(path)
+				if errors.Is(err, os.ErrNotExist) {
+					continue
+				}
+				if err != nil {
+					warnings = append(warnings, err)
+					continue
+				}
+				if !info.Mode().IsRegular() {
+					continue
+				}
+			}
+			hash, isCUW, err := inspectFile(path)
 			if err != nil {
 				warnings = append(warnings, err)
 				continue
 			}
-			if len(byHash[hash].Children) != 0 {
-				continue
+			ref, known := byHash[hash]
+			if !known {
+				if !isCUW && !strings.EqualFold(filepath.Ext(f.Name()), ".cuw") {
+					continue
+				}
+				ref = Fingerprint{Name: f.Name(), SHA256: hash, Format: "CUW", Label: "Local package"}
 			}
-			children, err := localPackageImages(path, hash)
-			if err != nil {
-				warnings = append(warnings, err)
+			if ref.Format == "CUW" && len(ref.Children) == 0 && isCUW {
+				children, err := localPackageImages(path, hash)
+				if err != nil {
+					warnings = append(warnings, err)
+				}
+				ref.Children = children
 			}
-			add(Fingerprint{Name: f.Name(), SHA256: hash, Format: "CUW", Label: "Local package", Children: children}, "")
+			if !slices.Contains(ref.LocalFiles, path) {
+				ref.LocalFiles = append(ref.LocalFiles, path)
+			}
+			byHash[hash] = ref
 		}
 	}
 
@@ -166,18 +198,9 @@ func Fingerprints() ([]Fingerprint, error) {
 // Keep opaque and oversized CUWs searchable by their container hash. Only
 // decode complete packages within the UI's supported 8 MiB import size.
 func localPackageImages(path, digest string) ([]PackageImage, error) {
-	f, err := os.Open(path)
+	data, err := readVerifiedFile(path, digest)
 	if err != nil {
 		return nil, err
-	}
-	defer f.Close()
-	const limit = 8 << 20
-	data, err := io.ReadAll(io.LimitReader(f, limit+1))
-	if err != nil || len(data) > limit {
-		return nil, err
-	}
-	if fmt.Sprintf("%x", sha256.Sum256(data)) != digest {
-		return nil, fmt.Errorf("%s changed while reading its attachments", filepath.Base(path))
 	}
 	images, err := firmware.DecodeImages(data, filepath.Base(path))
 	if err != nil {
@@ -192,4 +215,67 @@ func localPackageImages(path, digest string) ([]PackageImage, error) {
 		out = append(out, PackageImage{SHA256: fmt.Sprintf("%x", sha256.Sum256(image.Data)), Calibration: image.Calibration, Module: module})
 	}
 	return out, nil
+}
+
+// Recheck the exact bytes used for a handoff even if a file was replaced
+// between the directory scan and opening a row.
+func readVerifiedFile(path, digest string) ([]byte, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	const limit = 8 << 20
+	data, err := io.ReadAll(io.LimitReader(f, limit+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(data) > limit {
+		return nil, fmt.Errorf("%s exceeds the 8 MiB open limit", filepath.Base(path))
+	}
+	if fmt.Sprintf("%x", sha256.Sum256(data)) != digest {
+		return nil, fmt.Errorf("%s changed on disk", filepath.Base(path))
+	}
+	return data, nil
+}
+
+// OpenFile returns a loose registry file or a decoded package attachment by
+// digest. It uses only paths discovered in the configured package directories.
+func OpenFile(digest string) ([]byte, error) {
+	if !validDigest(digest) {
+		return nil, os.ErrInvalid
+	}
+	refs, scanErr := Fingerprints()
+	var warnings []error
+	for _, ref := range refs {
+		direct := ref.SHA256 == digest
+		if !direct && !slices.ContainsFunc(ref.Children, func(c PackageImage) bool { return c.SHA256 == digest }) {
+			continue
+		}
+		for _, path := range ref.LocalFiles {
+			data, err := readVerifiedFile(path, ref.SHA256)
+			if err != nil {
+				warnings = append(warnings, err)
+				continue
+			}
+			if direct {
+				return data, nil
+			}
+			images, err := firmware.DecodeImages(data, filepath.Base(path))
+			if err != nil {
+				warnings = append(warnings, err)
+				continue
+			}
+			for _, image := range images {
+				if fmt.Sprintf("%x", sha256.Sum256(image.Data)) == digest {
+					return image.Data, nil
+				}
+			}
+			warnings = append(warnings, fmt.Errorf("%s does not contain the requested BIN fingerprint", filepath.Base(path)))
+		}
+	}
+	if err := errors.Join(append(warnings, scanErr)...); err != nil {
+		return nil, err
+	}
+	return nil, os.ErrNotExist
 }

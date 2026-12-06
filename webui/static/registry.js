@@ -5,6 +5,8 @@
   const collapsedMatches = new Set();
   let files = [];
   let generation = 0;
+  let scanIncomplete = false;
+  let opening = false;
 
   function node(tag, classes, value) {
     const el = document.createElement(tag);
@@ -23,6 +25,7 @@
         if (!entries.has(child.sha256)) {
           entries.set(child.sha256, { name: child.calibration, format: 'BIN', sha256: child.sha256, saves: [] });
         }
+        if (pkg.localFiles?.length) entries.get(child.sha256).inCUW = true;
       }
     }
     for (const bin of result.saved || []) {
@@ -41,7 +44,7 @@
         .map(file => file.saves[0]?.savedAt || '').sort().pop();
       roots.push({ entry, parts, latest });
     }
-    return roots.sort((a, b) => b.latest.localeCompare(a.latest));
+    return roots.sort((a, b) => b.latest.localeCompare(a.latest) || Number(!!b.entry.localFiles?.length) - Number(!!a.entry.localFiles?.length));
   }
 
   function fileType(entry, module) {
@@ -54,11 +57,47 @@
 
   function matches(entry, query, module = '', calibration = '') {
     const terms = [entry.name, entry.sha256, entry.label, entry.format, calibration, fileType(entry, module),
-      ...(entry.calibrations || [])];
+      localStatus(entry), ...(entry.localFiles || []), ...(entry.calibrations || [])];
     for (const bin of entry.saves) {
       terms.push(bin.name, sourceLabels[bin.source], bin.module, fmtBytes(bin.size), new Date(bin.savedAt).toLocaleString());
     }
     return terms.join(' ').toLowerCase().includes(query);
+  }
+
+  function localStatus(entry) {
+    if (entry.localFiles?.length || entry.saves.length) return 'Present';
+    if (entry.inCUW) return 'In CUW';
+    return scanIncomplete ? 'Unknown' : 'Missing';
+  }
+
+  function actionButton(action, entry) {
+    const button = node('button', 'btn btn-ghost btn-xs', action);
+    button.type = 'button';
+    button.title = action === 'tune' ? 'Open this BIN in Tune' : 'Load this file in Read & Write ECU';
+    button.addEventListener('click', async () => {
+      if (opening) return;
+      opening = button.disabled = true;
+      try {
+        const save = entry.saves[0];
+        const params = new URLSearchParams({ sha256: entry.sha256, token: TOKEN });
+        if (save) params.set('source', save.source);
+        const response = await api('/api/registry/' + (save ? 'download?' : 'file?') + params);
+        if (!response.ok) throw new Error((await response.json()).error || response.statusText);
+        const bytes = await response.arrayBuffer();
+        const ext = '.' + entry.format.toLowerCase();
+        let name = save?.name || entry.name;
+        if (!name.toLowerCase().endsWith(ext)) name = name.replace(/-$/, '') + ext;
+        if (action === 'tune') {
+          await openInTune(name, bytes);
+        } else {
+          if ($('wfile').disabled) throw new Error('Wait for the current ECU operation to finish.');
+          await setWriteImage(name, bytes);
+          location.hash = '#/rw';
+        }
+      } catch (error) { toast(error.message, 'error'); }
+      finally { opening = button.disabled = false; }
+    });
+    return button;
   }
 
   function hashCell(sha) {
@@ -100,6 +139,8 @@
     }
     const type = fileType(entry, module);
     name.append(node('div', 'registry-mobile-type registry-meta', type));
+    const aliases = [...new Set((entry.localFiles || []).map(path => path.split(/[\\/]/).pop()))].filter(file => file !== title);
+    if (aliases.length) name.append(node('div', 'registry-meta', 'On disk as ' + aliases.join(', ')));
     for (const bin of entry.saves) {
       const info = [bin.name !== title ? bin.name : '', sourceLabels[bin.source], bin.module,
         fmtBytes(bin.size), new Date(bin.savedAt).toLocaleString()].filter(Boolean);
@@ -113,7 +154,18 @@
       line.append(node('span', 'registry-meta', info.join(' · ')), link);
       name.append(line);
     }
-    tr.append(name, node('td', 'registry-type', type), hashCell(entry.sha256));
+    const state = localStatus(entry);
+    const available = state === 'Present' || state === 'In CUW';
+    const status = node('td', 'registry-availability');
+    if (entry.localFiles?.length) status.title = entry.localFiles.join('\n');
+    status.append(node('span', 'registry-state' + (available ? ' available' : ''), state));
+    if (available) {
+      const actions = node('div', 'registry-row-actions');
+      actions.append(actionButton('write', entry));
+      if (entry.format === 'BIN') actions.append(actionButton('tune', entry));
+      name.append(actions);
+    }
+    tr.append(name, node('td', 'registry-type', type), status, hashCell(entry.sha256));
     return tr;
   }
 
@@ -145,7 +197,10 @@
       const result = await response.json();
       if (request !== generation) return;
       if (!response.ok) throw new Error(result.error || response.statusText);
+      scanIncomplete = !!result.scanIncomplete;
       files = catalog(result);
+      $('registry-cuw-directory').textContent = result.cuwDirectory;
+      $('registry-cuw-note').hidden = result.temporary;
       $('registry-directory').textContent = result.temporary ? '~/git/yotaflash/registry' : result.directory;
       $('registry-demo-note').hidden = !result.temporary;
       status.textContent = result.warning || '';
@@ -157,6 +212,34 @@
       status.hidden = false;
     }
   }
+  $('registry-import').addEventListener('click', () => $('registry-file').click());
+  $('registry-file').addEventListener('change', async event => {
+    const selected = Array.from(event.target.files);
+    event.target.value = '';
+    if (!selected.length) return;
+    const status = $('registry-import-status');
+    status.hidden = false;
+    $('registry-import').disabled = true;
+    const messages = [];
+    try {
+      for (const file of selected) {
+        status.textContent = 'Importing ' + file.name + '…';
+        try {
+          if (file.size > 8 * 1024 * 1024) throw new Error('CUWs up to 8 MiB are supported.');
+          const response = await api('/api/registry/import?' + new URLSearchParams({ name: file.name }), {
+            method: 'POST', body: file, headers: { 'Content-Type': 'application/octet-stream' },
+          });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || response.statusText);
+          messages.push((result.alreadyPresent ? 'Already present: ' : 'Imported: ') + result.name);
+        } catch (error) { messages.push(file.name + ' — ' + error.message); }
+      }
+      await refresh();
+    } finally {
+      $('registry-import').disabled = false;
+      status.textContent = messages.join(' · ');
+    }
+  });
   $('registry-search').addEventListener('input', () => {
     collapsedMatches.clear();
     render();
