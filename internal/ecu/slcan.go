@@ -14,9 +14,13 @@ import (
 	"strconv"
 	"strings"
 	"time"
-
-	"go.bug.st/serial"
 )
+
+type serialPort interface {
+	io.ReadWriteCloser
+	SetReadTimeout(time.Duration) error
+	ResetInputBuffer() error
+}
 
 type slcan struct {
 	io.ReadWriteCloser
@@ -83,7 +87,7 @@ func Open(address string) (Link, error) {
 		if err != nil {
 			return nil, err
 		}
-		device, err := serial.Open(port, &serial.Mode{BaudRate: baud, InitialStatusBits: &serial.ModemOutputBits{}})
+		device, err := openSerial(port, baud)
 		if err != nil {
 			lease.Close()
 			return nil, err

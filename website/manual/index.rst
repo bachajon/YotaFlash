@@ -4,7 +4,9 @@ YotaFlash user guide
 YotaFlash is a local Go application for supported Toyota and Lexus Denso Gen-2
 controllers. Download the executable for your computer and launch it to open
 the browser UI. The default virtual ECU lets you try a full read before
-connecting any hardware.
+connecting any hardware. You can also
+`try the virtual ECU in your browser <https://yotaflash.io/demo/>`_ to read
+vehicle IDs, scan and clear sample trouble codes, and save a synthetic flash image.
 
 Downloads
 ---------

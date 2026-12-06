@@ -6,8 +6,6 @@ import (
 	"sort"
 	"strings"
 	"time"
-
-	"go.bug.st/serial"
 )
 
 // Device is a local adapter found on this computer.
@@ -126,7 +124,7 @@ func probeSLCAN(port string) (result, version string) {
 		return "busy", ""
 	}
 	defer lease.Close()
-	device, err := serial.Open(port, &serial.Mode{BaudRate: 2000000, InitialStatusBits: &serial.ModemOutputBits{}})
+	device, err := openSerial(port, 2000000)
 	if err != nil {
 		return "busy", ""
 	}

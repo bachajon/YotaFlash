@@ -4,7 +4,7 @@
 
 **YotaFlash is free for noncommercial use. Every commercial use requires a separate paid written license.** This includes paid tuning and turbocharger or supercharger kit makers bundling or advertising YotaFlash with their products. [Commercial licensing](COMMERCIAL-LICENSE.md) · [bachajon@protonmail.com](mailto:bachajon@protonmail.com)
 
-**[Download YotaFlash](https://github.com/bachajon/YotaFlash/releases/latest)** · [Check your vehicle](#-vehicle-compatibility) · [Supported adapters](#supported-adapters) · [User guide](webui/README.md)
+**[Download YotaFlash](https://github.com/bachajon/YotaFlash/releases/latest)** · [Try the virtual ECU](https://yotaflash.io/demo/) · [Check your vehicle](#-vehicle-compatibility) · [Supported adapters](#supported-adapters) · [User guide](webui/README.md)
 
 YotaFlash’s Gen-2 flasher grew out of reverse-engineering **Toyota Techstream’s official CUW update protocol**. We used **PCMFlash Module 46** as a source of truth for how the tool programs the ECU and corrects checksums, then verified writes on Tacoma bench hardware by reading the flashed images back. [Write findings](docs/write-findings.md) · [Checksum findings](docs/checksum-findings.md)
 

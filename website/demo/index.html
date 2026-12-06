@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en" data-theme="yotaflash">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0c0e12" />
+    <title>Virtual ECU demo | YotaFlash</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="../assets/webui.css" />
+    <link rel="stylesheet" href="../site.css" />
+    <link rel="stylesheet" href="demo.css" />
+    <script src="demo.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to demo</a>
+    <header class="topbar">
+      <div class="wrap navrow">
+        <a class="brand" href="../" aria-label="YotaFlash home"
+          ><span>Yota<span class="text-primary">Flash</span></span></a
+        >
+        <nav aria-label="Project links">
+          <a href="../docs/">User guide</a><a href="../#downloads">Downloads</a>
+        </nav>
+      </div>
+    </header>
+    <main id="main" class="wrap demo">
+      <header class="demo-header">
+        <div>
+          <p class="family">Denso Gen-2</p>
+          <h1>Virtual ECU</h1>
+          <p class="lead">
+            Read a simulated Tacoma’s engine computer from this tab. Each
+            session starts with a fresh image and two sample faults.
+          </p>
+        </div>
+        <img src="../assets/tacoma.webp" width="1280" height="720" alt="" />
+      </header>
+      <div class="session">
+        <span id="status" role="status">Loading the virtual ECU…</span
+        ><button type="button" class="btn btn-soft btn-sm" id="restart">
+          Restart demo
+        </button>
+      </div>
+      <noscript><p>This demo requires JavaScript and WebAssembly.</p></noscript>
+      <div class="tools">
+        <section class="panel">
+          <h2>Vehicle identity</h2>
+          <p>Query the controller for its VIN and calibration.</p>
+          <dl class="identity">
+            <div>
+              <dt>Vehicle</dt>
+              <dd id="vehicle">—</dd>
+            </div>
+            <div>
+              <dt>VIN</dt>
+              <dd id="vin">—</dd>
+            </div>
+            <div>
+              <dt>Calibration ID</dt>
+              <dd id="calibration">—</dd>
+            </div>
+            <div>
+              <dt>CVN</dt>
+              <dd id="cvn">—</dd>
+            </div>
+          </dl>
+          <div class="controls">
+            <button
+              type="button"
+              class="btn btn-primary"
+              data-action="identify"
+              disabled
+            >
+              Read IDs
+            </button>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>Trouble codes</h2>
+          <p>Scan for faults, clear them and scan again.</p>
+          <div id="faults" class="faults"><p>Awaiting first scan.</p></div>
+          <div class="controls">
+            <button
+              type="button"
+              class="btn btn-primary"
+              data-action="scan"
+              disabled
+            >
+              Scan codes
+            </button>
+            <button
+              type="button"
+              class="btn btn-soft"
+              data-action="clear"
+              disabled
+            >
+              Clear codes
+            </button>
+          </div>
+        </section>
+        <section class="panel memory">
+          <h2>Engine flash memory</h2>
+          <p>Read the 2 MiB synthetic image and save a copy for inspection.</p>
+          <progress
+            id="progress"
+            aria-label="Virtual flash memory read"
+            max="100"
+            value="0"
+          ></progress>
+          <output id="read-result">Ready for a memory read.</output>
+          <div class="controls">
+            <button
+              type="button"
+              class="btn btn-primary"
+              data-action="read"
+              disabled
+            >
+              Read virtual flash
+            </button>
+            <a
+              class="btn btn-soft"
+              id="download"
+              download="YotaFlash-virtual-Tacoma.bin"
+              hidden
+              >Download demo BIN</a
+            >
+          </div>
+        </section>
+      </div>
+      <footer>
+        <a href="license.txt">YotaFlash license and notices</a> ·
+        <a href="go-license.txt">Go runtime license</a>
+      </footer>
+    </main>
+  </body>
+</html>
