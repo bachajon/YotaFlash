@@ -121,7 +121,8 @@ footer a:hover,
   grid-template-columns: 0.96fr 1.04fr;
   gap: clamp(2rem, 5vw, 5rem);
   align-items: center;
-  padding-block: clamp(2.2rem, 3.5vw, 3.7rem);
+  min-height: clamp(28rem, 44vw, 43rem);
+  padding-block: 1.5rem;
 }
 .family {
   color: var(--color-secondary);
@@ -164,45 +165,37 @@ h1 {
 }
 .hero-vehicle {
   min-width: 0;
+  align-self: end;
 }
 .hero-vehicle img {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0;
   display: block;
-  width: 110%;
-  max-width: none;
-  height: auto;
-  margin-inline-start: -5%;
+  width: min(94%, calc(50% + 33rem), 94rem);
+  height: calc(100% - 3.75rem);
+  object-fit: cover;
+  object-position: center 32%;
   mask-image:
-    linear-gradient(to right, transparent, black 18%, black 87%, transparent),
-    linear-gradient(to bottom, transparent, black 18%, black 80%, transparent);
+    linear-gradient(
+      to right,
+      transparent,
+      #0003 10%,
+      #0004 30%,
+      #0006 43%,
+      #000d 57%,
+      black 69%,
+      black 88%,
+      var(--hero-edge, black)
+    ),
+    linear-gradient(to bottom, black 60%, #000e 74%, #0007 88%, transparent);
   mask-composite: intersect;
-}
-@media (min-width: 54.01rem) {
-  .intro {
-    min-height: clamp(24rem, 37vw, 33rem);
-  }
-  .hero-vehicle {
-    align-self: end;
-  }
-  .hero-vehicle img {
-    position: absolute;
-    z-index: -1;
-    inset: 0 0 auto auto;
-    width: calc(50% + min(5vw, 4.5rem));
-    height: min(calc(100% - 5.5rem), 32vw);
-    margin: 0;
-    object-fit: cover;
-    mask-image:
-      linear-gradient(to right, transparent, black 24%),
-      linear-gradient(to bottom, black 66%, transparent);
-  }
 }
 @media (min-width: 100rem) {
   .hero-vehicle img {
-    right: calc((100% - 100rem) / 2);
-    width: 55rem;
-    mask-image:
-      linear-gradient(to right, transparent, black 24%, black 88%, transparent),
-      linear-gradient(to bottom, black 66%, transparent);
+    --hero-edge: transparent;
+    right: max(0px, calc((100% - 108rem) / 2));
   }
 }
 .hero-vehicle figcaption > a {
@@ -599,15 +592,27 @@ footer .wrap > span {
   }
   .intro {
     grid-template-columns: 1fr;
-    gap: 0.45rem;
+    gap: 0;
+    min-height: 0;
     padding-block: 1.7rem 1.4rem;
   }
   .lead {
     max-width: 34rem;
   }
-  .hero-vehicle {
-    width: min(34rem, 100%);
-    justify-self: center;
+  .hero-vehicle img {
+    position: relative;
+    width: 100vw;
+    max-width: none;
+    height: auto;
+    margin: clamp(-4rem, -11vw, -2rem) calc((100% - 100vw) / 2) -1.7rem;
+    mask-image: linear-gradient(
+      to bottom,
+      transparent,
+      #0002 12%,
+      black 35%,
+      black 74%,
+      transparent
+    );
   }
   .downloads,
   .features,
@@ -668,11 +673,11 @@ footer .wrap > span {
   h1 {
     font-size: 2.8rem;
   }
-  .hero-vehicle {
-    margin-top: 0.32rem;
-  }
   .actions {
     margin-top: 0.95rem;
+  }
+  .actions .btn {
+    padding-inline: 0.65rem;
   }
   .section-heading {
     align-items: flex-start;
