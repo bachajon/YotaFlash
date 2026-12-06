@@ -3,7 +3,11 @@
   const sourceLabels = { read: 'ECU read', virtual: 'Virtual ECU read', tune: 'Saved tune' };
   const expanded = new Map();
   const collapsedMatches = new Set();
+  const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+  const unclassified = 'Unclassified';
   let files = [];
+  let vehicles = [];
+  let fileApplications = [];
   let generation = 0;
   let scanIncomplete = false;
   let opening = false;
@@ -16,6 +20,22 @@
   }
 
   function catalog(result) {
+    const families = new Map();
+    for (const family of result.ecuFamilies || []) {
+      for (const id of family.calibrations) families.set(id, family.name);
+    }
+    const models = new Map();
+    for (const { make, model, engine_calibrations = [], transmission_calibrations = [] } of vehicles) {
+      for (const id of [...engine_calibrations, ...transmission_calibrations]) {
+        if (!models.has(id)) models.set(id, []);
+        models.get(id).push({ make, model });
+      }
+    }
+    function describe(entry, ids) {
+      const applications = [...new Set(ids.filter(Boolean))].flatMap(id =>
+        (models.get(id) || [{}]).map(vehicle => ({ ...vehicle, id, family: families.get(id) })));
+      return { entry, applications: applications.length ? applications : [{}] };
+    }
     const refs = result.references || [];
     const entries = new Map(refs.map(ref => [ref.sha256, { ...ref, saves: [] }]));
     const nested = new Set();
@@ -37,12 +57,17 @@
     const roots = [];
     for (const entry of entries.values()) {
       if (nested.has(entry.sha256)) continue;
-      const parts = (entry.children || []).map(child => ({
-        entry: entries.get(child.sha256), module: child.module, calibration: child.calibration,
-      }));
+      const parts = (entry.children || []).map(child => {
+        const bin = entries.get(child.sha256);
+        const ids = child.calibration ? [child.calibration] : bin.calibrations || [];
+        return { ...describe(bin, ids), module: child.module, calibration: child.calibration };
+      });
+      const ids = [...(entry.calibrations || []), ...entry.saves.map(s => s.calibration)].filter(Boolean);
+      const own = describe(entry, ids);
+      if (parts.length) own.applications = (ids.length ? own.applications : []).concat(parts.flatMap(p => p.applications));
       const latest = [entry, ...parts.map(part => part.entry)]
         .map(file => file.saves[0]?.savedAt || '').sort().pop();
-      roots.push({ entry, parts, latest });
+      roots.push({ ...own, parts, latest });
     }
     return roots.sort((a, b) => b.latest.localeCompare(a.latest) || Number(!!b.entry.localFiles?.length) - Number(!!a.entry.localFiles?.length));
   }
@@ -57,7 +82,7 @@
 
   function matches(entry, query, module = '', calibration = '') {
     const terms = [entry.name, entry.sha256, entry.label, entry.format, calibration, fileType(entry, module),
-      localStatus(entry), ...(entry.localFiles || []), ...(entry.calibrations || [])];
+      localStatus(entry), ...(entry.localFiles || [])];
     for (const bin of entry.saves) {
       terms.push(bin.name, sourceLabels[bin.source], bin.module, fmtBytes(bin.size), new Date(bin.savedAt).toLocaleString());
     }
@@ -113,32 +138,36 @@
     return cell;
   }
 
-  function fileRow(entry, { pkg, module, calibration, open, query } = {}) {
+  function fileRow({ entry, module, calibration, applications }, { pkg, open, filtered, count } = {}) {
     const tr = node('tr', pkg ? 'registry-child' : '');
     tr.dataset.sha256 = entry.sha256;
     if (pkg) tr.dataset.parent = pkg.sha256;
     const name = document.createElement('th');
     name.scope = 'row';
     const title = calibration || entry.name;
-    if (entry.children?.length) {
+    if (count) {
       const button = node('button', 'registry-toggle', title);
       button.type = 'button';
       button.id = 'registry-package-' + entry.sha256;
       button.setAttribute('aria-expanded', String(open));
       button.addEventListener('click', () => {
-        if (!query) expanded.set(entry.sha256, !open);
+        if (!filtered) expanded.set(entry.sha256, !open);
         else if (open) collapsedMatches.add(entry.sha256);
         else collapsedMatches.delete(entry.sha256);
         render();
         $(button.id).focus({ preventScroll: true });
       });
       const n = entry.children.length;
-      name.append(button, node('span', 'registry-count', n === 1 ? '1 BIN' : n + ' BINs'));
+      const amount = count === n ? String(n) : count + ' of ' + n;
+      name.append(button, node('span', 'registry-count', amount + (n === 1 ? ' BIN' : ' BINs')));
     } else {
       name.append(document.createTextNode(title));
     }
     const type = fileType(entry, module);
     name.append(node('div', 'registry-mobile-type registry-meta', type));
+    const models = distinct(applications.map(a => [a.make, a.model].filter(Boolean).join(' ')));
+    const families = distinct(applications.map(a => a.family));
+    name.append(node('div', 'registry-meta', [...models, ...families].join(' · ') || unclassified));
     const aliases = [...new Set((entry.localFiles || []).map(path => path.split(/[\\/]/).pop()))].filter(file => file !== title);
     if (aliases.length) name.append(node('div', 'registry-meta', 'On disk as ' + aliases.join(', ')));
     for (const bin of entry.saves) {
@@ -169,23 +198,79 @@
     return tr;
   }
 
+  function distinct(values) {
+    return [...new Set(values.filter(Boolean))].sort(collator.compare);
+  }
+
+  function setOptions(id, values, hasUnknown) {
+    const select = $('registry-' + id);
+    const selected = select.value;
+    const options = distinct(values);
+    if (hasUnknown) options.push(unclassified);
+    select.replaceChildren(select.options[0], ...options.map(value => new Option(value, value)));
+    select.value = options.includes(selected) ? selected : '';
+  }
+
+  function updateModels() {
+    const make = $('registry-make').value;
+    const models = vehicles.filter(v => !make || v.make === make).map(v => v.model);
+    const unknown = fileApplications.some(a => !a.model && (!make || (a.make || unclassified) === make));
+    setOptions('model', models, unknown);
+  }
+
+  function sortRows(items, field, descending) {
+    if (!field) return items;
+    const name = item => item.calibration || item.entry.name;
+    const key = item => field === 'name' ? name(item) : distinct(item.applications.map(a => a[field])).join(', ');
+    return items.sort((a, b) => {
+      const left = key(a), right = key(b);
+      return Number(!left) - Number(!right) || (descending ? -1 : 1) * collator.compare(left, right)
+        || collator.compare(name(a), name(b)) || a.entry.sha256.localeCompare(b.entry.sha256);
+    });
+  }
+
   function render() {
     const query = $('registry-search').value.trim().toLowerCase();
+    const filters = ['make', 'model', 'family'].map(field => [field, $('registry-' + field).value])
+      .filter(([, value]) => value);
+    const filtered = Boolean(query || filters.length);
+    const field = $('registry-sort').value;
+    const descending = $('registry-desc').getAttribute('aria-pressed') === 'true';
+    $('registry-desc').hidden = !field;
+    function matching(item, parentTextMatch = false) {
+      const textMatch = !query || parentTextMatch || matches(item.entry, query, item.module, item.calibration);
+      const applications = item.applications.filter(a =>
+        filters.every(([key, value]) => (a[key] || unclassified) === value)
+        && (textMatch || [a.id, a.make, a.model, a.family].join(' ').toLowerCase().includes(query)));
+      return applications.length ? { ...item, applications } : null;
+    }
+    const groups = [];
+    for (const root of files) {
+      const parentTextMatch = Boolean(query && matches(root.entry, query));
+      const parts = root.parts.map(part => matching(part, parentTextMatch)).filter(Boolean);
+      const parent = matching(root, parentTextMatch);
+      if (parent) groups.push({ ...parent, parts });
+      else if (parts.length) groups.push({ ...root, parts, applications: parts.flatMap(p => p.applications) });
+    }
     const rows = [];
-    for (const { entry, parts, latest } of files) {
-      const parentMatch = matches(entry, query);
-      const visibleParts = parentMatch ? parts : parts.filter(p => matches(p.entry, query, p.module, p.calibration));
-      if (!parentMatch && !visibleParts.length) continue;
-      const open = query ? !collapsedMatches.has(entry.sha256) : (expanded.get(entry.sha256) ?? Boolean(latest));
-      rows.push(fileRow(entry, { open, query }));
+    for (const group of sortRows(groups, field, descending)) {
+      const { entry, parts, latest } = group;
+      const open = filtered ? !collapsedMatches.has(entry.sha256) : (expanded.get(entry.sha256) ?? Boolean(latest));
+      rows.push(fileRow(group, { open, filtered, count: parts.length }));
       if (open) {
-        for (const part of visibleParts) rows.push(fileRow(part.entry, { ...part, pkg: entry }));
+        for (const part of sortRows(parts, field, descending)) rows.push(fileRow(part, { pkg: entry }));
       }
     }
     $('registry-rows').replaceChildren(...rows);
     const empty = $('registry-empty');
     empty.hidden = rows.length !== 0;
-    empty.textContent = query ? 'No files match your search.' : 'No files in the registry yet.';
+    let message = filtered ? 'No registry files match this selection.' : 'No files in the registry yet.';
+    if (!query && !$('registry-family').value) {
+      const vehicle = [$('registry-make').value, $('registry-model').value].filter(Boolean).join(' ');
+      if (vehicle) message = 'No registry files are linked to ' + vehicle + '.';
+    }
+    $('registry-empty-message').textContent = message;
+    $('registry-clear').hidden = !filtered;
   }
 
   async function refresh() {
@@ -198,7 +283,12 @@
       if (request !== generation) return;
       if (!response.ok) throw new Error(result.error || response.statusText);
       scanIncomplete = !!result.scanIncomplete;
+      vehicles = result.vehicles || [];
       files = catalog(result);
+      fileApplications = files.flatMap(file => file.applications);
+      setOptions('make', vehicles.map(v => v.make), fileApplications.some(a => !a.make));
+      updateModels();
+      setOptions('family', fileApplications.map(a => a.family), fileApplications.some(a => !a.family));
       $('registry-cuw-directory').textContent = result.cuwDirectory;
       $('registry-cuw-note').hidden = result.temporary;
       $('registry-directory').textContent = result.temporary ? '~/git/yotaflash/registry' : result.directory;
@@ -240,9 +330,29 @@
       status.textContent = messages.join(' · ');
     }
   });
-  $('registry-search').addEventListener('input', () => {
+  function refilter() {
     collapsedMatches.clear();
     render();
+  }
+  $('registry-search').addEventListener('input', refilter);
+  $('registry-make').addEventListener('change', () => {
+    updateModels();
+    refilter();
+  });
+  for (const field of ['model', 'family']) $('registry-' + field).addEventListener('change', refilter);
+  $('registry-sort').addEventListener('change', render);
+  $('registry-desc').addEventListener('click', event => {
+    const button = event.currentTarget;
+    const descending = button.getAttribute('aria-pressed') !== 'true';
+    button.setAttribute('aria-pressed', String(descending));
+    button.textContent = descending ? 'Z–A' : 'A–Z';
+    render();
+  });
+  $('registry-clear').addEventListener('click', () => {
+    for (const field of ['search', 'make', 'model', 'family']) $('registry-' + field).value = '';
+    updateModels();
+    refilter();
+    $('registry-search').focus();
   });
   $('registry-refresh').addEventListener('click', refresh);
   document.addEventListener('pagechange', refresh);

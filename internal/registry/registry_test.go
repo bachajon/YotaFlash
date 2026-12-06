@@ -44,6 +44,15 @@ func TestRegistryIsWellFormed(t *testing.T) {
 	if len(Vehicles()) == 0 {
 		t.Fatal("no vehicles")
 	}
+	assigned := map[string]string{}
+	for _, family := range ECUFamilies() {
+		for _, id := range family.Calibrations {
+			if !seen[id] || family.Name == "" || assigned[id] != "" {
+				t.Errorf("invalid ECU family assignment for %s: %q (previously %q)", id, family.Name, assigned[id])
+			}
+			assigned[id] = family.Name
+		}
+	}
 	for _, v := range Vehicles() {
 		switch v.Status {
 		case "verified", "candidate", "lower-confidence":

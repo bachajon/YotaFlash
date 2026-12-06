@@ -47,6 +47,12 @@ type Vehicle struct {
 	Notes                    string   `json:"notes,omitempty"`
 }
 
+// ECUFamily groups catalogued calibrations by Denso MCU family.
+type ECUFamily struct {
+	Name         string   `json:"name"`
+	Calibrations []string `json:"calibrations"`
+}
+
 //go:embed calibrations.json
 var calibrationsJSON []byte
 
@@ -57,6 +63,7 @@ var (
 	once         sync.Once
 	calibrations []Entry
 	vehicles     []Vehicle
+	ecuFamilies  []ECUFamily
 	byID         map[string]*Entry
 	byImage      map[string]*Entry
 	byCUW        map[string][]*Entry
@@ -73,12 +80,14 @@ func load() {
 		}
 		calibrations = c.Calibrations
 		var v struct {
-			Vehicles []Vehicle `json:"vehicles"`
+			Vehicles    []Vehicle   `json:"vehicles"`
+			ECUFamilies []ECUFamily `json:"ecu_families"`
 		}
 		if loadErr = json.Unmarshal(vehiclesJSON, &v); loadErr != nil {
 			return
 		}
 		vehicles = v.Vehicles
+		ecuFamilies = v.ECUFamilies
 		byID = map[string]*Entry{}
 		byImage = map[string]*Entry{}
 		byCUW = map[string][]*Entry{}
@@ -114,3 +123,6 @@ func ByCUW(sha string) []*Entry { load(); return byCUW[sha] }
 
 // Vehicles lists the known vehicles.
 func Vehicles() []Vehicle { load(); return vehicles }
+
+// ECUFamilies lists the documented assignments used to browse the registry.
+func ECUFamilies() []ECUFamily { load(); return ecuFamilies }

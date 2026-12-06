@@ -50,11 +50,14 @@ type Checksums struct {
 	U32 uint32
 }
 
+// CalibrationHeaderSize is the prefix needed to identify a Gen-2 calibration.
+const CalibrationHeaderSize = 0x101d
+
 func Calibration(image []byte) string {
-	if len(image) < 0x101d {
+	if len(image) < CalibrationHeaderSize {
 		return ""
 	}
-	return string(bytes.TrimRight(image[0x100c:0x101d], " "))
+	return string(bytes.TrimRight(image[0x100c:CalibrationHeaderSize], " "))
 }
 
 // Lookup is the verified profile of an image's calibration.

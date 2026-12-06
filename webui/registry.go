@@ -60,6 +60,8 @@ func (b *backend) serveRegistry(w http.ResponseWriter, r *http.Request) {
 	saved, saveErr := registry.SavedBINs()
 	refs, refErr := registry.Fingerprints()
 	result := event{"saved": saved, "references": refs, "directory": registry.LocalDir(), "temporary": b.virtualOnly, "cuwDirectory": apppaths.CUWDirs()[0], "scanIncomplete": refErr != nil || saveErr != nil}
+	result["vehicles"] = registry.Vehicles()
+	result["ecuFamilies"] = registry.ECUFamilies()
 	if err := errors.Join(saveErr, refErr); err != nil {
 		result["warning"] = err.Error()
 	}

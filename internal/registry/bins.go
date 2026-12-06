@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"sort"
@@ -13,6 +14,7 @@ import (
 	"time"
 
 	"github.com/bachajon/YotaFlash/internal/apppaths"
+	"github.com/bachajon/YotaFlash/internal/firmware"
 )
 
 // LocalDir holds the user's private registry, including the BINs and any local
@@ -30,12 +32,13 @@ func LocalDir() string {
 }
 
 type SavedBIN struct {
-	SHA256  string    `json:"sha256"`
-	Name    string    `json:"name"`
-	Source  string    `json:"source"`
-	Module  string    `json:"module,omitempty"`
-	Size    int       `json:"size"`
-	SavedAt time.Time `json:"savedAt"`
+	SHA256      string    `json:"sha256"`
+	Name        string    `json:"name"`
+	Source      string    `json:"source"`
+	Module      string    `json:"module,omitempty"`
+	Calibration string    `json:"calibration,omitempty"`
+	Size        int       `json:"size"`
+	SavedAt     time.Time `json:"savedAt"`
 }
 
 func validDigest(s string) bool {
@@ -106,6 +109,36 @@ func readReceipt(dir, name string) (SavedBIN, error) {
 	return s, nil
 }
 
+// Derive browsing metadata from the file so older saves and edited BINs
+// can be filtered even when the digest has no stock reference.
+func (s *SavedBIN) inspectBlob(dir string) error {
+	f, err := os.Open(filepath.Join(dir, s.SHA256+".bin"))
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() || info.Size() != int64(s.Size) {
+		return errors.New("saved BIN size differs from its receipt")
+	}
+	s.Calibration = ""
+	var header [firmware.CalibrationHeaderSize]byte
+	if s.Size < len(header) {
+		return nil
+	}
+	if _, err := io.ReadFull(f, header[:]); err != nil {
+		return err
+	}
+	cal := Calibration(firmware.Calibration(header[:]))
+	if cal != nil && cal.Size == s.Size && (s.Module == "" || s.Module == cal.Module) {
+		s.Calibration = cal.ID
+	}
+	return nil
+}
+
 func SavedBINs() ([]SavedBIN, error) {
 	dir := filepath.Join(LocalDir(), "bins")
 	files, err := os.ReadDir(dir)
@@ -123,11 +156,7 @@ func SavedBINs() ([]SavedBIN, error) {
 		}
 		s, err := readReceipt(dir, f.Name())
 		if err == nil {
-			info, statErr := os.Stat(filepath.Join(dir, s.SHA256+".bin"))
-			err = statErr
-			if err == nil && (!info.Mode().IsRegular() || info.Size() != int64(s.Size)) {
-				err = errors.New("saved BIN size differs from its receipt")
-			}
+			err = s.inspectBlob(dir)
 		}
 		if err != nil {
 			warnings = append(warnings, fmt.Errorf("%s: %w", f.Name(), err))

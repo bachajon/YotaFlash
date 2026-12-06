@@ -676,13 +676,40 @@
         <button type="button" id="registry-refresh" class="btn btn-ghost btn-sm">Refresh</button>
       </div>
     </div>
+    <div class="registry-filters">
+      <div class="registry-field">
+        <label for="registry-make">Make</label>
+        <select id="registry-make" class="select select-sm"><option value="">All makes</option></select>
+      </div>
+      <div class="registry-field">
+        <label for="registry-model">Model</label>
+        <select id="registry-model" class="select select-sm"><option value="">All models</option></select>
+      </div>
+      <div class="registry-field">
+        <label for="registry-family">ECU family</label>
+        <select id="registry-family" class="select select-sm"><option value="">All families</option></select>
+      </div>
+      <div class="registry-sort">
+        <div class="registry-field">
+          <label for="registry-sort">Sort by</label>
+          <select id="registry-sort" class="select select-sm">
+            <option value="">Registry order</option><option value="name">File name</option>
+            <option value="make">Make</option><option value="model">Model</option><option value="family">ECU family</option>
+          </select>
+        </div>
+        <button type="button" id="registry-desc" class="btn btn-ghost btn-sm" aria-label="Descending order" aria-pressed="false" title="Reverse sort order" hidden>A–Z</button>
+      </div>
+    </div>
     <p id="registry-import-status" role="status" class="px-4 py-2 text-sm" hidden></p>
     <p id="registry-status" role="status" class="px-4 py-2 text-sm text-warning" hidden></p>
     <table class="table table-sm registry-table" aria-label="Registry files and fingerprints">
       <thead><tr><th scope="col">File</th><th scope="col" class="registry-type">Type</th><th scope="col" class="registry-availability">Local status</th><th scope="col">SHA-256</th></tr></thead>
       <tbody id="registry-rows"></tbody>
     </table>
-    <p id="registry-empty" class="px-4 py-3 text-sm text-base-content/60" hidden></p>
+    <div id="registry-empty" class="px-4 py-3 text-sm text-base-content/60" hidden>
+      <span id="registry-empty-message" role="status"></span>
+      <button type="button" id="registry-clear" class="btn btn-ghost btn-xs" hidden>Clear filters</button>
+    </div>
   </section>
 </main>
 

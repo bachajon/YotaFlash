@@ -64,6 +64,31 @@ func TestLocalBINSavesSurviveConcurrentReadsAndTune(t *testing.T) {
 	}
 }
 
+func TestSavedBINFilterUsesCalibrationInFile(t *testing.T) {
+	t.Setenv("YOTAFLASH_REGISTRY_DIR", t.TempDir())
+	const id = "89663-04B33-"
+	size := Calibration(id).Size
+	for _, tc := range []struct {
+		name, header, module, want string
+		size                       int
+	}{
+		{"renamed.bin", id, "engine", id, size},
+		{"unknown-04B33.bin", "unknown", "engine", "", size},
+		{"wrong-size.bin", id, "engine", "", size / 2},
+		{"other-module.bin", id, "transmission", "", size},
+	} {
+		image := make([]byte, tc.size)
+		copy(image[0x100c:], fmt.Sprintf("%-17s", tc.header))
+		if _, err := SaveBIN(image, tc.name, "tune", tc.module); err != nil {
+			t.Fatal(err)
+		}
+		saved, err := SavedBINs()
+		if err != nil || len(saved) == 0 || saved[0].Name != tc.name || saved[0].Calibration != tc.want {
+			t.Fatalf("%s: got %+v, err %v", tc.name, saved, err)
+		}
+	}
+}
+
 func TestFingerprintsIncludeEveryManifestPackageAndLocalReferences(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("YOTAFLASH_REGISTRY_DIR", dir)
