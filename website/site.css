@@ -173,42 +173,18 @@ h1 {
 }
 .garage {
   grid-column: 1 / -1;
-  isolation: isolate;
-  position: relative;
-  display: grid;
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
-  place-items: center;
-  aspect-ratio: 2.25;
+  aspect-ratio: 16 / 9;
   overflow: hidden;
-}
-.garage:before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: radial-gradient(
-    ellipse at 60% 66%,
-    color-mix(in oklab, var(--color-primary) 15%, transparent),
-    transparent 64%
-  );
-}
-.garage::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 36% -12% -42%;
-  transform: perspective(180px) rotateX(61deg);
-  background-image:
-    linear-gradient(90deg, #a2acba24 1px, transparent 1px),
-    linear-gradient(#a2acba24 1px, transparent 1px);
-  background-size: 2rem 1.45rem;
-  mask-image: radial-gradient(ellipse at center, #000 12%, transparent 70%);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-box);
+  background: var(--color-base-200);
+  margin-bottom: 0.55rem;
 }
 .garage img {
-  width: 95%;
-  height: 93%;
-  object-fit: contain;
-  filter: drop-shadow(0 0.45rem 0.3rem #030407a8);
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .lineup figcaption > a {
   grid-area: 2 / 1;
@@ -282,6 +258,7 @@ h1 {
 }
 .downloads,
 .features,
+.videos,
 .reference {
   padding-top: 2.5rem;
 }
@@ -356,6 +333,7 @@ h2 {
   border-top: 1px solid var(--rule);
 }
 .feature-table h3,
+.footage-grid h3,
 .panel h3 {
   font-size: 1.12rem;
   line-height: 1.35;
@@ -409,6 +387,45 @@ h2 {
 .screen:focus-visible .expand {
   opacity: 1;
 }
+.footage-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+.footage-grid figure {
+  overflow: hidden;
+  border: 1px solid var(--fine);
+  border-radius: var(--radius-box);
+  background: var(--color-base-200);
+}
+.footage-slate {
+  aspect-ratio: 16 / 9;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.55rem;
+  border-bottom: 1px solid var(--fine);
+  background:
+    radial-gradient(circle, var(--rule) 1px, transparent 1px) center / 14px 14px,
+    var(--color-base-300);
+}
+.footage-slate svg {
+  width: clamp(3.3rem, 5.4vw, 4.6rem);
+  color: var(--color-secondary);
+}
+.footage-slate span {
+  color: var(--soft-text);
+  font:
+    500 0.76rem/1.5 var(--font-mono),
+    monospace;
+}
+.footage-grid figcaption {
+  padding: 0.85rem 1rem 1rem;
+}
+.footage-grid p {
+  margin-top: 0.25rem;
+}
+.footage-grid p,
 .feature-table p,
 .panel p,
 .notes p {
@@ -614,6 +631,7 @@ footer .wrap > span {
   }
   .downloads,
   .features,
+  .videos,
   .reference {
     padding-top: 1.65rem;
   }
@@ -645,6 +663,9 @@ footer .wrap > span {
   }
 }
 @media (max-width: 34rem) {
+  .footage-grid {
+    grid-template-columns: 1fr;
+  }
   .wrap {
     width: calc(100% - 2rem);
   }
@@ -656,7 +677,8 @@ footer .wrap > span {
   }
   .topbar nav {
     width: 100%;
-    gap: 1.12rem;
+    flex-wrap: wrap;
+    gap: 0.45rem 0.85rem;
   }
   .topbar .source {
     border: 0;
