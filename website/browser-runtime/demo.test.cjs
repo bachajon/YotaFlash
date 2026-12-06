@@ -58,9 +58,21 @@ test(
     assert.ok((await page.locator("#log").textContent()).includes(digest));
 
     await page.getByRole("link", { name: "Saved to Registry" }).click();
-    await page.locator("#registry-saved a").waitFor();
+    const rows = page.locator("#registry-rows");
+    await rows.getByRole("link", { name: "Export BIN" }).waitFor();
+    const pkg = rows.getByRole("button", { name: "T-0022-20 - 04B33.cuw" });
+    assert.equal(await pkg.getAttribute("aria-expanded"), "false");
+    await pkg.click();
+    assert.equal(await rows.locator("tr[data-parent]").count(), 2);
+    await pkg.click();
+    assert.equal(await rows.locator("tr[data-parent]").count(), 0);
+    await page.locator("#registry-search").fill("c68f9ccd80165fa4");
+    assert.equal(await rows.locator("tr[data-parent]").count(), 2);
+    assert.ok((await rows.locator("tr[data-parent] th").allTextContents()).every(name => name.includes("89665-04101-")));
+    assert.equal(await rows.locator("tr").count(), 4);
+    assert.equal(await page.locator("#registry-directory").textContent(), "~/git/yotaflash/registry");
     await page.locator("#registry-search").fill("T-0022-20");
-    assert.match(await page.locator("#registry-references").textContent(), /579c898a/);
+    assert.match(await rows.textContent(), /579c898a/);
     await page.locator("#registry-search").fill(digest);
     const [archived] = await Promise.all([
       page.waitForEvent("download"), page.getByRole("link", { name: "Export BIN" }).click(),
@@ -99,12 +111,12 @@ test(
     await page.getByText(/Saved to Registry · /).waitFor();
     await page.locator('[data-nav="registry"]').click();
     await page.locator("#registry-search").fill("Saved tune");
-    const tuneRow = page.locator("#registry-saved li");
-    const tuneLink = tuneRow.getByRole("link", { name: "Export BIN" });
+    const tuneRow = page.locator("#registry-rows tr").filter({ has: page.locator('[data-source="tune"]') });
+    const tuneLink = tuneRow.locator('[data-source="tune"] a');
     await tuneLink.waitFor();
     const [tuneDownload] = await Promise.all([page.waitForEvent("download"), tuneLink.click()]);
     const tune = await readFile(await tuneDownload.path());
     assert.equal(tune.length, image.length);
-    assert.equal(await tuneRow.locator("code").textContent(), createHash("sha256").update(tune).digest("hex"));
+    assert.equal(await tuneRow.locator(".registry-full-sha").textContent(), createHash("sha256").update(tune).digest("hex"));
   },
 );

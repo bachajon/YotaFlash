@@ -25,9 +25,10 @@ import (
 )
 
 type CUWRef struct {
-	File       string `json:"file"`
-	SHA256     string `json:"sha256"`
-	Attachment string `json:"attachment"`
+	File        string `json:"file"`
+	SHA256      string `json:"sha256"`
+	Attachment  string `json:"attachment"`
+	ImageSHA256 string `json:"image_sha256,omitempty"`
 }
 
 type Entry struct {
@@ -100,7 +101,7 @@ func main() {
 			imageSum := sha256.Sum256(part.Image.Data)
 			e.Images = add(e.Images, hex.EncodeToString(imageSum[:]))
 			e.Updates = union(e.Updates, part.Sources())
-			e.CUWs = addCUW(e.CUWs, CUWRef{File: filepath.Base(file), SHA256: hex.EncodeToString(sum[:]), Attachment: part.Module.Name})
+			e.CUWs = addCUW(e.CUWs, CUWRef{File: filepath.Base(file), SHA256: hex.EncodeToString(sum[:]), Attachment: part.Module.Name, ImageSHA256: hex.EncodeToString(imageSum[:])})
 		}
 	}
 
@@ -207,8 +208,9 @@ func union(list, more []string) []string {
 }
 
 func addCUW(list []CUWRef, ref CUWRef) []CUWRef {
-	for _, r := range list {
-		if r == ref {
+	for i, r := range list {
+		if r.SHA256 == ref.SHA256 && r.Attachment == ref.Attachment {
+			list[i].ImageSHA256 = ref.ImageSHA256
 			return list
 		}
 	}

@@ -17,9 +17,10 @@ SHA-256 fingerprint as your backup.
 Registry
 --------
 
-Search by filename, calibration ID or SHA-256. **Known fingerprints** lists
-CUW package hashes and calibration BIN hashes. A saved BIN shows its matching
-fingerprint when its bytes match a reference exactly.
+Search the table by filename, calibration ID or SHA-256. Expand a CUW to see
+its engine and transmission BINs. A matching BIN search opens its package rows
+automatically. Saved copies appear beside their exact fingerprint with an
+**Export BIN** link. Independent reads and tunes have their own rows.
 
 Choose **Export BIN** beside a saved read or tune to download it. Use your
 browser’s “Ask where to save” setting to choose a folder for each export. The

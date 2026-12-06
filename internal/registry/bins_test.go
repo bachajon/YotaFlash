@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -97,6 +98,15 @@ func TestFingerprintsIncludeEveryManifestPackageAndLocalReferences(t *testing.T)
 		hash, name, found := strings.Cut(line, "  ")
 		if !found || known[hash].Name != name || known[hash].Format != "CUW" {
 			t.Fatalf("missing package %s", name)
+		}
+		if len(known[hash].Children) == 0 {
+			t.Fatalf("no decoded BIN fingerprints for %s", name)
+		}
+		for _, part := range known[hash].Children {
+			image := known[part.SHA256]
+			if image.Format != "BIN" || !slices.Contains(image.Calibrations, part.Calibration) || Calibration(part.Calibration).Module != part.Module {
+				t.Fatalf("unrecognized %s attachment in %s: %+v", part.Module, name, part)
+			}
 		}
 	}
 	if known[localHash].Label != "Local package" || known[tuneHash].Name != "Test tune" || ByImage(tuneHash) != nil {

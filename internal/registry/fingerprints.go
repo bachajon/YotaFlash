@@ -13,16 +13,25 @@ import (
 	"strings"
 
 	"github.com/bachajon/YotaFlash/internal/apppaths"
+	"github.com/bachajon/YotaFlash/internal/firmware"
 )
 
 // Fingerprints identify files by exact bytes. Local labels never enter the
 // calibrated stock-image lookup used by the writer.
 type Fingerprint struct {
-	Name         string   `json:"name"`
-	SHA256       string   `json:"sha256"`
-	Format       string   `json:"format"`
-	Label        string   `json:"label"`
-	Calibrations []string `json:"calibrations,omitempty"`
+	Name         string         `json:"name"`
+	SHA256       string         `json:"sha256"`
+	Format       string         `json:"format"`
+	Label        string         `json:"label"`
+	Calibrations []string       `json:"calibrations,omitempty"`
+	Children     []PackageImage `json:"children,omitempty"`
+}
+
+// PackageImage identifies a plaintext BIN decoded from this exact CUW.
+type PackageImage struct {
+	SHA256      string `json:"sha256"`
+	Calibration string `json:"calibration"`
+	Module      string `json:"module"`
 }
 
 func fileDigest(path string) (string, error) {
@@ -48,6 +57,11 @@ func Fingerprints() ([]Fingerprint, error) {
 	byHash := map[string]Fingerprint{}
 	add := func(ref Fingerprint, cal string) {
 		if prior, ok := byHash[ref.SHA256]; ok {
+			for _, image := range ref.Children {
+				if !slices.Contains(prior.Children, image) {
+					prior.Children = append(prior.Children, image)
+				}
+			}
 			ref = prior
 		}
 		if cal != "" && !slices.Contains(ref.Calibrations, cal) {
@@ -57,7 +71,11 @@ func Fingerprints() ([]Fingerprint, error) {
 	}
 	for _, cal := range Calibrations() {
 		for _, pkg := range cal.CUWs {
-			add(Fingerprint{Name: pkg.File, SHA256: pkg.SHA256, Format: "CUW", Label: "Stock package"}, cal.ID)
+			ref := Fingerprint{Name: pkg.File, SHA256: pkg.SHA256, Format: "CUW", Label: "Stock package"}
+			if validDigest(pkg.ImageSHA256) {
+				ref.Children = []PackageImage{{SHA256: pkg.ImageSHA256, Calibration: cal.ID, Module: pkg.Attachment}}
+			}
+			add(ref, cal.ID)
 		}
 		for _, hash := range cal.Images {
 			add(Fingerprint{Name: cal.ID, SHA256: hash, Format: "BIN", Label: "Known calibration"}, cal.ID)
@@ -112,12 +130,20 @@ func Fingerprints() ([]Fingerprint, error) {
 			if !f.Type().IsRegular() || !strings.EqualFold(filepath.Ext(f.Name()), ".cuw") {
 				continue
 			}
-			hash, err := fileDigest(filepath.Join(dir, f.Name()))
+			path := filepath.Join(dir, f.Name())
+			hash, err := fileDigest(path)
 			if err != nil {
 				warnings = append(warnings, err)
 				continue
 			}
-			add(Fingerprint{Name: f.Name(), SHA256: hash, Format: "CUW", Label: "Local package"}, "")
+			if len(byHash[hash].Children) != 0 {
+				continue
+			}
+			children, err := localPackageImages(path, hash)
+			if err != nil {
+				warnings = append(warnings, err)
+			}
+			add(Fingerprint{Name: f.Name(), SHA256: hash, Format: "CUW", Label: "Local package", Children: children}, "")
 		}
 	}
 
@@ -135,4 +161,35 @@ func Fingerprints() ([]Fingerprint, error) {
 		return out[i].SHA256 < out[j].SHA256
 	})
 	return out, errors.Join(warnings...)
+}
+
+// Keep opaque and oversized CUWs searchable by their container hash. Only
+// decode complete packages within the UI's supported 8 MiB import size.
+func localPackageImages(path, digest string) ([]PackageImage, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	const limit = 8 << 20
+	data, err := io.ReadAll(io.LimitReader(f, limit+1))
+	if err != nil || len(data) > limit {
+		return nil, err
+	}
+	if fmt.Sprintf("%x", sha256.Sum256(data)) != digest {
+		return nil, fmt.Errorf("%s changed while reading its attachments", filepath.Base(path))
+	}
+	images, err := firmware.DecodeImages(data, filepath.Base(path))
+	if err != nil {
+		return nil, nil
+	}
+	out := make([]PackageImage, 0, len(images))
+	for _, image := range images {
+		module := image.Module
+		if module == "gearbox" {
+			module = "transmission"
+		}
+		out = append(out, PackageImage{SHA256: fmt.Sprintf("%x", sha256.Sum256(image.Data)), Calibration: image.Calibration, Module: module})
+	}
+	return out, nil
 }

@@ -15,9 +15,10 @@ import (
 // Toyota ships it, the SHA-256 of the package, and the attachment that holds
 // this calibration.
 type CUWRef struct {
-	File       string `json:"file"`
-	SHA256     string `json:"sha256"`
-	Attachment string `json:"attachment"`
+	File        string `json:"file"`
+	SHA256      string `json:"sha256"`
+	Attachment  string `json:"attachment"`
+	ImageSHA256 string `json:"image_sha256,omitempty"` // SHA-256 of this decoded attachment
 }
 
 // Entry is one known calibration.

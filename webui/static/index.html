@@ -6,6 +6,7 @@
 <meta name="yf-token" content="{{TOKEN}}">
 <title>YotaFlash</title>
 <link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/registry.css">
 </head>
 <body class="min-h-screen bg-base-300 bg-[radial-gradient(ellipse_70%_40%_at_50%_-6%,oklch(62%_0.205_25/0.16),transparent)] bg-no-repeat text-base-content antialiased">
 
@@ -656,31 +657,26 @@
   </section>
 </main>
 
-<main data-page="registry" class="mx-auto grid w-full max-w-6xl gap-5 px-4 py-6 sm:px-6" hidden>
+<main data-page="registry" class="mx-auto grid w-full min-w-0 max-w-6xl gap-5 px-4 py-6 sm:px-6" hidden>
   <header>
     <h1 class="text-2xl font-semibold">Registry</h1>
-    <p id="registry-location" class="mt-1 break-all text-sm text-base-content/60"></p>
+    <p class="mt-1 text-sm text-base-content/60">YotaFlash stores the desktop registry on disk in <code id="registry-directory">~/git/yotaflash/registry</code>.</p>
+    <p id="registry-demo-note" class="text-sm text-base-content/60" hidden>Demo files stay in this tab. Export them before reloading or closing it.</p>
   </header>
-  <div class="flex flex-wrap items-end gap-2">
-    <label class="grid gap-1 text-sm">Search files and SHA-256 hashes
-      <input id="registry-search" type="search" class="input input-bordered" placeholder="Name, calibration or hash">
-    </label>
-    <button type="button" id="registry-refresh" class="btn btn-soft">Refresh</button>
-  </div>
-  <p id="registry-status" role="status" class="text-sm text-warning" hidden></p>
-  <section class="card card-border min-w-0 border-base-content/10 bg-base-100" aria-labelledby="saved-heading">
-    <div class="card-body">
-      <h2 id="saved-heading" class="card-title">Saved BINs <span id="registry-saved-count" class="badge badge-soft"></span></h2>
-      <ul id="registry-saved" class="grid gap-2"></ul>
-      <p id="registry-saved-empty" class="text-sm text-base-content/60"></p>
+  <section class="registry-panel" aria-label="Registry files">
+    <div class="registry-toolbar">
+      <label class="registry-search">
+        <span class="sr-only">Search files, calibrations or SHA-256 hashes</span>
+        <input id="registry-search" type="search" class="input input-sm w-full" placeholder="Search files, calibrations or SHA-256">
+      </label>
+      <button type="button" id="registry-refresh" class="btn btn-ghost btn-sm">Refresh</button>
     </div>
-  </section>
-  <section class="card card-border min-w-0 border-base-content/10 bg-base-100" aria-labelledby="fingerprint-heading">
-    <div class="card-body">
-      <h2 id="fingerprint-heading" class="card-title">Known fingerprints <span id="registry-reference-count" class="badge badge-soft"></span></h2>
-      <ul id="registry-references" class="grid gap-2"></ul>
-      <p id="registry-reference-empty" class="text-sm text-base-content/60"></p>
-    </div>
+    <p id="registry-status" role="status" class="px-4 py-2 text-sm text-warning" hidden></p>
+    <table class="table table-sm registry-table" aria-label="Registry files and fingerprints">
+      <thead><tr><th scope="col">File</th><th scope="col" class="registry-type">Type</th><th scope="col">SHA-256</th></tr></thead>
+      <tbody id="registry-rows"></tbody>
+    </table>
+    <p id="registry-empty" class="px-4 py-3 text-sm text-base-content/60" hidden></p>
   </section>
 </main>
 
