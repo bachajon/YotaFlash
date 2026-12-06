@@ -162,7 +162,7 @@ func readWiCAN(ctx context.Context, c *wicanjob.Client, module, size, out string
 		return err
 	}
 	fmt.Printf("Downloaded %s from the WiCAN (a copy stays on its card)\n", res.Path)
-	return saveImage(out, res.Image)
+	return saveCompletedRead(out, res.Image, m.Name, "read")
 }
 
 // session is one CLI command against a WiCAN.

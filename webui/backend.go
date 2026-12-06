@@ -222,7 +222,7 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			fmt.Fprint(w, strings.ReplaceAll(string(page), "{{TOKEN}}", b.token))
 		case "/static/legal.txt", "/static/app.js", "/static/console.js", "/static/dtc.js", "/static/vecu.js", "/static/tune-host.js", "/static/tunerbro/editor.js", "/static/tunerbro/editor.css",
-			"/static/tunerbro/flash-shell.css", "/static/tunerbro/worker.js", "/static/tunerbro/LICENSE.txt", "/static/tunerbro/NOTICE.txt", "/static/tunerbro/preact-license.txt", "/static/tunerbro/saxes-license.txt",
+			"/static/registry.js", "/static/tunerbro/flash-shell.css", "/static/tunerbro/worker.js", "/static/tunerbro/LICENSE.txt", "/static/tunerbro/NOTICE.txt", "/static/tunerbro/preact-license.txt", "/static/tunerbro/saxes-license.txt",
 			"/static/tunerbro/xmlchars-license.txt", "/static/tunerbro/ajv-license.txt", "/static/style.css":
 			http.FileServer(http.FS(assets)).ServeHTTP(w, r)
 		case vehicleImage(r.URL.Path):
@@ -275,6 +275,8 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			default:
 				attach(w, "yotaflash-bus-"+stamp+".log", b.bus.candump())
 			}
+		case "/api/registry", "/api/registry/download":
+			b.serveRegistry(w, r)
 		case "/api/read/status":
 			if !b.authorized(query.Get("token")) {
 				failure(w, 403, errors.New("invalid token"))
@@ -692,7 +694,7 @@ func (b *backend) runRead(ctx context.Context, job *readJob, transport string, s
 		msg := strings.ReplaceAll(err.Error(), "select an explicit flash size", "read with the CLI's -size flag")
 		job.publish(event{"type": "error", "msg": msg}, true, nil)
 	default:
-		job.publish(event{"type": "done", "bytes": len(result), "sha256": fmt.Sprintf("%x", sha256.Sum256(result)), "name": name}, true, result)
+		job.completeRead(name, result, module.Name)
 	}
 }
 

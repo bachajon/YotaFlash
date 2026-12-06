@@ -1,0 +1,105 @@
+package registry
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+)
+
+func TestLocalBINSavesSurviveConcurrentReadsAndTune(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("YOTAFLASH_REGISTRY_DIR", dir)
+	image := []byte("same bytes from different sources")
+	hash := fmt.Sprintf("%x", sha256.Sum256(image))
+	var workers sync.WaitGroup
+	for _, source := range []string{"read", "read", "tune"} {
+		workers.Add(1)
+		go func(source string) {
+			defer workers.Done()
+			if _, err := SaveBIN(image, source+".bin", source, "engine"); err != nil {
+				t.Error(err)
+			}
+		}(source)
+	}
+	workers.Wait()
+	entries, err := SavedBINs()
+	if err != nil || len(entries) != 2 {
+		t.Fatalf("saved %v, err %v", entries, err)
+	}
+	blobs, err := filepath.Glob(filepath.Join(dir, "bins", "*.bin"))
+	if err != nil || len(blobs) != 1 {
+		t.Fatalf("blobs %v, err %v", blobs, err)
+	}
+	for _, s := range entries {
+		entry, output, err := ExportBIN(hash, s.Source)
+		if err != nil || entry.Name != s.Source+".bin" || !bytes.Equal(output, image) {
+			t.Fatalf("export: %+v, %v", entry, err)
+		}
+	}
+	if _, _, err := ExportBIN("../references.json", "read"); !errors.Is(err, os.ErrInvalid) {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(blobs[0], bytes.Repeat([]byte{1}, len(image)), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, data, err := ExportBIN(hash, "read"); err == nil || data != nil {
+		t.Fatal("exported damaged data")
+	}
+	if _, err := SaveBIN(image, "read.bin", "read", "engine"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "bins", "bad.json"), []byte("{"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if entries, err := SavedBINs(); err == nil || len(entries) != 2 {
+		t.Fatalf("valid entries unavailable alongside bad receipt: %v %v", entries, err)
+	}
+}
+
+func TestFingerprintsIncludeEveryManifestPackageAndLocalReferences(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("YOTAFLASH_REGISTRY_DIR", dir)
+	t.Setenv("YOTAFLASH_CUW_DIR", dir)
+	localPackage := []byte("local CUW content")
+	if err := os.WriteFile(filepath.Join(dir, "local.CUW"), localPackage, 0600); err != nil {
+		t.Fatal(err)
+	}
+	localHash := fmt.Sprintf("%x", sha256.Sum256(localPackage))
+	tuneHash := fmt.Sprintf("%x", sha256.Sum256([]byte("privately labeled tune")))
+	local := []Fingerprint{{Name: "Test tune", Format: "BIN", Label: "Local tune reference", SHA256: tuneHash}}
+	content, _ := json.Marshal(local)
+	if err := os.WriteFile(filepath.Join(dir, "references.json"), content, 0600); err != nil {
+		t.Fatal(err)
+	}
+	refs, err := Fingerprints()
+	if err != nil {
+		t.Fatal(err)
+	}
+	known := map[string]Fingerprint{}
+	for _, r := range refs {
+		if _, exists := known[r.SHA256]; exists {
+			t.Fatalf("duplicate %s", r.SHA256)
+		}
+		known[r.SHA256] = r
+	}
+	manifest, err := os.ReadFile("../../cuw/SHA256SUMS")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, line := range strings.Split(strings.TrimSpace(string(manifest)), "\n") {
+		hash, name, found := strings.Cut(line, "  ")
+		if !found || known[hash].Name != name || known[hash].Format != "CUW" {
+			t.Fatalf("missing package %s", name)
+		}
+	}
+	if known[localHash].Label != "Local package" || known[tuneHash].Name != "Test tune" || ByImage(tuneHash) != nil {
+		t.Fatal("local fingerprint identification")
+	}
+}

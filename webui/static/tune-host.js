@@ -44,11 +44,12 @@
       };
     });
   }
-  async function finalize({ original, bytes }) {
+  async function finalize({ original, bytes }, destination = 'finalize') {
     const body = new Uint8Array(bytes.length + original.length);
     body.set(bytes);
     body.set(original, bytes.length);
-    const response = await post('finalize?reference=opened', body);
+    const response = await post(destination + '?reference=opened', body);
+    if (destination === 'registry') return response.json();
     const name = /filename="?([^";]+)/.exec(response.headers.get('Content-Disposition') || '')?.[1] || 'tune.bin';
     return { name, data: await response.arrayBuffer() };
   }
@@ -61,11 +62,16 @@
           hostName: 'YotaFlash', accent: 'toyota', theme: 'dark', persistence: 'none', resolveDefinition, listPatches,
           flashShell: {
             imageHint: 'Open an engine or TCM BIN, or read the ECU and choose Open in Tune.',
-            introduction: 'Open a 2 MiB or 1.5 MiB engine BIN, or a 1.25 MiB TCM BIN. YotaFlash loads its built-in Tacoma definition when the table headers match. Edit maps as tables, surfaces or curves, adjust constants, and review individual changes in Diffs. Toggles apply Toyota’s calibration updates. Save BIN corrects the checksums on supported images. Send to Read & Write stages the result for the writer.',
+            introduction: 'Open a 2 MiB or 1.5 MiB engine BIN, or a 1.25 MiB TCM BIN. YotaFlash loads its built-in Tacoma definition when the table headers match. Edit maps as tables, surfaces or curves, adjust constants, and review individual changes in Diffs. Toggles apply Toyota’s calibration updates. Save BIN reviews and saves a checksum-corrected image to Registry. Send to Read & Write stages the result for the writer.',
             dropHint: 'Or drop a BIN anywhere on this page. You can also read the virtual ECU and choose Open in Tune.',
           },
           actions: [
-            { id: 'corrected-download', toolbar: 'save', label: 'Download with YotaFlash checksums', available,
+            { id: 'registry', toolbar: 'save', label: 'Save to Registry', available,
+              confirmLabel: 'Save to Registry', marksSaved: true, async run(image) {
+                const saved = await finalize(image, 'registry');
+                toast('Saved to Registry · ' + saved.sha256.slice(0, 12), 'success');
+              } },
+            { id: 'corrected-download', label: 'Download with YotaFlash checksums', available,
               confirmLabel: 'Download checksum-corrected BIN', marksSaved: true, async run(image) {
                 const { name, data } = await finalize(image);
                 const link = document.createElement('a');

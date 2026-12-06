@@ -93,7 +93,7 @@ function clog(text, kind) {
 }
 
 // ---- pages -------------------------------------------------------------------
-const PAGES = { rw: 'Read & Write ECU', dtc: 'Diagnostics', console: 'CAN Console', tune: 'Tune', vecu: 'Virtual ECU' };
+const PAGES = { rw: 'Read & Write ECU', dtc: 'Diagnostics', console: 'CAN Console', tune: 'Tune', vecu: 'Virtual ECU', registry: 'Registry' };
 
 function route() {
   const page = location.hash.replace(/^#\/?/, '') in PAGES ? location.hash.replace(/^#\/?/, '') : 'rw';
@@ -403,6 +403,10 @@ function showDownload(ev) {
   a.setAttribute('download', ev.name);
   $('resultbytes').textContent = fmtBytes(ev.bytes);
   $('sha').textContent = 'SHA-256  ' + ev.sha256;
+  $('read-registry').hidden = !ev.saved;
+  $('read-registry-error').hidden = !ev.saveError;
+  if (ev.saveError) $('read-registry-error').textContent = 'Registry save failed. Download this BIN to keep it. ' + ev.saveError;
+  document.dispatchEvent(new Event('registrychange'));
   $('result').hidden = false;
 }
 

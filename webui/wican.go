@@ -2,7 +2,6 @@ package webui
 
 import (
 	"context"
-	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -982,7 +981,7 @@ func (b *backend) runWiCANRead(ctx context.Context, job *readJob, c *wicanjob.Cl
 	default:
 		logf(fmt.Sprintf("Downloaded %s from the WiCAN (a copy stays on its card)", res.Path))
 		name := dumpName(parseCalibrationIDs(res.IDs), partNumber(res.Image), time.Now())
-		job.publish(event{"type": "done", "bytes": len(res.Image), "sha256": fmt.Sprintf("%x", sha256.Sum256(res.Image)), "name": name}, true, res.Image)
+		job.completeRead(name, res.Image, module.Name)
 	}
 }
 

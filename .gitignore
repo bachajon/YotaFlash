@@ -3,6 +3,7 @@ node_modules/
 
 # Keep ECU dumps and generated firmware out of Git.
 *.bin
+/registry/
 *.hex
 *.p5f
 *.pcm

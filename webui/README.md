@@ -66,7 +66,7 @@ Dumps are named like PCMflash's reads, `<calibration ID>_<part number>-<date>-<t
 
 The server binds to loopback, prints the URL to open, and gates API calls with
 a per-launch token. Use `-port` to choose the listening port. The side menu
-holds five pages:
+includes these pages.
 
 - **Read & Write ECU**: identification, read, write and recovery, and a CAN
   logger with the live messages (reassembled, without flow control or
@@ -84,6 +84,27 @@ holds five pages:
 - **Tune**: edits the calibration maps of a BIN (see below).
 - **Virtual ECU**: the vehicle profile `sim://` presents, and a listener that
   serves it to other tools (see below).
+- **Registry** lists saved BINs and known CUW and calibration fingerprints.
+
+### Registry
+
+Completed ECU reads are saved automatically. In Tune, **Save BIN → Save to Registry**
+stores the checksum-corrected image. **Export BIN** starts a browser download
+and verifies the SHA-256 against the saved bytes. Enable your browser’s
+“Ask where to save” preference to choose a destination for each export.
+
+Desktop files live under `~/git/yotaflash/registry/bins/`. Set
+`YOTAFLASH_REGISTRY_DIR` to choose another registry directory. When
+`YOTAFLASH_STATE_DIR` is set, its `registry/` subdirectory is the default.
+The public demo keeps its files in the current tab until reload or close.
+
+The searchable fingerprints include the project’s CUW package hashes, known
+calibration BIN hashes, and CUWs in the configured package folders. To
+identify other files locally, put an array in `registry/references.json`.
+Each entry takes `name`, `sha256` (64 lowercase hex characters), `format`
+(`CUW` or `BIN`) and a descriptive `label`. Matching uses the entire file’s
+SHA-256. Local fingerprints are private labels. They do not authorize a tune
+for flashing or add it to the writer’s stock calibration data.
 
 ### Virtual ECU
 
@@ -247,7 +268,7 @@ The Tune page embeds TunerBro inside YotaFlash. Open or drop an engine or TCM BI
 
 Use **Maps** to edit a table or expand its floating plot, **Constants** for scalar values, **Hex** to inspect or define a byte range, and **Diffs** to review edits. **Definitions** accepts local XDF, A2L and native JSON files. **Toggles** lists the existing CUW-backed calibration changes.
 
-**Save BIN** reviews a checksum-corrected download on supported Toyota images. **More tune actions → Export raw BIN** returns the edited bytes directly. **Send to Read & Write** uses the same finalizer, then loads the candidate into the writer’s offline checks. Starting a write requires the separate Read & Write controls. The finalizer reports its reason when it cannot correct or validate an image.
+**Save BIN** reviews a checksum-corrected image and offers **Save to Registry** on supported Toyota images. Open **Registry → Export BIN** to download it. **More tune actions → Export raw BIN** returns the edited bytes directly. **Send to Read & Write** uses the same finalizer, then loads the candidate into the writer’s offline checks. Starting a write requires the separate Read & Write controls. The finalizer reports its reason when it cannot correct or validate an image.
 
 #### Built-in definitions
 

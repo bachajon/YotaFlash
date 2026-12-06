@@ -6,12 +6,25 @@ Read ECU
 
 Start with **Virtual ECU** selected in the device menu. Choose **Read IDs**,
 leave flash size on **Auto**, then choose **Read ECU**. When the read finishes,
-**Download .bin** saves the image and **Open in Tune** opens the editor.
+YotaFlash saves the BIN and its SHA-256 in **Registry**. **Download .bin**
+exports a copy immediately and **Open in Tune** opens the editor.
 
 For a vehicle read, first confirm :doc:`compatibility`. Connect the adapter,
 keep vehicle power stable and switch the ignition on with the engine off.
 Select the adapter and module, read the IDs, and keep the original BIN and its
 SHA-256 fingerprint as your backup.
+
+Registry
+--------
+
+Search by filename, calibration ID or SHA-256. **Known fingerprints** lists
+CUW package hashes and calibration BIN hashes. A saved BIN shows its matching
+fingerprint when its bytes match a reference exactly.
+
+Choose **Export BIN** beside a saved read or tune to download it. Use your
+browser’s “Ask where to save” setting to choose a folder for each export. The
+desktop registry persists on disk. In the online demo, export your BINs
+before reloading or closing the tab.
 
 Tune maps
 ---------
@@ -22,8 +35,8 @@ item bounds and applicable table dimensions before applying the definition.
 The current registry maps **18 calibration IDs to 14 definitions**.
 
 Select a table to inspect its values and axes, change a cell and compare edits
-with the original. Save the edited BIN separately. For supported images,
-saving recalculates the ROM checksums. A valid checksum confirms the image’s
+with the original. Choose **Save BIN**, then **Save to Registry**. On supported
+images, saving recalculates the ROM checksums. A valid checksum confirms the image’s
 internal consistency. Vehicle compatibility and the CVN reported over OBD
 are separate checks.
 

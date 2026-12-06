@@ -43,7 +43,7 @@ test(
         document.querySelector("#linktext").textContent === "Virtual ECU" &&
         !document.body.inert,
     );
-    assert.equal(await page.locator("[data-nav]").count(), 5);
+    assert.equal(await page.locator('[data-nav="registry"]').count(), 1);
     assert.ok(await page.locator("#devnet").isDisabled());
 
     await page.locator("#read").click();
@@ -57,6 +57,17 @@ test(
     const digest = createHash("sha256").update(image).digest("hex");
     assert.ok((await page.locator("#log").textContent()).includes(digest));
 
+    await page.getByRole("link", { name: "Saved to Registry" }).click();
+    await page.locator("#registry-saved a").waitFor();
+    await page.locator("#registry-search").fill("T-0022-20");
+    assert.match(await page.locator("#registry-references").textContent(), /579c898a/);
+    await page.locator("#registry-search").fill(digest);
+    const [archived] = await Promise.all([
+      page.waitForEvent("download"), page.getByRole("link", { name: "Export BIN" }).click(),
+    ]);
+    assert.deepEqual(await readFile(await archived.path()), image);
+    assert.equal(archived.suggestedFilename(), download.suggestedFilename());
+    await page.locator('[data-nav="rw"]').click();
     await page.locator("#tovecu").click();
     await page.waitForFunction(() => location.hash === "#/vecu");
     const savedImages = () =>
@@ -83,5 +94,17 @@ test(
     await page
       .getByRole("button", { name: "Send to Read & Write", exact: true })
       .waitFor();
+    await page.getByRole("button", { name: "Save BIN", exact: true }).click();
+    await page.getByRole("button", { name: "Save to Registry", exact: true }).click();
+    await page.getByText(/Saved to Registry · /).waitFor();
+    await page.locator('[data-nav="registry"]').click();
+    await page.locator("#registry-search").fill("Saved tune");
+    const tuneRow = page.locator("#registry-saved li");
+    const tuneLink = tuneRow.getByRole("link", { name: "Export BIN" });
+    await tuneLink.waitFor();
+    const [tuneDownload] = await Promise.all([page.waitForEvent("download"), tuneLink.click()]);
+    const tune = await readFile(await tuneDownload.path());
+    assert.equal(tune.length, image.length);
+    assert.equal(await tuneRow.locator("code").textContent(), createHash("sha256").update(tune).digest("hex"));
   },
 );

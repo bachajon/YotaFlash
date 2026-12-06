@@ -11,6 +11,7 @@ import (
 
 	"github.com/bachajon/YotaFlash/internal/ecu"
 	"github.com/bachajon/YotaFlash/internal/firmware"
+	"github.com/bachajon/YotaFlash/internal/registry"
 	"github.com/bachajon/YotaFlash/internal/tune"
 )
 
@@ -110,7 +111,7 @@ func (b *backend) serveTune(w http.ResponseWriter, r *http.Request) {
 			}
 			reply(w, 200, event{"edits": edits, "toggle": state})
 		}
-	case "/api/tune/finalize":
+	case "/api/tune/finalize", "/api/tune/registry":
 		// With ?reference=opened the body is the edited image followed by the
 		// image as opened, of the same size.
 		var reference []byte
@@ -131,6 +132,16 @@ func (b *backend) serveTune(w http.ResponseWriter, r *http.Request) {
 			name = part + "-tune"
 		}
 		name += "-" + time.Now().Format("20060102-150405") + ".bin"
+		if r.URL.Path == "/api/tune/registry" {
+			module, _ := ecu.ModuleOf(fixed)
+			saved, err := registry.SaveBIN(fixed, name, "tune", module.Name)
+			if err != nil {
+				failure(w, 500, err)
+				return
+			}
+			reply(w, 200, saved)
+			return
+		}
 		w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": name}))
 		w.Header().Set("Content-Type", "application/octet-stream")
 		w.Write(fixed)

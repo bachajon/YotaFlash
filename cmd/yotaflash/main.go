@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"flag"
 	"fmt"
 	"net"
@@ -21,6 +22,7 @@ import (
 	"github.com/bachajon/YotaFlash/internal/apppaths"
 	"github.com/bachajon/YotaFlash/internal/ecu"
 	"github.com/bachajon/YotaFlash/internal/firmware"
+	"github.com/bachajon/YotaFlash/internal/registry"
 	"github.com/bachajon/YotaFlash/internal/vecu"
 	"github.com/bachajon/YotaFlash/webui"
 )
@@ -62,7 +64,24 @@ func read(address, output string, module ecu.Module, start, end, block int, expe
 			return fmt.Errorf("readback SHA-256 mismatch: got %x, want %x", actual, digest)
 		}
 	}
+	if start == 0 && module.Sized(len(data)) {
+		source := "read"
+		if address == "sim://" {
+			source = "virtual"
+		}
+		return saveCompletedRead(output, data, module.Name, source)
+	}
 	return saveImage(output, data)
+}
+
+func saveCompletedRead(output string, data []byte, module, source string) error {
+	entry, registryErr := registry.SaveBIN(data, filepath.Base(output), source, module)
+	if registryErr != nil {
+		registryErr = fmt.Errorf("could not save read to Registry: %w", registryErr)
+	} else {
+		fmt.Fprintf(os.Stderr, "Saved to Registry (%s)\n", entry.SHA256)
+	}
+	return errors.Join(registryErr, saveImage(output, data))
 }
 
 func saveImage(output string, data []byte) error {
