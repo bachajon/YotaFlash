@@ -67,7 +67,7 @@ func replaceFile(path string, data []byte) error {
 	if closeErr != nil {
 		return closeErr
 	}
-	return os.Rename(f.Name(), path)
+	return renameReplace(f.Name(), path)
 }
 
 // SaveBIN publishes the receipt only after the entire blob is on disk. Each

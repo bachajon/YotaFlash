@@ -121,6 +121,7 @@ func TestFingerprintsIncludeEveryManifestPackageAndLocalReferences(t *testing.T)
 	}
 	for _, line := range strings.Split(strings.TrimSpace(string(manifest)), "\n") {
 		hash, name, found := strings.Cut(line, "  ")
+		name = strings.TrimSpace(name)
 		if !found || known[hash].Name != name || known[hash].Format != "CUW" {
 			t.Fatalf("missing package %s", name)
 		}
