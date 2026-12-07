@@ -22,26 +22,12 @@ import (
 
 	"github.com/bachajon/YotaFlash/internal/ecu"
 	"github.com/bachajon/YotaFlash/internal/firmware"
+	"github.com/bachajon/YotaFlash/internal/registry"
 )
 
-type CUWRef struct {
-	File        string `json:"file"`
-	SHA256      string `json:"sha256"`
-	Attachment  string `json:"attachment"`
-	ImageSHA256 string `json:"image_sha256,omitempty"`
-}
-
-type Entry struct {
-	ID       string   `json:"id"`                // firmware.Calibration form, e.g. 89663-04B33-
-	Module   string   `json:"module"`            // engine or transmission
-	Size     int      `json:"size"`              // image bytes
-	XDF      string   `json:"xdf,omitempty"`     // the bundled XDF that describes it
-	Images   []string `json:"images,omitempty"`  // SHA-256 of known-good images
-	Updates  []string `json:"updates,omitempty"` // calibrations the CUW applies to
-	CUWs     []CUWRef `json:"cuws,omitempty"`    // packages that install it
-	Hardware []string `json:"hardware,omitempty"`
-	Notes    string   `json:"notes,omitempty"`
-}
+// Share the schema so regeneration cannot discard curated profile assignments.
+type CUWRef = registry.CUWRef
+type Entry = registry.Entry
 
 type Registry struct {
 	Version      int     `json:"version"`
@@ -100,8 +86,19 @@ func main() {
 			e.Size = len(part.Image.Data)
 			imageSum := sha256.Sum256(part.Image.Data)
 			e.Images = add(e.Images, hex.EncodeToString(imageSum[:]))
+			if cvn, ok := firmware.CVN(part.Image.Data); ok {
+				e.CVNs = add(e.CVNs, cvn)
+			}
 			e.Updates = union(e.Updates, part.Sources())
-			e.CUWs = addCUW(e.CUWs, CUWRef{File: filepath.Base(file), SHA256: hex.EncodeToString(sum[:]), Attachment: part.Module.Name, ImageSHA256: hex.EncodeToString(imageSum[:])})
+			ref := CUWRef{File: filepath.Base(file), SHA256: hex.EncodeToString(sum[:]), Attachment: part.Module.Name, ImageSHA256: hex.EncodeToString(imageSum[:])}
+			target := part.Image.Target
+			if target.KindOfECU != "" {
+				key := target.KindOfECU + target.Protocol + target.CPUType
+				if registry.GatewayProfileNamed(key) != nil {
+					ref.ProgrammingProfile = key
+				}
+			}
+			e.CUWs = addCUW(e.CUWs, ref)
 		}
 	}
 
@@ -132,11 +129,15 @@ func main() {
 		}
 		sum := sha256.Sum256(data)
 		e.Images = add(e.Images, hex.EncodeToString(sum[:]))
+		if cvn, ok := firmware.CVN(data); ok {
+			e.CVNs = add(e.CVNs, cvn)
+		}
 	}
 
 	for i := range reg.Calibrations {
 		e := &reg.Calibrations[i]
 		sort.Strings(e.Images)
+		sort.Strings(e.CVNs)
 		sort.Strings(e.Updates)
 		sort.Strings(e.Hardware)
 		sort.Slice(e.CUWs, func(a, b int) bool {
@@ -211,6 +212,10 @@ func addCUW(list []CUWRef, ref CUWRef) []CUWRef {
 	for i, r := range list {
 		if r.SHA256 == ref.SHA256 && r.Attachment == ref.Attachment {
 			list[i].ImageSHA256 = ref.ImageSHA256
+			// Preserve hand-authored data if this generator cannot derive a key.
+			if ref.ProgrammingProfile != "" {
+				list[i].ProgrammingProfile = ref.ProgrammingProfile
+			}
 			return list
 		}
 	}

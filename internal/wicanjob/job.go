@@ -4,6 +4,7 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/bachajon/YotaFlash/internal/ecu"
@@ -54,12 +55,16 @@ func (p Part) BIN() bool { return p.Header != nil }
 
 // Job is one run of the script.
 type Job struct {
-	DryRunFirst bool // ModeWrite: compare all cores, close with 65, then ask write/cancel
+	DryRunFirst bool // ModeWrite: compare all cores, retain final loader, then ask write/cancel
 	Preverify   bool // compare all records before each part's first erase; mismatch is allowed
-	Mode        string
-	Parts       []Part // the transmission before the engine, as Toyota programs them
-	Dir         string // the job's folder on the SD card, /sd/...
-	GapUS       int    // frame spacing on the loaders; 0: the script's 300 µs
+	// DetailBlocks makes a standalone verify emit one compact status map per
+	// native 4 KiB record. It is intentionally restricted to verify mode; a
+	// write's preverify remains the fast aggregate comparison.
+	DetailBlocks bool
+	Mode         string
+	Parts        []Part // the transmission before the engine, as Toyota programs them
+	Dir          string // the job's folder on the SD card, /sd/...
+	GapUS        int    // frame spacing on the loaders; 0: the script's 300 µs
 	// Verify is what verify mode accepts: "match" (every record equal) or
 	// "any" (status 02 still proves the transfer). "" is "match".
 	Verify string
@@ -99,6 +104,9 @@ func (j Job) Stage() (map[string][]byte, map[string]any, error) {
 	if j.DryRunFirst && j.Mode != ModeWrite {
 		return nil, nil, fmt.Errorf("DryRunFirst requires write mode")
 	}
+	if j.DetailBlocks && j.Mode != ModeVerify {
+		return nil, nil, fmt.Errorf("DetailBlocks requires verify mode")
+	}
 	if len(j.Parts) > 1 && (j.Parts[0].BIN() || j.Parts[1].BIN()) {
 		return nil, nil, fmt.Errorf("a BIN programs one core: a job of its own")
 	}
@@ -110,6 +118,9 @@ func (j Job) Stage() (map[string][]byte, map[string]any, error) {
 	}
 	if j.Mode == ModeWrite && j.Preverify {
 		params["preverify"] = 1
+	}
+	if j.DetailBlocks {
+		params["detail_blocks"] = 1
 	}
 	if j.GapUS != 0 {
 		params["gap_us"] = j.GapUS
@@ -264,4 +275,38 @@ func ParseIdentity(line string) (Identity, bool) {
 		return Identity{}, false
 	}
 	return Identity{Module: f[1], Header: header, Aux: aux, Mirrored: f[4] == "mirrored"}, true
+}
+
+// ParseBlockTotal reads the WiCAN dry-run detail header:
+// "blocktotal <module> <record-count>".
+func ParseBlockTotal(line string) (module string, total int, ok bool) {
+	f := strings.Fields(line)
+	if len(f) != 3 || f[0] != "blocktotal" || (f[1] != ecu.Engine.Name && f[1] != ecu.Transmission.Name) {
+		return "", 0, false
+	}
+	total, err := strconv.Atoi(f[2])
+	if err != nil || total <= 0 {
+		return "", 0, false
+	}
+	return f[1], total, true
+}
+
+// ParseBlockDiff reads one compact WiCAN dry-run detail line:
+// "blockdiff <module> <first-record> MMD...". M, D and E mean match,
+// different and error. A line carries a contiguous range of records.
+func ParseBlockDiff(line string) (module string, first int, statuses string, ok bool) {
+	f := strings.Fields(line)
+	if len(f) != 4 || f[0] != "blockdiff" || (f[1] != ecu.Engine.Name && f[1] != ecu.Transmission.Name) {
+		return "", 0, "", false
+	}
+	first, err := strconv.Atoi(f[2])
+	if err != nil || first < 0 || f[3] == "" {
+		return "", 0, "", false
+	}
+	for _, status := range f[3] {
+		if status != 'M' && status != 'D' && status != 'E' {
+			return "", 0, "", false
+		}
+	}
+	return f[1], first, f[3], true
 }

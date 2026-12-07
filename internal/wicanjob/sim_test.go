@@ -486,6 +486,59 @@ func TestScriptVerify(t *testing.T) {
 	}
 }
 
+// A detailed standalone verify asks the loader for one native record range at
+// a time. The compact block log is consumed by the web UI; no erase occurs.
+func TestScriptDetailedVerify(t *testing.T) {
+	u := syntheticPreverifyUpdate(t)
+	sel, err := u.Select("transmission")
+	if err != nil {
+		t.Fatal(err)
+	}
+	part, _ := sel.Part("transmission")
+	v := bench(t, u)
+	sd := t.TempDir()
+	job, _ := jobFor(t, v, sel, ModeVerify, sd)
+	job.DetailBlocks = true
+	params := stage(t, sd, job)
+	link := &tap{Link: v}
+	res := runSim(t, link, sd, params, simHooks{})
+	if !res.ok {
+		t.Fatalf("detailed verify: %s\n%s\nlast frames: %+v", res.text, strings.Join(res.log, "\n"), link.sent[max(0, len(link.sent)-20):])
+	}
+	if toolSent(link.sent, 3, 0x42) != 0 || toolSent(link.sent, 3, 0x17) != len(part.Image.Records) {
+		t.Fatalf("detailed verify traffic: erase %d, 17 %d, want 0 and %d", toolSent(link.sent, 3, 0x42), toolSent(link.sent, 3, 0x17), len(part.Image.Records))
+	}
+}
+
+func TestScriptDetailedVerifyMismatch(t *testing.T) {
+	u := syntheticPreverifyUpdate(t)
+	sel, err := u.Select("transmission")
+	if err != nil {
+		t.Fatal(err)
+	}
+	part, _ := sel.Part("transmission")
+	v := bench(t, u)
+	sd := t.TempDir()
+	job, _ := jobFor(t, v, sel, ModeVerify, sd)
+	job.DetailBlocks, job.Verify = true, "any"
+	v.Gearbox()[0x40000] ^= 1 // leave identity intact; make one calibration block differ
+	params := stage(t, sd, job)
+	link := &tap{Link: v}
+	res := runSim(t, link, sd, params, simHooks{})
+	if !res.ok || !logHas(res, "differs (02)") {
+		t.Fatalf("detailed mismatch: %v %s\n%s", res.ok, res.text, strings.Join(res.log, "\n"))
+	}
+	foundDifferent := false
+	for _, line := range res.log {
+		if strings.HasPrefix(line, "blockdiff transmission ") && strings.Contains(line, "D") {
+			foundDifferent = true
+		}
+	}
+	if toolSent(link.sent, 3, 0x42) != 0 || toolSent(link.sent, 3, 0x17) != len(part.Image.Records) || !foundDifferent {
+		t.Fatalf("detailed mismatch traffic/log: erase %d, 17 %d\n%s", toolSent(link.sent, 3, 0x42), toolSent(link.sent, 3, 0x17), strings.Join(res.log, "\n"))
+	}
+}
+
 // A differing record ends the pass with 02: verify "match" fails, "any" passes.
 func TestScriptVerifyMismatch(t *testing.T) {
 	u := update(t)
@@ -724,8 +777,8 @@ func TestScriptRecover(t *testing.T) {
 			if !res.ok || asked != "still-powered,power-cycled" {
 				t.Fatalf("recover: %v %s (asked %q)\n%s", res.ok, res.text, asked, strings.Join(res.log, "\n"))
 			}
-			if toolSent(link.sent, 0x750) != 0 || toolSent(link.sent, 0x700, 0x31) != 0 {
-				t.Fatal("recovery armed")
+			if (answer == "still-powered" && toolSent(link.sent, 0x750) != 0) || toolSent(link.sent, 0x700, 0x31) != 0 {
+				t.Fatal("recovery disturbed the active session or armed the dead engine")
 			}
 			engine, _ := sel.Part("engine")
 			if !bytes.Equal(v.Engine(), engine.Image.Data) {

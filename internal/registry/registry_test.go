@@ -32,6 +32,11 @@ func TestRegistryIsWellFormed(t *testing.T) {
 				t.Errorf("%s: image hash %q", e.ID, sha)
 			}
 		}
+		for _, cvn := range e.CVNs {
+			if len(cvn) != 8 {
+				t.Errorf("%s: CVN %q", e.ID, cvn)
+			}
+		}
 		for _, ref := range e.CUWs {
 			if raw, err := hex.DecodeString(ref.SHA256); err != nil || len(raw) != 32 {
 				t.Errorf("%s: CUW hash %q", e.ID, ref.SHA256)
@@ -69,6 +74,9 @@ func TestLookups(t *testing.T) {
 	}
 	if byImage := ByImage(e.Images[0]); byImage != e {
 		t.Fatalf("ByImage: %+v", byImage)
+	}
+	if matches := ByCVN("ac7f0099", "engine"); len(matches) == 0 || matches[0].ID != e.ID {
+		t.Fatalf("ByCVN: %+v", matches)
 	}
 	if refs := ByCUW(e.CUWs[0].SHA256); len(refs) == 0 {
 		t.Fatal("ByCUW found nothing")

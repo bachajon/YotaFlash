@@ -44,7 +44,7 @@ func TestStageParams(t *testing.T) {
 		records[i] = []byte{0x5a, 0x56, byte(i)}
 	}
 	installed := bytes.Repeat([]byte{0x20}, 36)
-	job := Job{Mode: ModeVerify, Dir: "/sd/yotaflash/x", GapUS: 300, Verify: "any", Parts: []Part{{
+	job := Job{Mode: ModeVerify, Dir: "/sd/yotaflash/x", GapUS: 300, Verify: "any", DetailBlocks: true, Parts: []Part{{
 		Module: ecu.Transmission, Size: 0x140000, Records: records, Transformed: true, Installed: installed, Aux: []byte{0, 0}}}}
 	files, params, err := job.Stage()
 	if err != nil {
@@ -54,7 +54,7 @@ func TestStageParams(t *testing.T) {
 		t.Fatalf("files %v", len(files))
 	}
 	for _, k := range []string{"mode", "parts", "gap_us", "transmission_records", "transmission_size",
-		"transmission_installed", "transmission_aux", "transmission_verify"} {
+		"transmission_installed", "transmission_aux", "transmission_verify", "detail_blocks"} {
 		if _, ok := params[k]; !ok {
 			t.Errorf("no param %s", k)
 		}
@@ -67,6 +67,9 @@ func TestStageParams(t *testing.T) {
 	}
 	if params["parts"] != "transmission" || params["transmission_installed"] != strings.Repeat("20", 36) {
 		t.Fatalf("params %v", params)
+	}
+	if params["detail_blocks"] != 1 {
+		t.Fatalf("detail blocks param: %v", params["detail_blocks"])
 	}
 	bad := job
 	bad.Dir = "/data/x"
@@ -84,6 +87,11 @@ func TestStageParams(t *testing.T) {
 	if _, _, err := bad.Stage(); err == nil {
 		t.Fatal("too few records staged")
 	}
+	bad = job
+	bad.Mode = ModeWrite
+	if _, _, err := bad.Stage(); err == nil {
+		t.Fatal("detail blocks allowed outside verify mode")
+	}
 }
 
 func TestParseIdentity(t *testing.T) {
@@ -95,6 +103,28 @@ func TestParseIdentity(t *testing.T) {
 	for _, line := range []string{"identity engine " + h + " 0000", "identity engine AB 0000 mirrored", "TCM runs 89665-04072-"} {
 		if _, ok := ParseIdentity(line); ok {
 			t.Fatalf("parsed %q", line)
+		}
+	}
+}
+
+func TestParseBlockDetail(t *testing.T) {
+	module, total, ok := ParseBlockTotal("blocktotal engine 512")
+	if !ok || module != "engine" || total != 512 {
+		t.Fatalf("block total: %q %d %v", module, total, ok)
+	}
+	module, first, statuses, ok := ParseBlockDiff("blockdiff engine 24 MDM")
+	if !ok || module != "engine" || first != 24 || statuses != "MDM" {
+		t.Fatalf("block diff: %q %d %q %v", module, first, statuses, ok)
+	}
+	for _, line := range []string{
+		"blocktotal engine 0", "blocktotal nope 4", "blockdiff engine -1 M", "blockdiff engine 0 MX",
+		"blockdiff engine 0", "blockdiff engine x M",
+	} {
+		if _, _, ok := ParseBlockTotal(line); ok {
+			t.Errorf("parsed invalid total %q", line)
+		}
+		if _, _, _, ok := ParseBlockDiff(line); ok {
+			t.Errorf("parsed invalid diff %q", line)
 		}
 	}
 }

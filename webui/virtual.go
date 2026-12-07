@@ -41,6 +41,8 @@ type paced struct {
 	bytes int
 }
 
+func (p *paced) Unwrap() ecu.Link { return p.Link }
+
 func (p *paced) Receive(deadline time.Time) (ecu.Frame, error) {
 	f, err := p.Link.Receive(deadline)
 	if err != nil {
@@ -153,6 +155,7 @@ func (b *backend) openLink(transport string) (ecu.Link, error) {
 		b.mu.Lock()
 		v := ecu.NewVirtual(b.currentVirtualImage())
 		v.SetIdentity(b.simIdentityLocked())
+		v.Gateway = b.vehicleLocked().Profile.Modules.Gateway
 		v.Faults = b.simFaults // shared, so a clear lasts across requests
 		b.mu.Unlock()
 		if b.simPacing {

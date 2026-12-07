@@ -240,18 +240,25 @@ func (b programmingBus) programCUW(adapter, journal string, update CUWUpdate, co
 // ends reprogramming with 80 on 0x720.
 func (b programmingBus) updatePart(adapter, journal string, step cuwStep, last bool, report func(string)) error {
 	part := step.part
-	if err := b.login(step.installed.password(), []string{step.installed.calibration()}); err != nil {
-		return err
+	info := b.session.retainedMemory(b.core())
+	if info == nil {
+		if err := b.login(step.installed.password(), []string{step.installed.calibration()}); err != nil {
+			return err
+		}
+		// Toyota acknowledges the loader identity (3C) and asks for the memory map.
+		if err := b.nativeSend([]byte{0x3c}, time.Second); err != nil {
+			return err
+		}
+		if _, err := b.native(400 * time.Millisecond); err != nil && !errors.Is(err, os.ErrDeadlineExceeded) {
+			return err
+		}
+		var err error
+		info, err = b.memoryInfo(len(part.Image.Data))
+		if err != nil {
+			return err
+		}
 	}
-	// Toyota acknowledges the loader identity (3C) and asks for the memory map.
-	if err := b.nativeSend([]byte{0x3c}, time.Second); err != nil {
-		return err
-	}
-	if _, err := b.native(400 * time.Millisecond); err != nil && !errors.Is(err, os.ErrDeadlineExceeded) {
-		return err
-	}
-	info, err := b.memoryInfo(len(part.Image.Data))
-	if err != nil {
+	if err := validateMemory(info, len(part.Image.Data)); err != nil {
 		return err
 	}
 	if err := b.session.checkMemory(b.core(), info); err != nil {
@@ -269,7 +276,7 @@ func (b programmingBus) updatePart(adapter, journal string, step cuwStep, last b
 	}
 	record := recoveryRecord{Version: 3, Adapter: adapter, Target: part.Plan, Source: step.installed.header, MemoryInfo: info}
 	create := true
-	err = b.updateFlash(part.Image.Records, last, func(phase string) error {
+	err := b.updateFlash(part.Image.Records, last, func(phase string) error {
 		record.Phase = phase
 		if err := saveRecovery(journal, record, create); err != nil {
 			return fmt.Errorf("save recovery journal: %w", err)

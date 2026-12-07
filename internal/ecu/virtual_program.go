@@ -16,9 +16,10 @@ import (
 type VirtualProgram struct {
 	*Virtual
 	programCore // the engine core
-	// Gateway puts a central gateway on 0x750: SecurityAccess 27 51 over
-	// extended addressing (AE 5F) answers on 0x758 and must precede the arm.
-	Gateway bool
+	// Gateway requires CUW's complete legacy authentication and mode change.
+	Gateway        bool
+	ignition       *virtualIgnition
+	ignitionConfig *VirtualIgnitionConfig
 	// NoWrite refuses the arm routine (7F 31 22), for a vehicle profile whose
 	// write path does not play along.
 	NoWrite bool
@@ -42,6 +43,7 @@ type VirtualProgram struct {
 	// after a CUW erase is not known (tacoma loader-login-handler-RE.md).
 	BlankTakesTarget bool
 	gatewayOpen      bool
+	gatewayState     virtualGateway
 	armPulses        int
 	tcm              *programCore // the transmission core, once it has a target
 }
@@ -166,6 +168,10 @@ func (v *VirtualProgram) PowerCycle() {
 	v.extended = false
 	v.tcmExtended = false
 	v.gatewayOpen = false
+	v.gatewayState = virtualGateway{}
+	if v.ignitionConfig != nil {
+		v.ignition = &virtualIgnition{config: *v.ignitionConfig}
+	}
 	v.armPulses = 0
 	for _, c := range v.cores() {
 		c.loader = c.blank
@@ -211,9 +217,17 @@ func (v *VirtualProgram) Send(f Frame) error {
 	d := f.Data
 	switch f.ID {
 	case 0x750:
-		if v.Gateway && !v.loader && bytes.Equal(d[:4], []byte{0x5f, 2, 0x27, 0x51}) {
-			v.gatewayOpen = true
-			v.queue = append(v.queue, Frame{0x758, []byte{0x5f, 2, 0x67, 0x51, 0, 0, 0, 0}})
+		if d[0] == 0xe9 && v.ignition != nil {
+			v.queue = append(v.queue, v.ignition.frames(d)...)
+			return nil
+		}
+		probe := d[0] == 0x5f && d[1] > 0 && d[1] <= 6 && gatewayPresenceProbe(d[2:2+int(d[1])])
+		if v.ignition.blocksGateway() && !probe {
+			return nil
+		}
+		if v.Gateway {
+			v.queue = append(v.queue, v.gatewayState.frames(d)...)
+			v.gatewayOpen = v.gatewayState.open
 		}
 		return nil
 	case 0x720:
@@ -351,6 +365,18 @@ func (c *programCore) erase() {
 	}
 }
 
+func (c *programCore) eraseRecord(page int) {
+	flash := c.flash()
+	start := page * firmware.PageSize
+	end := start + firmware.PageSize
+	if start < 0 || end > len(flash) {
+		return
+	}
+	for i := start; i < end; i++ {
+		flash[i] = 0xff
+	}
+}
+
 // commit installs the target and moves the loader to stage.
 func (c *programCore) commit(stage int) {
 	copy(c.flash(), c.target)
@@ -436,7 +462,10 @@ func (c *programCore) nativeRequest(p []byte) error {
 		return nil
 	}
 	switch {
-	case c.stage == 0 && len(p) == 1 && (p[0] == 0x3c || p[0] == 5 || p[0] == 0x75):
+	case c.stage == 0 && bytes.Equal(p, []byte{0x75}):
+		c.emit(c.rx, []byte{0xff}) // captured optional-probe refusal; 76 remains available
+		return nil
+	case c.stage == 0 && len(p) == 1 && (p[0] == 0x3c || p[0] == 5):
 	case c.stage == 0 && bytes.Equal(p, []byte{0x76}):
 		c.emit(c.rx, ack)
 		c.emit(c.rx, c.memoryInfo)
@@ -475,6 +504,38 @@ func (c *programCore) nativeRequest(p []byte) error {
 				}
 			}
 		}
+	case (c.stage == 21 || c.stage == 23) && len(p) == 6 && p[0] == 0x42 && p[5] == 0xff && p[1] == p[3] && p[2] == p[4]:
+		// Experimental native-record patching: a completed 17 comparison leaves
+		// the loader in stage 21. Only the selected 4 KiB record is erased.
+		page := int(p[1])<<8 | int(p[2])
+		if page >= len(c.pages) {
+			return fmt.Errorf("patch record %d outside %d records", page, len(c.pages))
+		}
+		c.eraseRecord(page)
+		c.stage, c.record, c.offset = 22, page, 0
+	case c.stage == 22:
+		record := c.pages[c.record]
+		end := min(c.offset+1024, len(record))
+		if !bytes.Equal(p, record[c.offset:end]) {
+			return fmt.Errorf("loader rejected patch record %d offset %d", c.record, c.offset)
+		}
+		c.offset = end
+		c.waitingCommit = true
+		if end == len(record) {
+			page, err := firmware.DecodeNativeRecord(record, c.record, len(c.pages), c.memoryInfo[7]&0x80 != 0)
+			if err != nil {
+				return fmt.Errorf("loader rejected patch record %d: %w", c.record, err)
+			}
+			copy(c.flash()[c.record*firmware.PageSize:], page)
+			c.offset = 0
+			c.stage = 23
+		}
+	case c.stage == 23 && len(p) == 6 && p[0] == 0x17 && p[5] == 0xff:
+		first, last := int(p[1])<<8|int(p[2]), int(p[3])<<8|int(p[4])
+		if first != last || first >= len(c.pages) {
+			return fmt.Errorf("patch verify range %d-%d is not one native record", first, last)
+		}
+		c.record, c.stage, c.checkLast, c.offset, c.current = first, 20, last, 0, nil
 	case (c.stage == 1 || c.stage == 21) && bytes.Equal(p, c.rangeCommand(0x42)): // Toyota: no 05 or header record
 		c.stage, c.record, c.offset, c.written = 10, 0, 0, nil
 		c.erase()

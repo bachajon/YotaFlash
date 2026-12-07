@@ -16,6 +16,7 @@ import (
 
 	"github.com/bachajon/YotaFlash/internal/ecu"
 	"github.com/bachajon/YotaFlash/internal/firmware"
+	"github.com/bachajon/YotaFlash/internal/registry"
 	"github.com/bachajon/YotaFlash/internal/wicanjob"
 )
 
@@ -62,18 +63,16 @@ type answer struct {
 // the same SSE stream serves it, and adds the typed-confirmation handshake.
 type writeJob struct {
 	readJob
-	verifySession *ecu.VerifySession
-	dryChecked    bool
-	preverify     bool
-	dry           bool // host-managed verify only; never stages a recovery journal
-	recover       bool
-	cuw           bool // a CUW update rather than a BIN write
-	transport     string
-	phrase        string
-	answers       chan answer
-	awaiting      bool      // guarded by readJob.mu
-	askedAt       time.Time // guarded by readJob.mu: when confirmation was requested
-	wican         *wicanRun // a run on the WiCAN's script engine (wican.go); nil for this computer's adapter
+	dry          bool // host-managed verify only; never stages a recovery journal
+	differential bool // opt-in native-record patch using a completed dry run
+	recover      bool
+	cuw          bool // a CUW update rather than a BIN write
+	transport    string
+	phrase       string
+	answers      chan answer
+	awaiting     bool      // guarded by readJob.mu
+	askedAt      time.Time // guarded by readJob.mu: when confirmation was requested
+	wican        *wicanRun // a run on the WiCAN's script engine (wican.go); nil for this computer's adapter
 }
 
 // pendingWrite describes a write that stopped after erase may have begun.
@@ -166,7 +165,7 @@ func (b *backend) serveWriteGet(w http.ResponseWriter, r *http.Request) {
 		// a reloaded page reattaches to a running write, or to one that ended
 		// since no page saw its end (its stream replays it to the result)
 		if running || unseen {
-			active := event{"job": job.id, "recover": job.recover, "cuw": job.cuw, "transport": job.transport, "done": !running, "dry": job.dry, "preverify": job.preverify}
+			active := event{"job": job.id, "recover": job.recover, "cuw": job.cuw, "differential": job.differential, "transport": job.transport, "done": !running, "dry": job.dry}
 			if running {
 				// A running write keeps its journal; it is not interrupted.
 				status["pending"] = nil
@@ -200,17 +199,34 @@ func (b *backend) serveWritePost(w http.ResponseWriter, r *http.Request) {
 			} else {
 				var parts []event
 				for _, p := range update.Parts {
+					cvn, _ := firmware.CVN(p.Image.Data)
+					known := registry.ByCVN(cvn, p.Module.Name)
+					var knownIDs []string
+					for _, entry := range known {
+						knownIDs = append(knownIDs, entry.ID)
+					}
 					parts = append(parts, event{"module": p.Module.Name, "label": p.Module.Label(), "calibration": p.Plan.Calibration,
-						"sources": p.Sources(), "sha256": p.Plan.SHA256, "bytes": p.Plan.Bytes, "verified": firmware.Verified(p.Image.Data)})
+						"sources": p.Sources(), "sha256": p.Plan.SHA256, "bytes": p.Plan.Bytes, "verified": firmware.Verified(p.Image.Data), "cvn": cvn, "registry_calibrations": knownIDs})
 				}
 				result["ok"], result["parts"] = true, parts
 			}
 			reply(w, 200, result)
 			return
 		}
-		result := event{"kind": "bin", "bytes": len(image), "sha256": fmt.Sprintf("%x", sha256.Sum256(image)), "calibration": printable(firmware.Calibration(image))}
+		cvn, _ := firmware.CVN(image)
+		result := event{"kind": "bin", "bytes": len(image), "sha256": fmt.Sprintf("%x", sha256.Sum256(image)), "calibration": printable(firmware.Calibration(image)), "cvn": cvn}
 		if m, err := ecu.ModuleOf(image); err == nil {
 			result["module"], result["label"] = m.Name, m.Label()
+			var knownIDs []string
+			for _, entry := range registry.ByCVN(cvn, m.Name) {
+				knownIDs = append(knownIDs, entry.ID)
+			}
+			result["registry_calibrations"] = knownIDs
+			if saved, err := b.findDryRun(image, m.Name); err == nil {
+				result["dry_run"] = event{"module": saved.Module, "installed": saved.Installed, "target_cvn": saved.TargetCVN,
+					"target_sha256": saved.TargetSHA256, "records": saved.Records, "blocks": saved.Blocks,
+					"registry_calibrations": saved.RegistryMatches, "saved_at": saved.SavedAt}
+			}
 		}
 		result["verified"] = firmware.Verified(image)
 		result["wican"] = true // the WiCAN writes a BIN as ProgramBIN does
@@ -221,27 +237,36 @@ func (b *backend) serveWritePost(w http.ResponseWriter, r *http.Request) {
 		}
 		reply(w, 200, result)
 	case "/api/write":
-		if v := query.Get("verify"); v != "" && v != "0" && v != "1" {
-			failure(w, 400, errors.New("invalid pre-write verification selection"))
+		if v := query.Get("verify"); v != "" && v != "0" {
+			failure(w, 400, errors.New("dry run and write are separate actions; reload the app and choose one"))
 			return
 		}
 		if d := query.Get("dry"); d != "" && d != "0" && d != "1" {
 			failure(w, 400, errors.New("invalid dry-run selection"))
 			return
 		}
+		if d := query.Get("diff"); d != "" && d != "0" && d != "1" {
+			failure(w, 400, errors.New("invalid differential-write selection"))
+			return
+		}
+		differential := query.Get("diff") == "1"
 		image, err := readImage(w, r)
 		if err != nil {
 			failure(w, 400, err)
 			return
 		}
 		if query.Get("route") == "wican" {
+			if differential {
+				failure(w, 400, errors.New("differential writing is currently available on the computer's adapter only"))
+				return
+			}
 			// the WiCAN runs a CUW update (module: one part) or one BIN
 			src, err := wicanjob.SourceOf(image, query.Get("module"))
 			if err != nil {
 				failure(w, 400, err)
 				return
 			}
-			b.startWiCAN(w, query.Get("device"), src, query.Get("dry") == "1", query.Get("verify") != "0")
+			b.startWiCAN(w, query.Get("device"), src, query.Get("dry") == "1")
 			return
 		}
 		var update *ecu.CUWUpdate
@@ -260,16 +285,20 @@ func (b *backend) serveWritePost(w http.ResponseWriter, r *http.Request) {
 			update, image = &checked, checked.Parts[0].Image.Data
 		}
 		if query.Get("dry") == "1" {
+			if differential {
+				failure(w, 400, errors.New("choose either dry run or differential write"))
+				return
+			}
 			b.startVerify(w, query.Get("transport"), image, update, query.Get("module"))
 			return
 		}
-		b.startProgram(w, query.Get("transport"), image, false, update, query.Get("verify") != "0")
+		b.startProgram(w, query.Get("transport"), image, false, update, differential)
 	case "/api/recover":
 		if query.Get("route") == "wican" {
 			b.startWiCANRecover(w, r)
 			return
 		}
-		b.startProgram(w, "", nil, true, nil)
+		b.startProgram(w, "", nil, true, nil, false)
 	case "/api/write/stop", "/api/write/answer":
 		job := b.findWrite(query.Get("job"))
 		if job == nil {
@@ -348,7 +377,7 @@ func readImage(w http.ResponseWriter, r *http.Request) ([]byte, error) {
 // startProgram validates and stages a write (or loads the staged recovery), then
 // runs it on its own goroutine, holding the adapter for the whole run. For a CUW
 // update, image is its decoded destination: recovery writes that with the proven writer.
-func (b *backend) startProgram(w http.ResponseWriter, transport string, image []byte, recover bool, update *ecu.CUWUpdate, verify ...bool) {
+func (b *backend) startProgram(w http.ResponseWriter, transport string, image []byte, recover bool, update *ecu.CUWUpdate, differential bool) {
 	if !b.adapter.TryLock() {
 		failure(w, 409, errors.New("an ECU operation is in progress"))
 		return
@@ -397,22 +426,35 @@ func (b *backend) startProgram(w http.ResponseWriter, transport string, image []
 			failure(w, 400, err)
 			return
 		}
+		if differential {
+			if update != nil && len(update.Parts) != 1 {
+				failure(w, 400, errors.New("differential writing requires one selected CUW module"))
+				return
+			}
+			module := moduleOf(plan)
+			if _, err := b.findDryRun(image, module); err != nil {
+				failure(w, 409, err)
+				return
+			}
+		}
 		// Stage the exact target before any bus traffic, so recovery never has to
 		// ask for the file again.
-		if err = b.stage(transport, plan, image); err != nil {
-			failure(w, 500, err)
-			return
+		if !differential {
+			if err = b.stage(transport, plan, image); err != nil {
+				failure(w, 500, err)
+				return
+			}
 		}
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	job := &writeJob{readJob: readJob{id: randomID(), cancel: cancel, changes: make(chan struct{})},
-		preverify: !recover && (len(verify) == 0 || verify[0]), recover: recover, cuw: update != nil, transport: transport, phrase: phrase, answers: make(chan answer, 1)}
+		recover: recover, differential: differential, cuw: update != nil, transport: transport, phrase: phrase, answers: make(chan answer, 1)}
 	b.mu.Lock()
 	b.writer = job
 	b.mu.Unlock()
 	started = true
 	go b.runProgram(ctx, job, transport, image, update)
-	reply(w, 202, event{"job": job.id})
+	reply(w, 202, event{"job": job.id, "differential": differential})
 }
 
 // stage keeps a write's exact target and the record naming its adapter, for
@@ -488,16 +530,16 @@ func (b *backend) runProgram(ctx context.Context, job *writeJob, transport strin
 		if job.recover {
 			job.phase("boot", "Listening for a recovery boot. Power on (cold-boot) the same ECM now.")
 			b.pace(transport, "boot")
+		} else if job.differential {
+			job.phase("preflight", "Rechecking the saved dry-run blocks before erase")
+			b.pace(transport, "preflight")
 		} else {
 			job.phase("preflight", "Comparing the installed ECM metadata with the target")
 			b.pace(transport, "preflight")
 		}
-		if job.preverify {
-			job.verifySession = &ecu.VerifySession{}
-		}
-		options := ecu.ProgramOptions{Session: job.verifySession, StockLookup: b.stockLookup}
+		options := ecu.ProgramOptions{StockLookup: b.stockLookup}
 		confirm := func(plan firmware.Plan, installed string) error {
-			err := b.confirmWrite(ctx, job, link, image, update, []ecu.Change{{Module: moduleOf(plan), Plan: plan, Installed: installed}})
+			err := job.confirmChanges(ctx, []ecu.Change{{Module: moduleOf(plan), Plan: plan, Installed: installed}})
 			if err == nil {
 				b.pace(transport, "arming")
 			}
@@ -510,9 +552,11 @@ func (b *backend) runProgram(ctx context.Context, job *writeJob, transport strin
 			}
 			b.pace(transport, phase)
 		}
-		if update != nil {
+		if job.differential {
+			err = b.runDifferential(ctx, job, link, image, update)
+		} else if update != nil {
 			confirmChanges := func(changes []ecu.Change) error {
-				err := b.confirmWrite(ctx, job, link, image, update, changes)
+				err := job.confirmChanges(ctx, changes)
 				if err == nil {
 					b.pace(transport, "arming")
 				}
@@ -533,10 +577,6 @@ func (b *backend) runProgram(ctx context.Context, job *writeJob, transport strin
 		os.Remove(recordPath)
 	}
 	if err != nil {
-		if job.dryChecked && !interrupted && errors.Is(err, errWriteDeclined) {
-			job.publish(event{"type": "done", "dry": true, "cancelled": true, "msg": dryRunDeclinedMessage}, true, nil)
-			return
-		}
 		job.publish(event{"type": "error", "msg": err.Error(), "recoverable": interrupted}, true, nil)
 		return
 	}
@@ -544,13 +584,89 @@ func (b *backend) runProgram(ctx context.Context, job *writeJob, transport strin
 		b.syncVirtual() // the virtual vehicle now holds what was written
 	}
 	msg := "Loader acknowledged finalization. Cold-boot the ECM and compare a full readback to the target."
+	if job.differential {
+		msg = "Differential write completed and each changed native record was verified. Cold-boot the ECM before Read IDs."
+	}
 	if m, err := ecu.ModuleOf(image); update == nil && err == nil && m.Name == ecu.Transmission.Name {
 		msg = "The TCM loader acknowledged finalization. Cold-boot the ECM, then read the TCM and compare it to the target."
 	}
 	if update != nil {
 		msg = "The loader verified the update and reprogramming ended (80; the loader does not acknowledge it). Cold-boot the ECM, then read IDs and compare a full readback of each updated module to the CUW's destination."
 	}
-	job.publish(event{"type": "done", "msg": msg}, true, nil)
+	job.publish(event{"type": "done", "msg": msg, "differential": job.differential}, true, nil)
+}
+
+// runDifferential performs a fresh 0x17 check of only the records captured as
+// different by a completed dry run, then asks for the normal five-second hold
+// before erasing/programming those records. It deliberately refuses to infer a
+// write plan from CVN alone.
+func (b *backend) runDifferential(ctx context.Context, job *writeJob, link ecu.Link, image []byte, update *ecu.CUWUpdate) error {
+	m, err := ecu.ModuleOf(image)
+	if err != nil {
+		return err
+	}
+	record := dryRunRecord{}
+	if record, err = b.findDryRun(image, m.Name); err != nil {
+		return err
+	}
+	pages := record.differentPages()
+	if len(pages) == 0 {
+		return errors.New("the saved dry run found no different native records; nothing was erased")
+	}
+	source := ecu.ThroughputSource{Data: image, AllowMismatch: true, Progress: b.programmed(job, job.transport)}
+	if update != nil && len(update.Parts) == 1 {
+		source.Records = update.Parts[0].Image.Records
+	}
+	notify := func(note string) {
+		switch {
+		case note == "arming":
+			job.phase("arming", "Rechecking changed records; no erase")
+		case note == "login":
+			job.phase("login", m.Label()+": logging into the loader")
+		case strings.HasPrefix(note, "verify"):
+			job.log(note)
+		default:
+			job.log(note)
+		}
+	}
+	preflight, err := ecu.VerifyPagesWithOptions(ctx, link, m, source, pages, notify, ecu.ProgramOptions{StockLookup: b.stockLookup})
+	if err != nil {
+		return fmt.Errorf("differential preflight: %w", err)
+	}
+	if preflight.Installed != record.Installed {
+		return fmt.Errorf("installed calibration changed since the dry run (%s, expected %s)", preflight.Installed, record.Installed)
+	}
+	if len(preflight.Passes) != len(pages) {
+		return errors.New("differential preflight did not check every selected record")
+	}
+	actual := make([]int, 0, len(pages))
+	for i, pass := range preflight.Passes {
+		if pass.Error != "" {
+			return fmt.Errorf("differential preflight record 0x%03X: %s", pages[i], pass.Error)
+		}
+		if pass.Mismatch {
+			actual = append(actual, pages[i])
+		}
+	}
+	if len(actual) == 0 {
+		return errors.New("the selected records already match; nothing was erased")
+	}
+	plan, err := ecu.CheckProgrammable(image)
+	if update != nil && len(update.Parts) == 1 {
+		plan = update.Parts[0].Plan
+	}
+	if err != nil {
+		return err
+	}
+	if err := job.confirm(ctx, plan, preflight.Installed); err != nil {
+		return err
+	}
+	return ecu.PatchNativePagesWithMemory(ctx, link, m, source, actual, preflight.MemoryInfo, func(note string) {
+		job.log(note)
+		if strings.HasPrefix(note, "erase and write") {
+			job.phase("flash_started", "Erasing and programming only the changed native records")
+		}
+	})
 }
 
 // programLink opens the adapter. sim:// is a rehearsal bench ECM whose installed
@@ -636,6 +752,20 @@ func (b *backend) programmed(job *writeJob, transport string) func(done, total i
 	}
 }
 
+// blockProgress publishes discrete native-record progress for a detailed dry
+// run. The ordinary byte progress remains useful for rate/ETA, but it can sit
+// part-way through a compressed record and should not be presented as a
+// completed comparison.
+func (b *backend) blockProgress(job *writeJob) func(done, total int) {
+	return func(done, total int) {
+		if total <= 0 {
+			return
+		}
+		job.publish(event{"type": "block_progress", "done": done, "total": total,
+			"pct": math.Round(float64(done)*1000/float64(total)) / 10}, false, nil)
+	}
+}
+
 // confirm publishes the verified plan and waits for the typed phrase.
 // ProgramBIN calls it after the installed-ECM preflight and before arming.
 // installed is the calibration the running ECU reported; its loader layout
@@ -660,8 +790,8 @@ func (j *writeJob) confirmChanges(ctx context.Context, changes []ecu.Change) err
 // change describes one module's change for the confirmation.
 func (j *writeJob) change(c ecu.Change) event {
 	return event{"type": "confirm", "module": c.Module, "calibration": c.Plan.Calibration, "sha256": c.Plan.SHA256, "bytes": c.Plan.Bytes,
-		"dry_checked": j.dryChecked, "adapter": j.transport, "phrase": j.phrase, "recover": j.recover, "cuw": j.cuw, "from": c.Installed,
-		"downgrade": ecu.IsDowngrade(c.Installed, c.Plan.Calibration), "wican": j.wican != nil, "bin": j.wican != nil && j.wican.bin}
+		"adapter": j.transport, "phrase": j.phrase, "recover": j.recover, "cuw": j.cuw, "from": c.Installed,
+		"differential": j.differential, "downgrade": ecu.IsDowngrade(c.Installed, c.Plan.Calibration), "wican": j.wican != nil, "bin": j.wican != nil && j.wican.bin}
 }
 
 // moduleOf names the module a plan's calibration belongs to.

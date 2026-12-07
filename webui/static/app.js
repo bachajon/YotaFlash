@@ -282,7 +282,9 @@ function setBusy(on) {
   busy = on;
   vinEditButton.disabled = on;
   ['read', 'rmodule', 'identify', 'learnengine', 'learntcm', 'transport', 'devrefresh', 'wfile', 'wpart', 'recover', 'dtcread', 'readyread', 'monstart',
-    'wdevice', 'wcheckdev', 'wverify', 'wicanfollow', 'wicanrecover', 'wicanrelease', 'wicanforget'].forEach((id) => { $(id).disabled = on; });
+    'wdevice', 'wcheckdev', 'wicanfollow', 'wicanrecover', 'wicanrelease', 'wicanforget'].forEach((id) => { $(id).disabled = on; });
+  if (typeof updateReadLockButton === 'function') updateReadLockButton();
+  if (typeof updateReadLockHoldState === 'function') updateReadLockHoldState();
   updateConsoleLock();
   if (typeof updateDtcButtons === 'function') updateDtcButtons();
   deviceRadios().forEach((r) => { r.disabled = on || !!r.dataset.locked; });
@@ -296,11 +298,87 @@ function setPhase(text, spinning) {
 
 // reads and writes share the Flash card's progress panel
 function setProgress(ev) {
+  // Detailed dry runs also send discrete native-record progress. Keep the
+  // counter and bar on completed 4 KiB records instead of replacing them with
+  // byte-level progress from the record currently being streamed.
+  if (wcomparing && wblockProgress) {
+    $('statrate').textContent = fmtRate(ev.rate);
+    $('stateta').textContent = ev.rate > 0 ? fmtTime((ev.total - ev.done) / (ev.rate * 1024)) : '—';
+    return;
+  }
   setBar(ev.pct);
   $('pct').textContent = `${ev.pct.toFixed(1)}%`;
   $('statdone').textContent = `${fmtBytes(ev.done)} / ${fmtBytes(ev.total)}`;
   $('statrate').textContent = fmtRate(ev.rate);
   $('stateta').textContent = ev.rate > 0 ? fmtTime((ev.total - ev.done) / (ev.rate * 1024)) : '—';
+}
+
+function setBlockProgress(ev) {
+  if (!wcomparing || !ev || ev.total <= 0) return;
+  wblockProgress = { done: ev.done, total: ev.total };
+  setBar(ev.pct);
+  $('pct').textContent = `${ev.pct.toFixed(1)}%`;
+  $('statdone').textContent = `${ev.done} / ${ev.total}`;
+}
+
+function blockPurpose(page, records) {
+  if (page === 3) return 'checksum / metadata';
+  if (page === 0x52) return 'read-lock / control';
+  if (page === 0 || page === records - 1) return 'identity / trailer';
+  return 'calibration data';
+}
+
+// A detailed host dry run supplies one native 4 KiB result per block. Missing
+// entries are deliberately rendered as pending: a transport failure must not
+// look like a matching block.
+function renderBlockDiffs(reports) {
+  const panel = $('wdiff');
+  if (!panel) return;
+  const detailed = (reports || []).filter((r) => Array.isArray(r.blocks));
+  if (!detailed.length) {
+    panel.hidden = true;
+    $('wdiffgroups')?.replaceChildren();
+    return;
+  }
+  const groups = $('wdiffgroups');
+  const totals = { match: 0, different: 0, error: 0, pending: 0 };
+  groups.replaceChildren();
+  for (const report of detailed) {
+    const records = Number(report.records) || 0;
+    const byPage = new Map((report.blocks || []).map((block) => [Number(block.page), block]));
+    const row = document.createElement('div');
+    row.className = 'rounded-box border border-base-content/10 bg-base-200 p-2';
+    const header = document.createElement('div');
+    header.className = 'flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs';
+    const title = document.createElement('span');
+    title.className = 'font-medium';
+    title.textContent = MODULE_LABEL[report.module] || report.module || 'ECU';
+    const summary = document.createElement('span');
+    summary.className = 'text-base-content/55';
+    const counts = { match: 0, different: 0, error: 0, pending: 0 };
+    const cells = document.createElement('div');
+    cells.className = 'mt-2 flex flex-wrap gap-1';
+    for (let page = 0; page < records; page++) {
+      const block = byPage.get(page);
+      const status = block?.status === 'match' || block?.status === 'different' || block?.status === 'error' ? block.status : 'pending';
+      counts[status]++;
+      totals[status]++;
+      const square = document.createElement('span');
+      square.className = `inline-block size-4 rounded-sm ${status === 'match' ? 'bg-success' : status === 'different' ? 'bg-warning' : status === 'error' ? 'bg-error' : 'bg-base-content/15'}`;
+      const offset = block?.offset ?? page * 4096;
+      const detail = block?.error ? ` · ${block.error}` : '';
+      square.title = `Block 0x${page.toString(16).toUpperCase().padStart(3, '0')} · 0x${offset.toString(16).toUpperCase().padStart(6, '0')} · ${status}${detail} · ${blockPurpose(page, records)}`;
+      square.setAttribute('aria-label', square.title);
+      cells.append(square);
+    }
+    summary.textContent = `${counts.match} match · ${counts.different} different · ${counts.error} error${counts.pending ? ` · ${counts.pending} not checked` : ''}`;
+    header.append(title, summary);
+    row.append(header, cells);
+    groups.append(row);
+  }
+  const pending = totals.pending ? ` · ${totals.pending} not checked` : '';
+  $('wdiffsummary').textContent = `${totals.match} match · ${totals.different} different · ${totals.error} error${pending}`;
+  panel.hidden = false;
 }
 
 let elapsedTimer = null;
@@ -315,9 +393,14 @@ function startElapsed() {
 
 // resetProgress clears the panel for a read (write = false) or a write.
 function resetProgress(write) {
+  wblockProgress = null;
+  wlastPhase = '';
   $('result').hidden = true;
   $('wresult').hidden = true;
   $('wdanger').hidden = true;
+  $('wdiff').hidden = true;
+  $('wdiffsummary').textContent = '';
+  $('wdiffgroups').replaceChildren();
   $('wsteps').hidden = !write;
   $('wmode').hidden = !write;
   $('statlabel').textContent = write ? 'Written' : 'Read';
@@ -362,6 +445,7 @@ async function init() {
   // a read or write that runs (on the server, or on the WiCAN) shows again
   const reading = await refreshReadStatus();
   await refreshWriteStatus();
+  await refreshReadLockStatus();
   if (!reading && !wjob && wicanSelected() && deviceValue()) {
     const c = wicanCheck || await checkWiCAN();
     if (c && c.reading) followWiCANRead();
@@ -515,7 +599,36 @@ async function cancel() {
   if (currentJob) await api(`/api/read/cancel?job=${currentJob}`, { method: 'POST' });
 }
 
-// fields arrive in display order: VIN, Software, Hardware, CVN, Flash, then other DIDs
+let lastReadLock = null;
+let pendingReadLockProposal = null;
+let readLockSearchES = null;
+let readLockSearchJob = '';
+let readLockHoldTimer = null;
+let readLockHoldInterval = null;
+let readLockHoldActive = false;
+let readLockProposalLoading = false;
+let readLockSearchStartedAt = 0;
+const READ_LOCK_HOLD_MS = 5000;
+
+function updateReadLockButton() {
+  const button = $('readlockunlock');
+  if (!button) return;
+  const detected = lastReadLock?.status === 'detected';
+  const selectedFileInvalid = !!wimage && !wready;
+  button.disabled = busy || !detected || selectedFileInvalid;
+  button.title = selectedFileInvalid
+    ? 'The selected CUW or BIN is not ready'
+    : detected ? 'Review read-lock unlock; a matching stock CUW may be selected from the registry automatically' : 'Unlock unavailable';
+  button.setAttribute('aria-label', button.title);
+}
+
+function renderReadLock(lock) {
+  lastReadLock = lock || null;
+  if (typeof updateReadLockButton === 'function') updateReadLockButton();
+  if (typeof updateReadLockHoldState === 'function') updateReadLockHoldState();
+}
+
+// fields arrive in display order: VIN, Software, Hardware, CVN, Flash, Gateway, Read lock
 function renderIds(fields) {
   const t = $('idtable');
   t.replaceChildren();
@@ -531,15 +644,42 @@ function renderIds(fields) {
     const field = document.createElement('td');
     field.className = 'pl-0 text-base-content/70';
     field.textContent = f.name;
+    if (f.detail) tr.title = f.detail;
     const value = document.createElement('td');
     const unset = f.value.startsWith('Not ');
     value.className = unset ? 'pr-0 text-right text-sm text-base-content/50' : 'pr-0 text-right font-mono text-sm break-all';
+    if (f.name === 'Gateway') {
+      value.className = 'pr-0 text-right text-sm';
+      if (f.value === 'Unknown' || f.value === 'Detected (unsupported)') value.classList.add('text-warning');
+    }
+    if (f.name === 'Read lock') {
+      value.className = 'pr-0 text-right text-sm';
+      if (f.value === 'Locked' || f.value === 'Unknown') value.classList.add('text-warning');
+      if (f.value === 'Unlocked') value.classList.add('text-success');
+    }
     if (f.name === 'VIN' && f.value !== 'Not reported') {
       const group = document.createElement('span');
       group.className = 'inline-flex max-w-full items-center gap-1';
       const vin = document.createElement('span');
       vin.textContent = f.value;
       group.append(vin, vinEditButton);
+      value.appendChild(group);
+    } else if (f.name === 'Read lock') {
+      const group = document.createElement('span');
+      group.className = 'inline-flex max-w-full items-center gap-1';
+      const status = document.createElement('span');
+      status.textContent = f.value;
+      const unlock = document.createElement('button');
+      unlock.id = 'readlockunlock';
+      unlock.type = 'button';
+      unlock.className = 'btn btn-ghost btn-xs btn-square shrink-0';
+      unlock.setAttribute('aria-label', 'Unlock unavailable');
+      unlock.title = 'Unlock unavailable';
+      unlock.setAttribute('aria-haspopup', 'dialog');
+      unlock.setAttribute('aria-controls', 'readlockdialog');
+      unlock.innerHTML = `<svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M8 10V7.5a4 4 0 0 1 7.5-1.9"/></svg>`;
+      unlock.addEventListener('click', reviewReadLock);
+      group.append(status, unlock);
       value.appendChild(group);
     } else {
       value.textContent = f.value;
@@ -579,6 +719,7 @@ function clearIdentity() {
   $('idtable').hidden = true;
   $('idempty').hidden = false;
   renderVehicle(null);
+  renderReadLock(null);
 }
 
 // readIdentity fills the ECU identity card; it returns '' or why the ECU did not identify.
@@ -593,6 +734,9 @@ async function readIdentity(transport) {
     }
     renderIds(r.fields);
     renderVehicle(r.vehicle);
+    renderReadLock(r.readLock);
+    const gateway = (r.fields || []).find(f => f.name === 'Gateway');
+    if (gateway) log(`gateway: ${gateway.value}${gateway.detail ? ' — ' + gateway.detail : ''}`);
     log(`identification read (${(r.fields || []).length} fields)`);
     return '';
   } catch (e) {
@@ -666,6 +810,7 @@ async function submitVIN(e) {
 // and journals the run. The page relays the user's choices and shows progress.
 let wimage = null;
 let wready = false;
+let wdiffReports = null;
 let wjob = null;
 let wes = null;
 let wpending = false;
@@ -704,6 +849,10 @@ const HOST_DRY_STEPS = ['Connect', 'Identify', 'Arm', 'Log in', 'Compare', 'Done
 let wcuw = false;       // the picked file is a CUW update
 const MODULE_LABEL = { engine: 'Engine', transmission: 'TCM' };
 let wcomparing = false;
+let wblockProgress = null;
+// Detailed dry runs publish one "verifying" phase per native block. Keep the
+// last phase so those progress messages do not reset the same transfer.
+let wlastPhase = '';
 let wflashStarted = false;
 let wflow = { cuw: false, bin: false };
 let wstepOf = STEP_OF;  // the running job's step map
@@ -717,9 +866,23 @@ function checklist() {
 
 function updateWriteButton() {
   const wican = wicanOn();
-  $('wverifyoption').hidden = !wimage || !wready;
+  $('woperationhint').hidden = !wimage || !wready;
   $('wstart').disabled = busy || wpending || !!wicanRec || !wready || (wican && !wicanReady());
-  $('wstartlabel').textContent = $('wverify').checked ? 'Start dry run' : !wican ? 'Start write' : 'Write on the WiCAN';
+  $('wdry').disabled = busy || wpending || !!wicanRec || !wready || (wican && !wicanReady(true));
+  $('wstartlabel').textContent = 'Write ECU';
+  if (typeof updateDifferentialButton === 'function') updateDifferentialButton();
+  if (typeof updateReadLockButton === 'function') updateReadLockButton();
+}
+
+function updateDifferentialButton() {
+  const option = $('wdiffoption');
+  const button = $('wdiffwrite');
+  if (!option || !button) return;
+  const blocks = (wdiffReports || []).flatMap((r) => (r.blocks || []).filter((b) => b.status === 'different'));
+  const eligible = !!wimage && wready && !wcuw && !wicanOn() && !busy && !wpending && !wicanRec && blocks.length > 0;
+  option.hidden = !eligible;
+  button.disabled = !eligible;
+  if (eligible) $('wdiffhint').textContent = `${blocks.length} changed native block${blocks.length === 1 ? '' : 's'} saved for this exact BIN. YotaFlash will recheck them before any erase.`;
 }
 
 function updateWifiWarning() {
@@ -769,7 +932,7 @@ function readsTransport() {
   const host = wicanHost();
   return host ? `tcp://${host}:3333` : '';
 }
-const wicanReady = () => !!wicanCheck && wicanCheck.reachable && wicanCheck.flash && !wicanCheck.problem;
+const wicanReady = (dry = false) => !!wicanCheck && wicanCheck.reachable && wicanCheck.flash && !wicanCheck[dry ? 'dry_problem' : 'problem'];
 
 // The picked device is kept across reloads, unless the server was started
 // with another -transport since.
@@ -834,7 +997,9 @@ function deviceFromTransport() {
 }
 
 function updateRoute() {
-  $('wroute').hidden = !(wicanOn() && wready);
+  // The selected WiCAN is already identified by the route controls and
+  // status line; keep the large explanatory banner out of the flash card.
+  $('wroute').hidden = true;
   $('wroutedev').textContent = wicanSelected() ? deviceLabel() : '';
   document.querySelectorAll('[data-route]').forEach((el) => { el.hidden = el.dataset.route !== (wicanOn() ? 'wican' : 'local'); });
   if (wicanSelected() && !wicanCheck && deviceValue()) checkWiCAN();
@@ -1093,6 +1258,8 @@ async function setWriteImage(name, data) {
   wimage = null;
   wready = false;
   wcuw = false;
+  wdiffReports = null;
+  $('wdiffoption')?.setAttribute('hidden', '');
   $('wreport').hidden = true;
   updateRoute();
   if (!data) return;
@@ -1101,16 +1268,17 @@ async function setWriteImage(name, data) {
     wimage = data;
     wready = !!r.ok;
     wcuw = r.kind === 'cuw';
+    wdiffReports = r.dry_run ? [r.dry_run] : null;
     const parts = r.parts || [];
     $('wstatus').textContent = r.ok ? (wcuw ? '✓ Ready to update' : '✓ Ready to write') : '✗ Not writable';
     $('wstatus').className = r.ok ? 'font-medium text-success' : 'font-medium text-error';
     $('wcal').textContent = wcuw
       ? ['CUW', fmtBytes(r.bytes || data.byteLength)].join(' · ')
-      : [MODULE_LABEL[r.module], r.calibration, fmtBytes(r.bytes || data.byteLength), r.ok && !r.verified && 'self-checked'].filter(Boolean).join(' · ');
+      : [MODULE_LABEL[r.module], r.calibration, r.cvn && `CVN ${r.cvn}`, fmtBytes(r.bytes || data.byteLength), r.ok && !r.verified && 'self-checked'].filter(Boolean).join(' · ');
     // A CUW lists each module it updates, in Toyota's order; a two-part one can be applied in part.
     $('wparts').replaceChildren(...parts.map((p) => {
       const li = document.createElement('li');
-      li.textContent = `${MODULE_LABEL[p.module] || p.module}: ${(p.sources || []).join(' or ')} → ${p.calibration}${p.verified ? '' : ' (self-checked)'}`;
+      li.textContent = `${MODULE_LABEL[p.module] || p.module}: ${(p.sources || []).join(' or ')} → ${p.calibration}${p.cvn ? ` · CVN ${p.cvn}` : ''}${p.verified ? '' : ' (self-checked)'}`;
       return li;
     }));
     $('wparts').hidden = !parts.length;
@@ -1130,6 +1298,294 @@ async function setWriteImage(name, data) {
   return wready;
 }
 
+function renderReadLockProposal(p) {
+  const searching = !!p.brute_force;
+  const writeProposed = !searching && Array.isArray(p.patches) && p.patches.length > 0;
+  $('readlocksummary').textContent = searching
+    ? `The installed ECU refused the checksum memory read. YotaFlash can search the 16-bit balancing word with complete-record 0x17 comparisons. Power-cycle the ECM before starting. This is read-only: no erase or write occurs during the search. ${p.estimated || ''}`
+    : p.template
+    ? `The installed ECU is refusing memory reads. The selected factory ${p.calibration} image supplies the unchanged record bytes; the ECU supplied its live checksum fields. Only the two native records listed below will be compared, erased and rewritten.`
+    : `The installed ECU is refusing memory reads. The selected ${p.calibration} image is the baseline (${fmtBytes(p.size)}); only the two native records listed below will be compared, erased and rewritten.`;
+  const table = document.createElement('table');
+  table.className = 'table table-xs font-mono text-xs';
+  table.innerHTML = '<thead><tr><th>Offset</th><th>Before</th><th>After</th><th>Purpose</th></tr></thead>';
+  const tbody = document.createElement('tbody');
+  const patches = p.patches || (searching ? [{ offset: '0x3080', old: 'unknown', new: '0000–FFFF', purpose: 'read-only balancing-word search' }] : []);
+  for (const d of patches) {
+    const tr = document.createElement('tr');
+    for (const value of [d.offset, d.old, d.new, d.purpose]) {
+      const td = document.createElement('td');
+      td.textContent = value;
+      tr.appendChild(td);
+    }
+    tbody.appendChild(tr);
+  }
+  table.appendChild(tbody);
+  $('readlockdiffs').replaceChildren(table);
+  $('readlockalgorithm').textContent = p.algorithm || '';
+  $('readlockrisks').replaceChildren(...(p.risks || []).map((risk) => {
+    const li = document.createElement('li');
+    li.textContent = risk;
+    return li;
+  }));
+  $('readlockrisksbox').hidden = !writeProposed;
+  $('readlockcancel').disabled = false;
+  const progress = $('readlockprogress');
+  progress.hidden = !searching;
+  if (searching) {
+    const total = Number(p.search_total || 65536);
+    $('readlockprogressbar').max = total;
+    $('readlockprogressbar').value = 0;
+    $('readlockprogresslabel').textContent = `0 / ${total.toLocaleString()}`;
+    readLockSearchStartedAt = 0;
+    $('readlockprogressruntime').textContent = '—';
+    $('readlockprogresseta').textContent = '—';
+    $('readlockprogressdetail').textContent = `${p.estimated || 'No erase or write occurs during this search.'} Keep the ECM and adapter powered.`;
+  }
+  updateReadLockHoldState();
+}
+
+async function reviewReadLock() {
+  if (!lastReadLock || lastReadLock.status !== 'detected' || (wimage && !wready)) {
+    toast('The ECU is not ready for a read-lock review', 'error');
+    return;
+  }
+  readLockProposalLoading = true;
+  setBusy(true);
+  setLink('busy');
+  try {
+    const q = new URLSearchParams({ transport: transportValue() });
+    const options = { method: 'POST' };
+    if (wimage) {
+      options.body = wimage;
+      options.headers = { 'Content-Type': 'application/octet-stream' };
+    }
+    const r = await (await api(`/api/readlock/proposal?${q}`, options)).json();
+    if (r.error) throw new Error(r.error);
+    pendingReadLockProposal = r;
+    renderReadLockProposal(r);
+    $('readlockdialog').showModal();
+    setLink('ok');
+  } catch (e) {
+    setLink('err');
+    toast('Read-lock proposal refused: ' + e.message, 'error');
+  } finally {
+    readLockProposalLoading = false;
+    setBusy(false);
+  }
+}
+
+function updateReadLockHoldState() {
+  const button = $('readlockhold');
+  if (!button) return;
+  const searching = !!pendingReadLockProposal?.brute_force;
+  button.disabled = busy || !pendingReadLockProposal || readLockHoldActive;
+  if (!readLockHoldActive) {
+    $('readlockholdtext').textContent = searching ? 'Brute Force Checksum' : 'Unlock ECU Read';
+    if (!busy) {
+      $('readlockholdhint').textContent = 'Hold the button for 5 seconds to confirm.';
+    } else if (readLockProposalLoading) {
+      $('readlockholdhint').textContent = 'Preparing the unlock proposal…';
+    } else if (!readLockSearchES) {
+      $('readlockholdhint').textContent = searching ? 'Starting the read-only search…' : 'Applying the selective unlock…';
+    }
+  }
+}
+
+function cancelReadLockHold() {
+  if (!readLockHoldActive) return;
+  readLockHoldActive = false;
+  clearTimeout(readLockHoldTimer);
+  clearInterval(readLockHoldInterval);
+  readLockHoldTimer = null;
+  readLockHoldInterval = null;
+  $('readlockholdfill').style.width = '0%';
+  updateReadLockHoldState();
+}
+
+function startReadLockHold() {
+  const button = $('readlockhold');
+  if (!button || button.disabled || readLockHoldActive) return;
+  readLockHoldActive = true;
+  const started = performance.now();
+  const searching = !!pendingReadLockProposal?.brute_force;
+  const fill = $('readlockholdfill');
+  fill.style.width = '0%';
+  button.disabled = true;
+  $('readlockholdhint').textContent = 'Keep holding… 5.0s';
+  $('readlockholdtext').textContent = searching ? 'Brute Force Checksum' : 'Unlock ECU Read';
+  readLockHoldInterval = setInterval(() => {
+    const elapsed = Math.min(READ_LOCK_HOLD_MS, performance.now() - started);
+    fill.style.width = `${(elapsed / READ_LOCK_HOLD_MS) * 100}%`;
+    $('readlockholdhint').textContent = `Keep holding… ${Math.max(0, (READ_LOCK_HOLD_MS - elapsed) / 1000).toFixed(1)}s`;
+  }, 50);
+  readLockHoldTimer = setTimeout(() => {
+    readLockHoldActive = false;
+    clearInterval(readLockHoldInterval);
+    readLockHoldInterval = null;
+    fill.style.width = '100%';
+    $('readlockholdhint').textContent = 'Confirmed. Starting…';
+    beginReadLockAction();
+  }, READ_LOCK_HOLD_MS);
+}
+
+async function beginReadLockAction() {
+  if (!pendingReadLockProposal) return;
+  setBusy(true);
+  setLink('busy');
+  if (pendingReadLockProposal.brute_force) {
+    $('readlockdialog').close();
+    openReadLockPowerCycle();
+    return;
+  }
+  $('readlockdialog').close();
+  log('read-lock unlock: comparing records 0x003 and 0x052 before erase');
+  try {
+    const r = await (await api('/api/readlock/unlock', {
+      method: 'POST', body: JSON.stringify({ proposal: pendingReadLockProposal.proposal, confirm: 'UNLOCK READ ACCESS' })
+    })).json();
+    if (r.error) throw new Error(r.error);
+    log(r.message || 'read-lock records patched and verified');
+    toast(r.message || 'Read access restored; power-cycle the ECM', 'success');
+    lastReadLock = { status: 'unknown', label: 'Power-cycle required', detail: 'The selected records were patched. Switch ECM power off and back on, then read IDs again.' };
+    renderReadLock(lastReadLock);
+    pendingReadLockProposal = null;
+    setLink('ok');
+  } catch (e) {
+    log('read-lock unlock failed: ' + e.message);
+    toast('Read-lock unlock failed: ' + e.message, 'error');
+    setLink('err');
+  } finally {
+    setBusy(false);
+  }
+}
+
+function openReadLockPowerCycle() {
+  wpowerReadLock = true;
+  openPowerCycle();
+}
+
+async function startReadLockSearchRequest() {
+  if (!pendingReadLockProposal?.brute_force) return;
+  setBusy(true);
+  setLink('busy');
+  readLockSearchStartedAt = performance.now();
+  $('readlockholdfill').style.width = '0%';
+  $('readlocksummary').textContent = 'Read-only checksum search is running. No erase or write will occur. Keep the ECM and adapter powered.';
+  $('readlockprogress').hidden = false;
+  try {
+    const r = await (await api('/api/readlock/unlock', {
+      method: 'POST', body: JSON.stringify({ proposal: pendingReadLockProposal.proposal, confirm: 'UNLOCK READ ACCESS' })
+    })).json();
+    if (r.error) throw new Error(r.error);
+    if (!r.job) throw new Error('checksum search did not return a job');
+    attachReadLockSearch(r.job);
+    if (!$('readlockdialog').open) $('readlockdialog').showModal();
+  } catch (e) {
+    setBusy(false);
+    setLink('err');
+    $('readlockprogressdetail').textContent = 'The search did not start. Power-cycle the ECM and try again.';
+    if (!$('readlockdialog').open) $('readlockdialog').showModal();
+    toast('Read-only checksum search failed to start: ' + e.message, 'error');
+    updateReadLockHoldState();
+  }
+}
+
+function attachReadLockSearch(id) {
+  if (readLockSearchES) readLockSearchES.close();
+  readLockSearchJob = id;
+  readLockSearchES = new EventSource(`/api/readlock/stream?job=${id}&token=${TOKEN}`);
+  readLockSearchES.onmessage = (m) => {
+    if (!m.data) return;
+    const ev = JSON.parse(m.data);
+    if (ev.type === 'progress') {
+      const done = Number(ev.done || 0);
+      const total = Number(ev.total || 65536);
+      if (!readLockSearchStartedAt) readLockSearchStartedAt = performance.now();
+      const elapsed = Math.max(0, (performance.now() - readLockSearchStartedAt) / 1000);
+      const rate = done > 0 && elapsed > 0 ? done / elapsed : 0;
+      const eta = rate > 0 ? Math.max(0, (total - done) / rate) : 0;
+      const pct = (done * 100 / total).toFixed(1);
+      $('readlocksummary').textContent = `Read-only checksum search: ${done.toLocaleString()} / ${total.toLocaleString()} candidates (${pct}%). No erase or write is occurring. Keep the ECM and adapter powered.`;
+      $('readlockprogress').hidden = false;
+      $('readlockprogressbar').max = total;
+      $('readlockprogressbar').value = done;
+      $('readlockprogresslabel').textContent = `${done.toLocaleString()} / ${total.toLocaleString()} (${pct}%)`;
+      $('readlockprogressruntime').textContent = fmtTime(elapsed);
+      $('readlockprogresseta').textContent = eta > 0 ? fmtTime(eta) : 'calculating…';
+      $('readlockprogressdetail').textContent = rate > 0
+        ? `${rate.toFixed(1)} candidates/s · read-only 0x17 comparisons; no erase or write is occurring. Keep the ECM and adapter powered.`
+        : 'Read-only 0x17 comparisons; no erase or write is occurring. Keep the ECM and adapter powered.';
+      return;
+    }
+    if (ev.type === 'log') {
+      log(ev.msg || 'read-only checksum search');
+      return;
+    }
+    if (ev.type === 'error' || ev.type === 'cancelled') {
+      readLockSearchES.close();
+      readLockSearchES = null;
+      readLockSearchJob = '';
+      setBusy(false);
+      setLink('err');
+      if (ev.type === 'cancelled') {
+        pendingReadLockProposal = null;
+        if ($('readlockdialog').open) $('readlockdialog').close();
+        toast('Read-only checksum search cancelled. Nothing was erased or written.', 'info');
+      } else {
+        toast(ev.msg || 'Read-only checksum search stopped', 'error');
+      }
+      updateReadLockHoldState();
+      return;
+    }
+    if (ev.type === 'done') {
+      readLockSearchES.close();
+      readLockSearchES = null;
+      readLockSearchJob = '';
+      pendingReadLockProposal = { ...(pendingReadLockProposal || {}), ...ev };
+      renderReadLockProposal(pendingReadLockProposal);
+      if (!$('readlockdialog').open) $('readlockdialog').showModal();
+      setBusy(false);
+      setLink('ok');
+      readLockSearchStartedAt = 0;
+      log(ev.message || 'Read-only checksum search complete; review required before writing');
+    }
+  };
+  readLockSearchES.onerror = () => { /* the final event closes the stream */ };
+}
+
+async function cancelReadLockSearch() {
+  if (!readLockSearchJob) {
+    pendingReadLockProposal = null;
+    $('readlockdialog').close();
+    return;
+  }
+  $('readlockcancel').disabled = true;
+  $('readlocksummary').textContent = 'Stopping the read-only checksum search… no erase or write will occur.';
+  try {
+    const response = await api(`/api/readlock/cancel?job=${encodeURIComponent(readLockSearchJob)}`, { method: 'POST' });
+    const r = await response.json();
+    if (!response.ok || r.error) throw new Error(r.error || r.message || `HTTP ${response.status}`);
+    log('read-lock checksum search cancellation requested');
+  } catch (e) {
+    $('readlockcancel').disabled = false;
+    toast('Could not cancel the checksum search: ' + e.message, 'error');
+  }
+}
+
+async function refreshReadLockStatus() {
+  try {
+    const r = await (await fetch(`/api/readlock/status?token=${TOKEN}`)).json();
+    if (r.active && !readLockSearchES) {
+      setBusy(true);
+      setLink('busy');
+      attachReadLockSearch(r.active.job);
+    }
+  } catch (e) {
+    log('could not read read-lock search status: ' + e);
+  }
+}
+
 function setStep(index) {
   document.querySelectorAll('#wsteps .step').forEach((li, i) => {
     li.className = i < index ? 'step step-success' : i === index ? (wcomparing ? 'step step-info' : 'step step-primary') : 'step';
@@ -1138,9 +1594,10 @@ function setStep(index) {
   });
 }
 
-// Comparison and programming are different operations, even within one job.
+// Each job is either a standalone comparison or programming.
 function setWriteFlow(comparing) {
   wcomparing = comparing;
+  wblockProgress = null;
   wstepOf = comparing ? (wwican ? WICAN_DRY_STEP_OF : HOST_DRY_STEP_OF) : wwican ? WICAN_STEP_OF : wflow.cuw ? CUW_STEP_OF : STEP_OF;
   const names = comparing ? (wwican ? WICAN_DRY_STEPS : HOST_DRY_STEPS) : wwican ? (wflow.bin ? WICAN_BIN_STEPS : WICAN_STEPS) : wflow.cuw ? CUW_STEPS : STEPS;
   document.querySelectorAll('#wsteps .step').forEach((li, i) => { li.textContent = names[i]; });
@@ -1172,7 +1629,7 @@ function attachWrite(id, recover, adapter, cuw = false, opts = {}) {
   setBusy(true);
   setLink('busy', wadapter);
   resetProgress(true);
-  setWriteFlow(wdryrun || !!opts.preverify);
+  setWriteFlow(wdryrun);
   setPhase(recover ? 'Starting recovery…' : wcomparing ? 'Starting the dry run…' : 'Starting write…', true);
   setStep(0);
   if (wes) wes.close();
@@ -1196,14 +1653,18 @@ function onWriteEvent(ev, recover) {
     if ($('wask').open && $('wask').dataset.prompt) $('wask').close();
   }
   if (ev.type === 'phase') {
+    const phaseChanged = ev.phase !== wlastPhase;
+    wlastPhase = ev.phase;
     if (['header_started', 'flash_started'].includes(ev.phase)) {
       wflashStarted = true;
       setWriteFlow(false);
     } else if (ev.phase === 'preverifying' || (!wflashStarted && ev.phase === 'verifying')) {
-      setWriteFlow(true);
+      // A detailed dry run reports the same phase for every 4 KiB block. Only
+      // enter dry-run mode once; setWriteFlow clears the block counter.
+      if (!wcomparing) setWriteFlow(true);
     }
     if (ev.phase in wstepOf) setStep(wstepOf[ev.phase]);
-    if (['verifying', 'preverifying', 'header_started', 'flash_started'].includes(ev.phase)) { // the loader re-reads the whole stream; progress starts over
+    if (phaseChanged && ['verifying', 'preverifying', 'header_started', 'flash_started'].includes(ev.phase)) { // a new transfer starts; repeated block events do not
       $('statlabel').textContent = ['verifying', 'preverifying'].includes(ev.phase) ? (wcomparing ? 'Compared' : 'Verified') : 'Written';
       setBar(0);
       $('pct').textContent = '0%';
@@ -1222,12 +1683,14 @@ function onWriteEvent(ev, recover) {
   } else if (ev.type === 'confirm') {
     setWriteFlow(false);
     $('wdanger').hidden = true;
-    $('wmode').textContent = ev.dry_checked ? 'Dry run complete — awaiting write approval' : 'Awaiting write approval — nothing erased';
+    $('wmode').textContent = 'Awaiting write approval — nothing erased';
     setStep(wstepOf.confirm);
     $('phase').textContent = 'Waiting for your confirmation';
     wconfirmEv = ev;
     // On a reattach the stream replays history; open only if nothing superseded it.
     setTimeout(() => { if (wconfirmEv === ev) openConfirm(ev, recover); }, 60);
+  } else if (ev.type === 'block_progress') {
+    setBlockProgress(ev);
   } else if (ev.type === 'progress') {
     setProgress(ev);
   } else if (ev.type === 'done' || ev.type === 'error') {
@@ -1242,14 +1705,14 @@ function openConfirm(ev, recover) {
   const tcm = changes.every((c) => c.module === 'transmission');
   const core = several ? 'TCM and ECM' : tcm ? 'TCM' : 'ECM';
   const change = several || (ev.from && ev.from !== ev.calibration);
-  $('wctitle').textContent = ev.dry_checked ? 'Dry run complete — authorize writing?' : recover ? `Recover the ${core}?` : ev.cuw ? `Update the ${core}?` : `Erase and program the ${core}?`;
-  $('wcbody').textContent = ev.dry_checked
-    ? 'The full dry run finished without erasing. Matching or different contents both count as a completed transfer. Hold for five seconds to authorize writing, or cancel to finish here. If you cancel, power-cycle the ECM before Read IDs or another operation: it may remain in programming mode. Writing continues in this powered session; keep the ECM and adapter connected.'
-    : recover
+  $('wctitle').textContent = recover ? `Recover the ${core}?` : ev.differential ? `Patch ${core}'s changed blocks?` : ev.cuw ? `Update the ${core}?` : `Erase and program the ${core}?`;
+  $('wcbody').textContent = recover
     ? `This restarts the journaled write from erase on the same ${core}. Keep power and the adapter connected until it finishes.`
     : ev.wican
       ? `The WiCAN read the ${core}'s identity and its loader layout matches the ${ev.bin ? 'BIN' : 'CUW destination'}. ${ev.bin ? 'Writing' : 'Updating'} erases flash; if it fails, the WiCAN tries again without a power cycle, and an interrupted part is recovered from the banner.`
-      : `The running ${tcm ? 'TCM' : 'ECU'}'s loader layout matches the ${ev.cuw ? 'CUW destination' : 'target'}. ${ev.cuw ? 'Updating' : 'Programming'} erases flash; if it is interrupted, the ${core} must be recovered.`;
+      : ev.differential
+        ? `The saved dry run found changed native blocks in the ${core}. YotaFlash will recheck only those blocks, then erase and rewrite only blocks that still differ. This is experimental; keep power and the adapter connected.`
+        : `The running ${tcm ? 'TCM' : 'ECU'}'s loader layout matches the ${ev.cuw ? 'CUW destination' : 'target'}. ${ev.cuw ? 'Updating' : 'Programming'} erases flash; if it is interrupted, the ${core} must be recovered.`;
   $('wcmodulelabel').hidden = $('wcmodule').hidden = !ev.module;
   $('wcmodule').textContent = changes.map((c) => MODULE_LABEL[c.module] || c.module).join(', then ');
   // A calibration change shows installed → target in place of the single calibration row.
@@ -1285,7 +1748,7 @@ function resetHold() {
   holdDone = false;
   $('wcfill').style.width = '0%';
   $('wchold').disabled = false;
-  $('wclabel').textContent = wrecover ? 'Hold to recover' : wstepOf !== STEP_OF ? 'Hold to erase and update' : 'Hold to erase and program';
+  $('wclabel').textContent = wrecover ? 'Hold to recover' : wconfirmEv?.differential ? 'Hold to patch changed blocks' : wstepOf !== STEP_OF ? 'Hold to erase and update' : 'Hold to erase and program';
 }
 
 function holdTick(now) {
@@ -1340,6 +1803,9 @@ async function answerConfirm(confirm) {
 
 function finishWrite(ev) {
   if (ev.dry) { wdryrun = true; setWriteFlow(true); }
+  if (!ev.dry) wdiffReports = null; // a write attempt invalidates the old block proof
+  renderBlockDiffs(ev.reports || []);
+  if (ev.dry && ev.type === 'done' && ev.reports) wdiffReports = ev.reports;
   clearInterval(elapsedTimer);
   if (wes) { wes.close(); wes = null; }
   $('spin').hidden = true;
@@ -1348,13 +1814,13 @@ function finishWrite(ev) {
   if (ev.type === 'done') {
     setStep(6);
     $('wmode').textContent = ev.cancelled ? 'Write cancelled — power-cycle the ECM' : wdryrun ? 'Dry run complete — nothing erased or written' : 'Write complete';
-    $('phase').textContent = ev.cancelled ? 'Power-cycle the ECM before Read IDs' : 'Complete';
+    $('phase').textContent = (ev.cancelled || wdryrun) ? 'Power-cycle the ECM before Read IDs or another operation' : 'Complete';
     setBar(100, WBAR.done);
     $('stateta').textContent = '0s';
     res.className = ev.cancelled ? 'alert alert-soft alert-warning text-sm' : RESULT.ok;
     res.textContent = ev.msg;
     setLink('ok', wadapter);
-    toast(ev.cancelled ? 'Write cancelled — power-cycle the ECM before Read IDs' : wrecover ? 'Recovery complete' : wdryrun ? 'Dry run complete' : 'Write complete', ev.cancelled ? 'info' : 'success');
+    toast(ev.cancelled ? 'Write cancelled — power-cycle the ECM before Read IDs' : wrecover ? 'Recovery complete' : wdryrun ? 'Dry run complete — power-cycle the ECM' : 'Write complete', ev.cancelled ? 'info' : 'success');
   } else {
     $('phase').textContent = ev.recoverable ? 'Interrupted' : 'Stopped';
     setBar(undefined, WBAR.stop);
@@ -1382,6 +1848,7 @@ function finishWrite(ev) {
   $('wstop').hidden = true;
   if (wicanOn()) checkWiCAN(); // the run changed the WiCAN's lock
   setBusy(false);
+  if (typeof updateDifferentialButton === 'function') updateDifferentialButton();
   refreshWriteStatus();
 }
 
@@ -1399,7 +1866,7 @@ async function refreshWriteStatus() {
     renderWiCANBanner();
     if (s.active && !wjob && !attached.has(s.active.job)) { // reattach after a page reload
       showConnector(s.active.wican ? { device: s.active.transport } : { transport: s.active.transport });
-      attachWrite(s.active.job, s.active.recover, s.active.transport, s.active.cuw, { wican: s.active.wican, dry: s.active.dry, preverify: s.active.preverify, bin: s.active.bin });
+      attachWrite(s.active.job, s.active.recover, s.active.transport, s.active.cuw, { wican: s.active.wican, dry: s.active.dry, bin: s.active.bin });
     }
   } catch (e) {
     log('could not read write status: ' + e);
@@ -1409,38 +1876,38 @@ async function refreshWriteStatus() {
 
 async function startWrite() {
   if (!wimage) return;
-  if (wicanOn()) {
-    startWiCANWrite();
-    return;
-  }
+  if (wicanOn()) return startWiCANWrite();
   const transport = transportValue();
-  const verify = $('wverify').checked;
-  log(`write requested on ${transport}; pre-write verification ${verify ? 'enabled' : 'skipped'}`);
+  const dry = wpowerDry;
+  const differential = wpowerDifferential;
+  const action = dry ? 'Dry run' : differential ? 'Differential write' : 'Write';
+  log(`${action} requested on ${transport}`);
   try {
-    // A two-part CUW may be applied in part: ?module= names the one part.
     const part = wcuw ? $('wpart').value : '';
-    const query = `transport=${encodeURIComponent(transport)}&verify=${verify ? 1 : 0}${part ? `&module=${part}` : ''}`;
+    const query = new URLSearchParams({ transport, dry: dry ? '1' : '0', diff: differential ? '1' : '0' });
+    if (part) query.set('module', part);
     const r = await (await api(`/api/write?${query}`,
       { method: 'POST', body: wimage, headers: { 'Content-Type': 'application/octet-stream' } })).json();
     if (r.error) {
-      log('write refused: ' + r.error);
-      toast('Write refused: ' + r.error, 'error');
+      log(`${action} refused: ` + r.error);
+      toast(`${action} refused: ` + r.error, 'error');
       refreshWriteStatus();
       return;
     }
-    attachWrite(r.job, false, transport, wcuw, { dry: !!r.dry, preverify: verify });
+    attachWrite(r.job, false, transport, wcuw, { dry: !!r.dry, differential: !!r.differential });
   } catch (e) {
-    toast('Write failed to start: ' + e, 'error');
+    toast(`${action} failed to start: ` + e, 'error');
   }
 }
 
 async function startWiCANWrite() {
   const device = deviceValue();
-  const verify = $('wverify').checked;
-  const part = wcuw ? $('wpart').value : ''; // a BIN programs its own core
-  const q = new URLSearchParams({ route: 'wican', device, verify: verify ? '1' : '0' });
+  const dry = wpowerDry;
+  const action = dry ? 'Dry run' : 'Write';
+  const part = wcuw ? $('wpart').value : '';
+  const q = new URLSearchParams({ route: 'wican', device, dry: dry ? '1' : '0' });
   if (part) q.set('module', part);
-  log(`write requested on the WiCAN at ${device}; pre-write verification ${verify ? 'enabled' : 'skipped'}`);
+  log(`${action} requested on the WiCAN at ${device}`);
   try {
     const r = await (await api(`/api/write?${q}`, { method: 'POST', body: wimage, headers: { 'Content-Type': 'application/octet-stream' } })).json();
     if (r.error) {
@@ -1449,14 +1916,17 @@ async function startWiCANWrite() {
       refreshWriteStatus();
       return;
     }
-    attachWrite(r.job, false, wicanCheck && wicanCheck.device ? wicanCheck.device : device, true, { wican: true, dry: false, preverify: verify, bin: !wcuw });
+    attachWrite(r.job, false, wicanCheck && wicanCheck.device ? wicanCheck.device : device, wcuw, { wican: true, dry: !!r.dry, bin: !wcuw });
   } catch (e) {
-    toast('The run failed to start: ' + e, 'error');
+    toast(`${action} failed to start: ` + e, 'error');
   }
 }
 
-// Every write starts with the setup checklist and a guided power cycle: the
+// Each operation starts with the setup checklist and a guided power cycle: the
 // loader must be armed as the first programming action on a freshly cold-booted ECM.
+let wpowerDry = false; // selected action; it never transitions from compare to write
+let wpowerDifferential = false;
+let wpowerReadLock = false;
 let wpowerStage = 0;
 let wpowerTimer = null;
 const POWER_WAIT = 10;
@@ -1468,10 +1938,14 @@ function powerStage(stage) {
   $('wpcount').hidden = stage !== 2;
   $('wpnext').hidden = stage === 2;
   $('wpnext').disabled = stage === 0 && !checklist().every((c) => c.checked);
-  $('wpeyebrow').textContent = stage === 0 ? 'Before writing' : 'Power-cycle the ECM';
+  $('wpeyebrow').textContent = stage === 0
+    ? (wpowerReadLock ? 'Before checksum search' : wpowerDry ? 'Before the dry run' : wpowerDifferential ? 'Before differential writing' : 'Before writing')
+    : 'Power-cycle the ECM';
   if (stage === 0) {
     $('wptitle').textContent = 'Check the setup';
-    $('wpbody').textContent = 'Confirm each item before the power cycle.';
+    $('wpbody').textContent = wpowerReadLock
+      ? 'The read-only proposal is ready. Power-cycle the ECM before searching so the normal application is no longer broadcasting.'
+      : 'Confirm each item before the power cycle.';
     $('wpnext').textContent = 'Continue';
   } else if (stage === 1) {
     $('wptitle').textContent = 'Turn the key off';
@@ -1495,35 +1969,31 @@ function powerStage(stage) {
     wpowerTimer = setInterval(tick, 1000);
   } else {
     $('wptitle').textContent = 'Turn the key on';
-    $('wpbody').textContent = wicanOn()
-      ? `Switch the ignition back on (engine off), then start. The WiCAN reads each core's identity first, then runs the dry run if selected, and asks for the write hold.`
-      : 'Switch the ignition back on (engine off), then start the selected operation.';
-    $('wpnext').textContent = !wicanOn() ? ($('wverify').checked ? 'Key is on — start dry run' : 'Key is on — start write') : 'Key is on — continue';
+    $('wpbody').textContent = wpowerReadLock
+      ? 'Switch the ignition back on (engine off), then start the read-only checksum search. No erase or write will occur.'
+      : wpowerDry
+      ? 'Switch the ignition back on (engine off), then start the dry run. It will compare the transfer and finish without writing.'
+      : wpowerDifferential
+        ? 'Switch the ignition back on (engine off), then continue. The saved changed blocks will be rechecked before the five-second write confirmation.'
+        : 'Switch the ignition back on (engine off), then continue. Writing requires a separate five-second hold after the identity checks.';
+    $('wpnext').textContent = wpowerReadLock
+      ? 'Key is on — start checksum search'
+      : wpowerDry ? 'Key is on — start dry run' : wpowerDifferential ? 'Key is on — recheck blocks' : 'Key is on — continue to write';
   }
 }
 
-// Start write reads the identity first. That happens before the power cycle,
-// so arming stays the first programming action on the freshly cold-booted ECM.
-async function prepareWrite() {
+// Power-cycle before identification: a previous dry run may leave the cores
+// in their loaders. Each backend performs its identity checks after this guide.
+async function prepareWrite(dry = false, differential = false) {
+  if (busy || !wimage || !wready || wpending || wicanRec) return;
+  wpowerDry = dry;
+  wpowerDifferential = differential;
   if (wicanOn()) {
-    // the WiCAN reads the identity itself, after the cold boot and before the arm
     const c = await checkWiCAN();
-    if (!wicanReady()) {
-      toast('The WiCAN is not ready: ' + ((c && (c.problem || c.dry_problem)) || 'check its address'), 'error');
+    if (!wicanReady(dry)) {
+      toast('The WiCAN is not ready: ' + ((c && c[dry ? 'dry_problem' : 'problem']) || 'check its address'), 'error');
       return;
     }
-    openPowerCycle();
-    return;
-  }
-  setBusy(true);
-  setLink('busy');
-  const err = await readIdentity(transportValue());
-  setBusy(false);
-  setLink(err ? 'err' : 'ok');
-  if (err) {
-    log('write not started: the ECU did not identify');
-    toast('Write not started: the ECU did not identify: ' + err, 'error');
-    return;
   }
   openPowerCycle();
 }
@@ -1536,15 +2006,31 @@ function openPowerCycle() {
 }
 
 function cancelPowerCycle() {
+  const readLock = wpowerReadLock;
   clearInterval(wpowerTimer);
   if ($('wpower').open) $('wpower').close();
-  log('write cancelled during the power cycle');
+  wpowerReadLock = false;
+  if (readLock) {
+    setBusy(false);
+    setLink('ok');
+    $('readlockholdfill').style.width = '0%';
+    if (pendingReadLockProposal && !readLockSearchES) $('readlockdialog').showModal();
+    log('read-only checksum search cancelled during the power cycle');
+  } else {
+    log(`${wpowerDry ? 'dry run' : wpowerDifferential ? 'differential write' : 'write'} cancelled during the power cycle`);
+  }
 }
 
 function powerNext() {
   if (wpowerStage === 0 || wpowerStage === 1) {
     powerStage(wpowerStage + 1);
   } else if (wpowerStage === 3) {
+    if (wpowerReadLock) {
+      $('wpower').close();
+      wpowerReadLock = false;
+      startReadLockSearchRequest();
+      return;
+    }
     $('wpower').close();
     startWrite();
   }
@@ -1568,6 +2054,16 @@ async function startRecovery() {
 $('read').addEventListener('click', startRead);
 $('cancel').addEventListener('click', cancel);
 $('identify').addEventListener('click', identify);
+$('readlockhold').addEventListener('pointerdown', (e) => { e.preventDefault(); startReadLockHold(); });
+['pointerup', 'pointerleave', 'pointercancel'].forEach((type) => $('readlockhold').addEventListener(type, cancelReadLockHold));
+$('readlockhold').addEventListener('keydown', (e) => {
+  if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); startReadLockHold(); }
+});
+$('readlockhold').addEventListener('keyup', (e) => {
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); cancelReadLockHold(); }
+});
+$('readlockcancel').addEventListener('click', () => { cancelReadLockHold(); cancelReadLockSearch(); });
+$('readlockform').addEventListener('submit', (e) => e.preventDefault());
 vinEditButton.addEventListener('click', editVIN);
 $('vinnew').addEventListener('input', (e) => { e.target.value = e.target.value.toUpperCase(); });
 $('vincancel').addEventListener('click', () => $('vindialog').close());
@@ -1603,7 +2099,9 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('device'
 $('wfile').addEventListener('change', onImagePicked);
 // every item, the route's hidden ones too: the route can change before the dialog opens
 document.querySelectorAll('[data-wcheck]').forEach((c) => c.addEventListener('change', () => { if (wpowerStage === 0) powerStage(0); }));
-$('wstart').addEventListener('click', prepareWrite);
+$('wstart').addEventListener('click', () => prepareWrite(false));
+$('wdry').addEventListener('click', () => prepareWrite(true));
+$('wdiffwrite').addEventListener('click', () => prepareWrite(false, true));
 $('wpnext').addEventListener('click', powerNext);
 $('wpcancel').addEventListener('click', cancelPowerCycle);
 $('wpower').addEventListener('cancel', (e) => { e.preventDefault(); cancelPowerCycle(); });
@@ -1614,7 +2112,6 @@ $('wdevice').addEventListener('focus', () => {
     onDeviceChange();
   }
 });
-$('wverify').addEventListener('change', () => { showWiCANCheck(); updateWriteButton(); });
 $('wpart').addEventListener('change', () => { showWiCANCheck(); updateWriteButton(); });
 $('wcheckdev').addEventListener('click', checkWiCAN);
 $('wdevice').addEventListener('input', () => { wicanCheck = null; clearIdentity(); showWiCANCheck(); setLink('idle'); updateRoute(); });

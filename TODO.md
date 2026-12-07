@@ -64,3 +64,23 @@ Every hardware write so far ran on macOS over USB SLCAN.
 - [ ] USB SLCAN on COM ports, and TCP SLCAN (`tcp://…:3333`).
 - [ ] Tactrix OpenPort 2.0 through J2534.
 - [ ] Journal and recovery across a Windows restart.
+
+## Anti-theft start inhibit
+
+Thieves are registering new Smart Keys over the OBD port, and on some Toyotas reach the
+Smart Key ECU through the headlight wiring. Neither path touches the engine ECM, so a
+start check in our own ECM code would still stop the truck with a newly registered key.
+
+- [ ] Start inhibit in the engine image: the engine will not start unless the driver holds
+      a chosen button while pressing start (or within a few seconds of IG ON). Once it has
+      started, it stays allowed until IG off, so a stall never strands the driver.
+- [ ] Choose the button: find which switches the ECM reads directly (the cruise stalk, the
+      brake switch, a spare input wired to a hidden switch) rather than over CAN, where a
+      thief could forge them.
+- [ ] Find where the code already stops a start (the immobilizer's start authorization, or a
+      fuel or ignition cut), and hook the check in there instead of adding a new cut.
+- [ ] Decide what a refused start looks like: no crank, or crank without firing. Set no DTC,
+      and keep readiness and the immobilizer link unaffected.
+- [ ] A way to turn it off without a laptop, in case the button fails.
+- [ ] Prove it on the bench twin (04B31) before the truck. A dealer CUW update removes it,
+      so YotaFlash should offer to reapply it afterwards.

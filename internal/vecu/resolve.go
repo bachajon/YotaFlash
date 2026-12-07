@@ -242,5 +242,5 @@ func (v Vehicle) Bench(engine, gearbox []byte, faults *ecu.VirtualFaults) (*ecu.
 	id := v.Identity()
 	id.Gearbox = gearbox
 	return ecu.NewVirtualBench(ecu.BenchConfig{Engine: engine, Identity: id, Gateway: v.Profile.Modules.Gateway,
-		Write: v.Profile.Write, Faults: faults})
+		Ignition: v.Profile.Modules.Ignition, Write: v.Profile.Write, Faults: faults, StartErased: v.Profile.StartErased})
 }

@@ -60,6 +60,48 @@ for each byte b in data:
 adler = (s2 << 16) | s1          # s2 is the high half, s1 the low half
 ```
 
+## Delta repair when the image cannot be read
+
+For a narrowly defined, known edit, the new fields can be calculated without
+the rest of the image. `internal/firmware.CalculateDelta` and the offline
+`yotaflash-checksum-delta` command require the complete image size, the original
+stored fields, and every old/new byte range. They deliberately reject overlaps,
+unknown ranges, and edits to `0x3080..0x3087`.
+
+For a zero-based byte offset `i` and `d = new - old`:
+
+```text
+new_s1 = (old_s1 + sum(d)) mod 65521
+new_s2 = (old_s2 + sum((image_size - i) * d)) mod 65521
+new_adler = (new_s2 << 16) | new_s1
+```
+
+For an engine image, the balancing word also changes for the new Adler halves:
+
+```text
+delta_words = sum(d << (8 * (i mod 2)))
+new_u16 = old_u16 - delta_words
+           - ((new_adler_low + new_adler_high)
+              - (old_adler_low + old_adler_high))
+           mod 65536
+```
+
+Example for the verified read-lock edit:
+
+```sh
+go run ./cmd/yotaflash-checksum-delta \
+  -size 0x200000 -profile engine -u16 0x8e11 -adler 0x81e10495 \
+  -patch 0x529c4:ffffffff:00000000
+
+# new u16: 676D  (little-endian bytes 6D 67)
+# new adler: AC7F0099 (little-endian bytes 99 00 7F AC)
+```
+
+This is a checksum calculator, not a recovery or flash command. A CVN read can
+provide the original Adler value, but the engine balancing word still needs a
+trusted source. The calculation also cannot prove that omitted bytes are intact,
+or make an unsafe selective native-loader write safe.
+
 ## Worked example for the stock 2 MiB 04B82 image
 
 The image decoded from the factory CUW matches the 04B82 bench readback.

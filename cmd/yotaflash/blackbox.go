@@ -69,6 +69,9 @@ func runBlackbox(cfg vecu.ListenerConfig, dumpDir string) (result error) {
 		return err
 	}
 	s := l.Status()
+	if p.StartErased != "" {
+		l.Capture().Note(fmt.Sprintf("Recovery fixture: %s code flash fully erased before the first data record; cold-boot loader active, application silent. Header password retained from the source image. Not a partial-vector brick model.", p.StartErased))
+	}
 	fmt.Printf("Virtual ECU %q listening (%s) on %s\n", p.Name, s.Mode, s.Addr)
 	fmt.Printf("Engine %s · %s\n", v.Info.Engine.Calibration, v.Info.Engine.Source)
 	if t := v.Info.Transmission; t != nil {

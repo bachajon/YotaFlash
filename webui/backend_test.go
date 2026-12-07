@@ -77,7 +77,7 @@ func TestIntegrationVirtualBrowserWorkflow(t *testing.T) {
 	flash := virtualFlash()
 	cvn := fmt.Sprintf("%02X%02X%02X%02X", flash[0x3087], flash[0x3086], flash[0x3085], flash[0x3084])
 	if got["VIN"] != "3TMCZ5AN6LM000001" || got["Software"] != "8966304B8200_89663-04B82" || got["Hardware"] != "SIM01" ||
-		got["CVN"] != cvn || got["Flash"] != "2048 KB" || strings.Join(order, ",") != "VIN,Software,Hardware,CVN,Flash" {
+		got["CVN"] != cvn || got["Flash"] != "2048 KB" || got["Read lock"] != "Unlocked" || got["Gateway"] != "Not detected" || strings.Join(order, ",") != "VIN,Software,Hardware,CVN,Flash,Gateway,Read lock" {
 		t.Fatalf("identification = %+v", ids.Fields)
 	}
 	call(t, h, "POST", "/api/send", `{"transport":"sim://","hex":"10 02"}`, h.token, 400)

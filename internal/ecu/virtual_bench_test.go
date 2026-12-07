@@ -82,7 +82,7 @@ func TestBenchIdentityFromImages(t *testing.T) {
 	}{
 		{"engine", []byte{0x22, 0xf1, 0x90}, "62F1903TMCZ5ANXKM000002"},
 		{"engine", []byte{0x22, 0x01, 0x05}, "620105\x00\x00\x00\x0004L01\x00\x00"},
-		{"engine", []byte{0x22, 0xf1, 0x81}, "62F181\x018966304B3300\x00"},
+		{"engine", []byte{0x22, 0xf1, 0x81}, "62F181\x018966304B3300\x00\x00\x00\x00"},
 		{"transmission", []byte{0x22, 0xf1, 0x81}, "62F181\x01896650407200\x00\x00\x00\x00"},
 	} {
 		reply, err := RequestTo(ctx, link, tc.target, tc.req)
@@ -109,6 +109,76 @@ func TestBenchIdentityFromImages(t *testing.T) {
 	}
 	log.has(t, `708 ReadDataByIdentifier F190 = "3TMCZ5ANXKM000002"`, "7DF OBD mode 09 (vehicle information) PID 06 CVN",
 		`709 ReadDataByIdentifier F181 = "896650407200"`)
+}
+
+func TestBenchMemoryInfoProfiles(t *testing.T) {
+	for _, tc := range []struct {
+		module string
+		size   int
+		format byte
+	}{
+		{"engine", 1536 << 10, 0x9c},
+		{"engine", 2048 << 10, 0x97},
+		{"transmission", tcmSize, 0x9e},
+	} {
+		t.Run(fmt.Sprintf("%s/%dKiB", tc.module, tc.size>>10), func(t *testing.T) {
+			core := benchCore{name: tc.module, size: tc.size}
+			info := core.memoryInfo()
+			if err := validateMemory(info, tc.size); err != nil {
+				t.Fatal(err)
+			}
+			if want := []byte{4, tc.format, 1}; !bytes.Equal(info[6:], want) {
+				t.Errorf("format trailer = % X, want % X", info[6:], want)
+			}
+		})
+	}
+}
+
+// Each simulator starts at its idle loader so the test only exercises discovery.
+func TestOptionalProbeFallbackOnSyntheticImages(t *testing.T) {
+	for _, size := range []int{1536 << 10, 2048 << 10} {
+		image := VirtualFlashImage(size)
+		t.Run(fmt.Sprintf("bench/%dKiB", size>>10), func(t *testing.T) {
+			b, _ := newBench(t, BenchConfig{Engine: image})
+			core := b.cores[0]
+			core.loader = &benchLoader{core: core, loggedIn: true}
+			port := b.Connect()
+			defer port.Close()
+
+			checkOptionalProbeFallback(t, port, size)
+			if core.loader.erased || !bytes.Equal(b.Image("engine"), image) {
+				t.Fatal("discovery changed the bench image")
+			}
+		})
+		t.Run(fmt.Sprintf("virtual-program/%dKiB", size>>10), func(t *testing.T) {
+			v, err := NewVirtualProgram(image, image)
+			if err != nil {
+				t.Fatal(err)
+			}
+			v.loader, v.loggedIn = true, true
+			v.queue = nil
+
+			checkOptionalProbeFallback(t, v, size)
+			if v.blank || !bytes.Equal(v.Engine(), image) {
+				t.Fatal("discovery changed the virtual program image")
+			}
+		})
+	}
+}
+
+func checkOptionalProbeFallback(t *testing.T, link Link, size int) {
+	t.Helper()
+	bus := programmingBus{ctx: context.Background(), link: link, fast: true}
+	if err := bus.nativeSend([]byte{0x75}, time.Second); err != nil {
+		t.Fatal(err)
+	}
+	reply, err := bus.native(time.Second)
+	if err != nil || !bytes.Equal(reply, []byte{0xff}) {
+		t.Fatalf("optional probe refusal = % X, %v", reply, err)
+	}
+	if _, err := bus.memoryInfo(size); err != nil {
+		t.Fatalf("memory information after optional probe refusal: %v", err)
+	}
 }
 
 // A vehicle without a transmission core leaves 0x701 silent, like an empty bus.
@@ -148,7 +218,7 @@ func TestIntegrationBenchWritePlaythrough(t *testing.T) {
 	if !bytes.Equal(written, target) || !bytes.Equal(b.Image("engine"), target) {
 		t.Fatal("the committed image differs from the target")
 	}
-	log.has(t, "gateway unlocked", "engine native loader running on 0x001/0x002", "login password",
+	log.has(t, "gateway authenticated", "engine native loader running on 0x001/0x002", "login password",
 		"erase the header page 0x1FF", "a blank loader now expects password", "erase code flash pages 0x000-0x1FF",
 		"all 512 flash records received", "matches; 89663-04B82- committed in memory", "engine write committed in memory: 89663-04B82-")
 	if s := b.Status(); s.Cores[0].Loader != "written" || s.Latch {
@@ -208,11 +278,12 @@ func sf(id uint16, payload ...byte) Frame {
 	return Frame{id, data}
 }
 
-// armSequence is PCMflash's arm, as captured on November 18 and 19, 2026.
+// armSequence uses the captured PCMflash core arm, preceded (when requested)
+// by the legacy gateway authentication and mode change recovered from CUW.
 func armSequence(gateway bool) []Frame {
 	var out []Frame
 	if gateway {
-		out = append(out, Frame{0x750, []byte{0x5f, 2, 0x27, 0x51, 0xaa, 0xaa, 0xaa, 0xaa}})
+		out = append(out, gatewaySequence()...)
 	}
 	return append(out,
 		sf(0x700, 0x10, 2), sf(0x700, 0x27, 1), sf(0x700, 0x27, 2, 0x9a, 0x97, 0xe2, 0x15),
@@ -220,8 +291,75 @@ func armSequence(gateway bool) []Frame {
 		sf(0x700, 0x31, 1, 0x10, 3))
 }
 
-// The gateway unlock 27 51 goes over ISO-TP extended addressing (AE 5F) and must
-// precede the arm; a failed arm latches until a power cycle, as on the bench ECM.
+func TestBenchIgnitionObservationDoesNotForceToolOrdering(t *testing.T) {
+	b, _ := newBench(t, BenchConfig{Engine: engineFixture(t, "89663-04B82-", false),
+		Identity: DemoIdentity, Gateway: true, Write: true,
+		Ignition: &VirtualIgnitionConfig{Legacy: true, ObserveOnly: true}})
+	p := b.Connect()
+	defer p.Close()
+	request := func(ae int, data, want []byte) {
+		t.Helper()
+		r := p.Request(0x750, ae, data)
+		if len(r) != 1 || !bytes.Equal(r[0].Data, want) {
+			t.Fatalf("%02x/%x: %+v; want %x", ae, data, r, want)
+		}
+	}
+	for cycle := 0; cycle < 2; cycle++ {
+		request(0x5f, []byte{0x10, 0x60}, []byte{0x7f, 0x10, 0x33})
+		request(0x5f, []byte{0x27, 0x51}, append([]byte{0x67, 0x51}, virtualGatewaySeed...))
+		request(0x5f, append([]byte{0x27, 0x52}, make([]byte, 16)...), []byte{0x7f, 0x27, 0x35})
+		request(0x5f, []byte{0x27, 0x51}, append([]byte{0x67, 0x51}, virtualGatewaySeed...))
+		request(0x5f, append([]byte{0x27, 0x52}, virtualGatewayKey...), []byte{0x67, 0x52, 0x34})
+		request(0x5f, []byte{0x10, 0x60}, []byte{0x50})
+		if !b.Status().GatewayOpen || b.ignition.ready() {
+			t.Fatal("gateway should open without modifying ignition state")
+		}
+		request(0xe9, []byte{0x10, 3}, []byte{0x7f, 0x10, 0x12})
+		request(0xe9, []byte{0x10, 0x70}, []byte{0x50})
+		if !b.ignition.ready() {
+			t.Fatal("observation mode lost the E9 responder")
+		}
+		b.PowerCycle()
+		if b.Status().GatewayOpen || b.ignition.ready() {
+			t.Fatal("reset retained gateway or ignition preparation")
+		}
+	}
+}
+
+func TestBenchIgnitionBeforeGateway(t *testing.T) {
+	b, _ := newBench(t, BenchConfig{Engine: engineFixture(t, "89663-04B82-", false),
+		Identity: DemoIdentity, Gateway: true, Write: true,
+		Ignition: &VirtualIgnitionConfig{Settings: [2]byte{0xd3, 0xa5}}})
+	p := b.Connect()
+	defer p.Close()
+	// Read IDs can detect the gateway before preparation, without unlocking it.
+	if kind, err := DetectGateway(context.Background(), p); err != nil || kind != GatewayLegacy {
+		t.Fatalf("gateway detection before E9: %q, %v", kind, err)
+	}
+	if b.Status().GatewayOpen || b.ignition.ready() {
+		t.Fatal("gateway detection prepared programming")
+	}
+	// The fixture still enforces E9 before security access, so a writer cannot
+	// pass this integration test by authenticating only the central gateway.
+	if got := frames(t, p, gatewaySequence()[1]); len(got) != 0 {
+		t.Fatal("gateway security access allowed before E9")
+	}
+	for _, raw := range []string{"e9021003aaaaaaaa", "e903222001aaaaaa", "e9052e2001d3e5aa"} {
+		if got := frames(t, p, Frame{0x750, gatewayHex(raw)}); len(got) != 1 || got[0].Data[0] != 0xe9 {
+			t.Fatalf("E9 reply %+v", got)
+		}
+	}
+	frames(t, p, armSequence(true)...)
+	if s := b.Status(); !s.GatewayOpen || s.Cores[0].Loader != "running" {
+		t.Fatalf("%+v", s)
+	}
+	b.PowerCycle()
+	if got := frames(t, p, gatewaySequence()[1]); len(got) != 0 {
+		t.Fatal("cold boot retained E9 preparation")
+	}
+}
+
+// Gateway authentication and mode change use extended address 5F before the arm; a failed arm latches until a power cycle, as on the bench ECM.
 func TestBenchGatewayUnlockAndAbortLatch(t *testing.T) {
 	b, log := newBench(t, BenchConfig{Engine: engineFixture(t, "89663-04B82-", false), Identity: DemoIdentity, Gateway: true, Write: true})
 	p := b.Connect()
@@ -233,7 +371,7 @@ func TestBenchGatewayUnlockAndAbortLatch(t *testing.T) {
 	if s := b.Status(); s.Cores[0].Loader != "" || !s.Latch {
 		t.Fatalf("an arm without the gateway unlock started the loader: %+v", s)
 	}
-	log.has(t, "arm was accepted without the gateway unlock (27 51 to 0x750, AE 5F)")
+	log.has(t, "arm was accepted without gateway authentication and programming mode (27 51/52, 10 60)")
 
 	// The latch holds even when the sequence is right.
 	frames(t, p, armSequence(true)...)
@@ -244,7 +382,7 @@ func TestBenchGatewayUnlockAndAbortLatch(t *testing.T) {
 
 	b.PowerCycle()
 	replies = frames(t, p, armSequence(true)...)
-	if replies[0].ID != 0x758 || !bytes.Equal(replies[0].Data, []byte{0x5f, 2, 0x67, 0x51, 0, 0, 0, 0}) {
+	if replies[0].ID != 0x758 || !bytes.Equal(replies[0].Data, []byte{0x5f, 1, 0x7e, 0, 0, 0, 0, 0}) {
 		t.Fatalf("gateway reply %+v", replies[0])
 	}
 	if s := b.Status(); s.Cores[0].Loader != "running" || s.Latch || s.Handshakes != 3 {

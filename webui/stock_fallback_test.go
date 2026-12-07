@@ -53,8 +53,8 @@ func TestHTTPStockPasswordFallback(t *testing.T) {
 			}
 			if mode == "write" {
 				e := waitEvent(t, job, "confirm")
-				if e["dry_checked"] != true {
-					t.Fatalf("fallback skipped dry run: %v", e)
+				if e["dry_checked"] == true {
+					t.Fatalf("write unexpectedly ran a dry run: %v", e)
 				}
 				if !bytes.Equal(v.Engine(), installed) {
 					t.Fatal("flash changed before confirmation")
@@ -122,8 +122,8 @@ func TestHTTPSelectedCUWBeforeFolderLookup(t *testing.T) {
 			job := startRun(t, h, route, raw)
 			if !dry {
 				e := waitEvent(t, job, "confirm")
-				if e["dry_checked"] != true {
-					t.Fatalf("dry run skipped: %v", e)
+				if e["dry_checked"] == true {
+					t.Fatalf("write unexpectedly ran a dry run: %v", e)
 				}
 				confirmRun(t, h, job, writePhrase)
 			}

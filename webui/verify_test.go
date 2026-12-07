@@ -46,16 +46,23 @@ func TestIntegrationHostDryRunPreservesFlashAndCreatesNoJournal(t *testing.T) {
 				t.Fatal("dry status lost")
 			}
 			report, ok := ev["report"].(ecu.ThroughputReport)
-			if !ok || len(report.Passes) != 1 || report.Passes[0].Last != report.Records-1 || report.Passes[0].Bytes == 0 {
+			if !ok || len(report.Passes) != report.Records || len(report.Blocks) != report.Records || report.Passes[len(report.Passes)-1].Last != report.Records-1 || report.Passes[len(report.Passes)-1].Bytes == 0 {
 				t.Fatalf("incomplete verify: %+v", ev)
 			}
 			job.mu.Lock()
 			events := append([]event(nil), job.events...)
 			job.mu.Unlock()
+			blockComplete := false
 			for _, e := range events {
 				if e["type"] == "confirm" || e["phase"] == "flash_started" || e["phase"] == "header_started" {
 					t.Fatalf("dry run entered writer: %+v", e)
 				}
+				if e["type"] == "block_progress" && e["done"] == e["total"] {
+					blockComplete = true
+				}
+			}
+			if !blockComplete {
+				t.Fatal("dry run did not publish completed native-block progress")
 			}
 			if !bytes.Equal(h.sim.Engine(), engine) {
 				t.Fatal("engine flash changed")
@@ -92,6 +99,10 @@ func TestHostDryRunMismatchDoesNotProgram(t *testing.T) {
 		}
 		job := startRun(t, h, "/api/write?transport=sim%3A%2F%2F&dry=1", image)
 		ev := waitEvent(t, job, "done")
+		if !h.adapter.TryLock() {
+			t.Fatal("dry-run completion was published before releasing the adapter")
+		}
+		h.adapter.Unlock()
 		waitForAdapterRelease(t, h)
 		if ev["recoverable"] != false || ev["dry"] != true {
 			t.Fatalf("incorrect failure: %v", ev)
@@ -142,35 +153,34 @@ func TestHostDryRunRejectsDuplicateCUWParts(t *testing.T) {
 	assertNoVerifyJournal(t, h)
 }
 
-func TestWritePreverifyDefaultAndOptOut(t *testing.T) {
-	for _, q := range []string{"", "&verify=1", "&verify=0"} {
-		t.Run(q, func(t *testing.T) {
-			h := writeBackend(t)
-			image := programFixture(t)
-			job := startRun(t, h, "/api/write?transport=sim%3A%2F%2F"+q, image)
-			confirmation := waitEvent(t, job, "confirm")
-			want := q != "&verify=0"
-			if confirmation["dry_checked"] != want {
-				t.Fatalf("dry check=%v", confirmation)
+func TestWriteIsIndependentAndRejectsCombinedRequests(t *testing.T) {
+	for _, query := range []string{"", "&verify=0"} {
+		h := writeBackend(t)
+		job := startRun(t, h, "/api/write?transport=sim%3A%2F%2F"+query, programFixture(t))
+		confirmation := waitEvent(t, job, "confirm")
+		if confirmation["dry_checked"] == true {
+			t.Fatal("write unexpectedly performed a dry run")
+		}
+		confirmRun(t, h, job, writePhrase)
+		waitEvent(t, job, "done")
+		waitForAdapterRelease(t, h)
+		stream := call(t, h, "GET", "/api/write/stream?job="+job.id+"&token="+h.token, "", "", 200).Body.String()
+		if strings.Contains(stream, `"phase":"verifying"`) || strings.Contains(stream, `"phase":"dry_complete"`) {
+			t.Fatal("BIN write ran a comparison")
+		}
+		if strings.Index(stream, `"type":"confirm"`) > strings.Index(stream, `"phase":"header_started"`) {
+			t.Fatal("erase before confirmation")
+		}
+	}
+	for _, route := range []string{"transport=sim%3A%2F%2F", "route=wican&device=virtual"} {
+		h := writeBackend(t)
+		for _, selection := range []string{"&verify=1", "&verify=1&dry=1"} {
+			r := call(t, h, "POST", "/api/write?"+route+selection, string(programFixture(t)), h.token, 400)
+			if !strings.Contains(r.Body.String(), "separate actions") {
+				t.Fatal(r.Body.String())
 			}
-			j, _, _ := h.pendingFiles()
-			if fileExists(j) {
-				t.Fatal("erase journal before hold")
-			}
-			confirmRun(t, h, job, writePhrase)
-			waitEvent(t, job, "done")
-			waitForAdapterRelease(t, h)
-			s := call(t, h, "GET", "/api/write/stream?job="+job.id+"&token="+h.token, "", "", 200).Body.String()
-			verify := strings.Index(s, `"phase":"verifying"`)
-			hold := strings.Index(s, `"type":"confirm"`)
-			erase := strings.Index(s, `"phase":"header_started"`)
-			if want && (verify < 0 || hold < verify || erase < hold) {
-				t.Fatal("dry run must finish before hold and erase")
-			}
-			if !want && verify >= 0 {
-				t.Fatal("bypass still verified")
-			}
-		})
+			assertNoVerifyJournal(t, h)
+		}
 	}
 }
 
@@ -194,93 +204,118 @@ func bothDryFixture(t *testing.T) ([]byte, []byte, []byte) {
 	return data, engine, tcm
 }
 
-func TestBothDryRunOneSessionAndWriteHold(t *testing.T) {
-	for _, mode := range []string{"dry only", "cancel after dry", "write after dry"} {
+// Trace the actual outgoing native commands, not just progress labels.
+type operationTrace struct {
+	*ecu.VirtualProgram
+	sent []ecu.Frame
+}
+
+func (v *operationTrace) Send(f ecu.Frame) error {
+	v.sent = append(v.sent, ecu.Frame{ID: f.ID, Data: bytes.Clone(f.Data)})
+	return v.VirtualProgram.Send(f)
+}
+
+func TestIndependentCUWDryRunAndWrite(t *testing.T) {
+	for _, mode := range []string{"dry", "write", "cancel write"} {
 		t.Run(mode, func(t *testing.T) {
 			h := writeBackend(t)
 			data, engine, tcm := bothDryFixture(t)
-			h.setVirtualImage(engine)
-			withGearbox(h, tcm)
-			suffix := ""
-			if mode == "dry only" {
-				suffix = "&dry=1"
+			v, err := ecu.NewVirtualProgram(bytes.Clone(engine), engine)
+			if err != nil {
+				t.Fatal(err)
 			}
-			job := startRun(t, h, "/api/write?transport=sim%3A%2F%2F"+suffix, data)
-			j, _, _ := h.pendingFiles()
-			if mode != "dry only" {
+			if err := v.SetTransmission(bytes.Clone(tcm), tcm); err != nil {
+				t.Fatal(err)
+			}
+			trace := &operationTrace{VirtualProgram: v}
+			h.open = func(string) (ecu.Link, error) { return trace, nil }
+			route := "/api/write?transport=test-virtual"
+			if mode == "dry" {
+				route += "&dry=1"
+			}
+			job := startRun(t, h, route, data)
+			if mode != "dry" {
 				c := waitEvent(t, job, "confirm")
-				if c["dry_checked"] != true {
-					t.Fatal(c)
+				if c["dry_checked"] == true {
+					t.Fatal("write included a dry run")
 				}
-				job.mu.Lock()
-				checkedBeforeHold := 0
-				for _, e := range job.events {
-					if e["type"] == "confirm" {
-						break
-					}
-					if e["type"] == "log" && strings.HasPrefix(fmt.Sprint(e["msg"]), "Dry run complete —") {
-						checkedBeforeHold++
-					}
-					if e["phase"] == "flash_started" || e["phase"] == "header_started" {
-						t.Error("erase before hold")
-					}
-				}
-				job.mu.Unlock()
-				if checkedBeforeHold != 2 {
-					t.Errorf("write hold before both dry results: %d", checkedBeforeHold)
-				}
-				if !bytes.Equal(h.sim.Engine(), engine) || !bytes.Equal(h.sim.Gearbox(), tcm) || fileExists(j) {
-					t.Fatal("flash changed before authorization")
-				}
-				if mode == "cancel after dry" {
+				if mode == "cancel write" {
 					h.confirmFloor = 5 * time.Second
 					call(t, h, "POST", "/api/write/confirm?job="+job.id, `{"phrase":"WRITE THE BENCH ECM"}`, h.token, 409)
 					call(t, h, "POST", "/api/write/abort?job="+job.id, "", h.token, 200)
-					done := waitEvent(t, job, "done")
-					if done["cancelled"] != true || !strings.Contains(fmt.Sprint(done["msg"]), "before Read IDs") {
-						t.Fatalf("missing post-cancellation power-cycle guidance: %v", done)
-					}
+					waitEvent(t, job, "error")
 				} else {
 					confirmRun(t, h, job, writePhrase)
 					waitEvent(t, job, "done")
 				}
 			} else {
-				ev := waitEvent(t, job, "done")
-				if len(ev["reports"].([]ecu.ThroughputReport)) != 2 {
-					t.Fatal(ev)
+				done := waitEvent(t, job, "done")
+				if len(done["reports"].([]ecu.ThroughputReport)) != 2 || !strings.Contains(fmt.Sprint(done["msg"]), "Power-cycle") {
+					t.Fatal(done)
 				}
-			}
-			job.mu.Lock()
-			var comparisons []string
-			for _, e := range job.events {
-				if e["type"] == "prompt" || e["phase"] == "power_cycle" {
-					t.Errorf("unexpected power-cycle prompt: %v", e)
-				}
-				if e["phase"] == "verifying" && strings.Contains(fmt.Sprint(e["msg"]), "comparing the complete transfer") {
-					comparisons = append(comparisons, fmt.Sprint(e["msg"]))
-				}
-			}
-			job.mu.Unlock()
-			if len(comparisons) != 2 || !strings.Contains(strings.ToLower(comparisons[0]), "engine") {
-				t.Errorf("expected engine then TCM before write, got %v", comparisons)
 			}
 			waitForAdapterRelease(t, h)
-			if !bytes.Equal(h.sim.Engine(), engine) || !bytes.Equal(h.sim.Gearbox(), tcm) {
-				t.Fatal("unexpected flash")
+			erased, compared, closed := map[uint16]int{}, map[uint16]int{}, map[uint16]int{}
+			for _, f := range trace.sent {
+				if f.ID != 1 && f.ID != 3 || len(f.Data) < 2 {
+					continue
+				}
+				if f.Data[0] == 6 && f.Data[1] == 0x42 {
+					erased[f.ID]++
+				}
+				if f.Data[0] == 6 && f.Data[1] == 0x17 {
+					compared[f.ID]++
+					if mode == "write" && erased[f.ID] == 0 {
+						t.Fatal("write ran pre-erase comparison")
+					}
+				}
+				if f.Data[0] == 1 && f.Data[1] == 0x65 {
+					closed[f.ID]++
+				}
 			}
-			if mode == "dry only" {
+			for _, id := range []uint16{1, 3} {
+				switch mode {
+				case "dry":
+					wantCompared := len(engine) / firmware.PageSize
+					if id == 3 {
+						wantCompared = len(tcm) / firmware.PageSize
+					}
+					if erased[id] != 0 || compared[id] != wantCompared || closed[id] != 1 {
+						t.Fatalf("core %d: erase %d compare %d close %d", id, erased[id], compared[id], closed[id])
+					}
+				case "write":
+					if erased[id] != 1 || compared[id] != 1 {
+						t.Fatalf("core %d: expected one write and one post-write verify, got %d/%d", id, erased[id], compared[id])
+					}
+				default:
+					if erased[id] != 0 || compared[id] != 0 {
+						t.Fatal("cancelled write sent erase/compare")
+					}
+				}
+			}
+			if !bytes.Equal(v.Engine(), engine) || !bytes.Equal(v.Gearbox(), tcm) {
+				t.Fatal("unexpected flash contents")
+			}
+			if mode == "dry" {
 				assertNoVerifyJournal(t, h)
+				job.mu.Lock()
+				defer job.mu.Unlock()
+				for _, e := range job.events {
+					if e["type"] == "confirm" {
+						t.Fatal("dry run offered a write")
+					}
+				}
 			}
 		})
 	}
 }
 
-func TestWiCANFullDryThenHold(t *testing.T) {
+func TestWiCANIndependentDryRunAndWrite(t *testing.T) {
 	sim := os.Getenv("YOTAFLASH_WICAN_SIM")
 	if sim == "" {
 		t.Skip("requires Berry simulator")
 	}
-	for _, mode := range []string{"dry only", "cancel after dry", "write after dry"} {
+	for _, mode := range []string{"dry", "write", "cancel write"} {
 		t.Run(mode, func(t *testing.T) {
 			h := writeBackend(t)
 			h.wicanSim = sim
@@ -288,34 +323,55 @@ func TestWiCANFullDryThenHold(t *testing.T) {
 			data, engine, tcm := bothDryFixture(t)
 			h.setVirtualImage(engine)
 			withGearbox(h, tcm)
-			suffix := ""
-			if mode == "dry only" {
-				suffix = "&dry=1"
+			route := "/api/write?route=wican&device=virtual"
+			if mode == "dry" {
+				route += "&dry=1"
 			}
-			job := startRun(t, h, "/api/write?route=wican&device=virtual"+suffix, data)
-			if mode != "dry only" {
+			job := startRun(t, h, route, data)
+			if mode != "dry" {
 				c := waitFor(t, job, "confirm")
-				if c["dry_checked"] != true {
-					t.Fatal("hold before full dry run")
+				if c["dry_checked"] == true || strings.Contains(eventLog(job), "17 verify") {
+					t.Fatal("comparison before write hold")
 				}
-				if strings.Contains(eventLog(job), "erasing") {
-					t.Fatal("erase before hold")
-				}
-				if mode == "cancel after dry" {
+				if mode == "cancel write" {
 					h.confirmFloor = 5 * time.Second
 					call(t, h, "POST", "/api/write/confirm?job="+job.id, `{"phrase":"WRITE THE BENCH ECM"}`, h.token, 409)
 					call(t, h, "POST", "/api/write/abort?job="+job.id, "", h.token, 200)
+					waitFor(t, job, "error")
 				} else {
 					confirmRun(t, h, job, writePhrase)
+					waitFor(t, job, "done")
+				}
+			} else {
+				done := waitFor(t, job, "done")
+				if !strings.Contains(fmt.Sprint(done["msg"]), "Power-cycle") {
+					t.Fatal(done)
+				}
+				reports, ok := done["reports"].([]ecu.ThroughputReport)
+				if !ok || len(reports) != 2 || reports[0].Module != ecu.Engine.Name || reports[1].Module != ecu.Transmission.Name {
+					t.Fatalf("detailed WiCAN reports: %#v", done["reports"])
+				}
+				for _, report := range reports {
+					if report.Records == 0 || len(report.Blocks) != report.Records {
+						t.Fatalf("incomplete detailed WiCAN report: %+v", report)
+					}
+					for _, block := range report.Blocks {
+						if block.Status != "match" || block.Bytes != firmware.PageSize {
+							t.Fatalf("unexpected detailed WiCAN block: %+v", block)
+						}
+					}
 				}
 			}
-			waitFor(t, job, "done")
 			waitForAdapterRelease(t, h)
 			if !bytes.Equal(h.sim.Engine(), engine) || !bytes.Equal(h.sim.Gearbox(), tcm) {
 				t.Fatal("unexpected result")
 			}
-			if mode != "write after dry" && strings.Contains(eventLog(job), "erasing") {
-				t.Fatal("dry run erased")
+			log := eventLog(job)
+			if mode != "write" && strings.Contains(log, "erasing") {
+				t.Fatal("non-write action erased")
+			}
+			if strings.Contains(log, "holding the final loader") || strings.Contains(log, "dry-run-ready") {
+				t.Fatal("combined workflow still active")
 			}
 		})
 	}

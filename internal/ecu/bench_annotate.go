@@ -130,7 +130,7 @@ func describeUDSRequest(d []byte) string {
 	case 0x27:
 		switch {
 		case len(d) == 2 && d[1] == 0x51:
-			return name + " 51 (gateway unlock)"
+			return name + " 51 (request gateway seed)"
 		case len(d) == 2 && d[1]&1 == 1:
 			return fmt.Sprintf("%s %02X (request seed)", name, d[1])
 		case len(d) > 2 && d[1]&1 == 0:
@@ -193,7 +193,7 @@ func describeUDSReply(d []byte) string {
 	case 0x67:
 		switch {
 		case len(d) == 2 && d[1] == 0x51:
-			return name + " 51 positive (gateway unlocked)"
+			return name + " 51 positive (missing gateway seed)"
 		case len(d) > 2 && d[1]&1 == 1:
 			return fmt.Sprintf("%s seed %X", name, d[2:])
 		case len(d) == 2:

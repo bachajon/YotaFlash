@@ -136,15 +136,21 @@ func ProgramBIN(ctx context.Context, link Link, adapter, journal string, image [
 
 // applicationBoots watches a recovery boot through window and reports whether
 // the core's application runs (it must be armed again) or it stays in its
-// loader, as a blank core does. The engine application announces itself on
-// 0x1C4; the TCM's is asked on its diagnostic pair, which its loader ignores.
+// loader, as a blank core does. Engine broadcasts are an early positive sign;
+// both cores are also asked on their diagnostic pair because adapters can
+// filter broadcasts. A native loader ignores the application request.
 func (b programmingBus) applicationBoots(window time.Duration) (bool, error) {
 	if b.core().Name == Engine.Name {
 		err := b.requireQuiet(window)
 		if errors.Is(err, errApplicationRunning) {
 			return true, nil
 		}
-		return false, err
+		if err != nil {
+			return false, err
+		}
+		// The passive boot window already elapsed. One diagnostic query prevents
+		// a quiet/filtered but healthy engine from bypassing installed preflight.
+		window = 0
 	}
 	deadline := time.Now().Add(window)
 	for {
@@ -242,16 +248,22 @@ func (b programmingBus) program(adapter, journal string, image []byte, recover b
 		needsArm = false
 		b.preverify = false
 	}
-	if needsArm {
-		if err = b.arm(); err != nil {
+	if recover || needsArm {
+		if err = b.prepareLoaders(recover); err != nil {
 			return fmt.Errorf("arm loader: %w", err)
 		}
 	}
-	if err = b.loginWith(passwords, allowed); err != nil {
-		return err
+	info := b.session.retainedMemory(b.core())
+	if info == nil {
+		if err = b.loginWith(passwords, allowed); err != nil {
+			return err
+		}
+		info, err = b.memory(len(image))
+		if err != nil {
+			return err
+		}
 	}
-	info, err := b.memory(len(image))
-	if err != nil {
+	if err := validateMemory(info, len(image)); err != nil {
 		return err
 	}
 	if err := b.session.checkMemory(b.core(), info); err != nil {

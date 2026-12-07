@@ -33,8 +33,9 @@ bench ECMs at 300 µs per frame.
 - These settings under Settings, Scripts:
   - **Enabled** on;
   - **Allow reflash** on;
-  - **max runtime** at least 600000 ms for standalone verification, 900000 ms
-    for dry-run-first writing (including the authorization wait), and 1200000 ms to read. A verify run or a read never
+  - **max runtime** at least 600000 ms for standalone verification or writing,
+    and 1200000 ms to read. The app asks for write authorization before starting
+    the programming job. A verify run or a read never
     commits, so the whole run counts against the budget. The ECU sends one consecutive frame
     about every 3 ms whatever the flow control asks, 115 ms for each 250-byte block, so a
     2 MiB engine read takes about 16 minutes on the WiCAN as over any adapter.
@@ -65,8 +66,10 @@ yotaflash wican write -device <wican-ip> -image "cuw/T-0022-20 - 04B33.cuw" -mod
   flash (`17`). Nothing is erased. `-verify any` also accepts status `02`, a difference, which
   still proves the transfer. Both parts can be checked in one powered session:
   engine first, then TCM, with each completed comparison closed by an acknowledged
-  `65`. The web UI then waits for its five-second write authorization and continues
-  in the same session. Standalone CLI verification remains read-only.
+  `65`. The web UI's standalone dry run requests one native 4 KiB comparison at a time and
+  renders a compact match/different/not-checked map; it remains read-only and does not use
+  that slower detail mode for a write's preflight. Standalone CLI verification remains
+  read-only.
 - **`write`** asks you to type WRITE. It saves the job next to the CUW for a recovery.
   `flash_commit()` comes just before the first erase. Leave out `-module` to program every part
   of the CUW, the TCM first.
@@ -74,7 +77,11 @@ yotaflash wican write -device <wican-ip> -image "cuw/T-0022-20 - 04B33.cuw" -mod
   same staged files. Without `-force` it runs only while the WiCAN holds a failed write's lock
   and the ECU isn't reported untouched. It asks whether the ECM stayed powered:
   - **yes:** it reaches the logged-in loader with a status poll;
-  - **no:** it logs in once to the loader that a blank application leaves running. That loader
+  - **no:** it prepares ignition control and the gateway, then unlocks and arms any
+    healthy application. A dead engine does not prevent preparation of a healthy TCM,
+    and a dead TCM does not prevent preparation of a healthy engine. Only session
+    silence is optional; refusals stop recovery before erase. It then logs in once
+    to the loader that a blank application leaves running. That loader
     may name the installed calibration, the destination, or nothing. Nobody knows yet which
     password such a loader takes after an update, so the single login sends the installed one
     (`-password installed`, the default). If that gets no answer, nothing is erased; after the

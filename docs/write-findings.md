@@ -99,6 +99,9 @@ compression. The separate first header block is compressed without that transfor
 - Native CheckID and programming pair `0x001` → `0x002`.
 - Gateway entry traffic uses `0x750` / `0x758` for the initial probe and
   `0x720` for `A0 27`. The standalone bench flow tolerates no gateway response.
+  A responding legacy gateway requires the complete
+  [CUW gateway authentication and mode change](gateway-programming.md), not
+  just the seed request. This newly recovered path is virtual-tested only.
 - The Go backend handles ISO-TP segmentation and flow control above the
   frame-level CAN transport.
 
@@ -120,7 +123,8 @@ The bench loader entry then uses the following diagnostic payloads. The
 transport adds ISO-TP framing.
 
 ```text
-750  5F 02 27 51 [padding]        extended-address gateway probe shown as a CAN frame
+750/758 AE E9                    cancel automatic ignition-off when supported
+750/758 AE 5F                    gateway preparation (see linked sequence above)
 700  10 02                        enter programming session
 708  50 02 …
 700  27 01                        request seed
@@ -133,9 +137,25 @@ transport adds ISO-TP framing.
 
 The timed sequence also addresses any supported auxiliary diagnostic responder.
 The writer checks that application broadcasts on `0x1C4` have stopped. A
-recovery attempt can enter the native loader directly when the application
-fails to boot. If the application is running, Go checks its metadata and
-uses the normal loader entry.
+recovery attempt can enter the target's native loader directly when its
+application fails to boot. It still prepares E9 and the gateway, requests
+programming sessions from both cores, and unlocks/arms whichever applications
+answer. This handles a dead engine with a healthy TCM, or the reverse. Only
+session silence is tolerated; explicit refusals and transport errors stop the
+attempt. A normal write continues to require the engine and target application.
+
+If the target application is running, Go checks its metadata before loader
+entry. Recovery also probes the engine diagnostic address after a quiet boot
+window, so an adapter filtering `0x1C4` does not bypass that preflight. The
+journal's target, permitted identity, password and memory-map checks still
+apply before erase. Recovery starts the journaled image again from erase.
+
+This preparation follows the captured PCMFlash recovery with a fully erased
+engine and healthy TCM. Virtual tests cover both engine sizes, TCM recovery,
+raw CAN and adapter-managed ISO-TP, full post-boot readback, and failures before
+erase. It does not make an unreachable native loader recoverable. WiCAN's
+power-cycled recovery uses the same preparation; its still-powered branch
+keeps the existing loader session and does not re-arm or re-authenticate.
 
 ## CheckID and memory gate
 
@@ -222,12 +242,19 @@ overshoot does not add up, and falls back to the current time if sending runs mo
 5 ms late. WiCAN's SLCAN firmware drops a frame its 100-frame TX queue cannot take without
 reporting it, so a burst must not get far ahead of the bus.
 
-The web UI's full dry run reads both installed identities before arming once,
-compares the engine and then the TCM with `17`, and closes each completed
-comparison with `65` (requiring `3C`). A 500 ms pause separates loader sessions.
-After the five-second write authorization, it logs in afresh using the retained
-identities; no second arm or power cycle is required. CUW writes retain Toyota's
-TCM-first order.
+The web UI's standalone dry run reads both installed identities before arming
+once, then compares engine and TCM with `17`. It sends `65` (requiring `3C`) and
+waits 500 ms after each comparison. The job ends without erase or a write offer;
+power-cycle before another operation.
+
+Writing is a separate action with fresh preparation and a five-second hold.
+No pre-write comparison runs. CUW updates write and verify the TCM, close it,
+then log into the already-armed engine loader to write and verify the engine.
+
+The earlier retained-loader dry-run-to-write flow passed Go/Berry tests and a
+same-calibration 04B33/04072 bare-bench reflash on December 5, 2026. It was not
+validated through the truck's gateway. The app no longer uses that flow; the
+remaining core switch and login are still required by Toyota's write sequence.
 
 On December 4, 2026, the 04B04/04014 bench ECM completed all 384 engine and 320
 TCM records over adapter-managed J2534 ISO-TP. Both cores acknowledged `65` and

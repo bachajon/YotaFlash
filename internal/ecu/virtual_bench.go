@@ -15,11 +15,16 @@ import (
 
 // BenchConfig is the vehicle a VirtualBench presents.
 type BenchConfig struct {
-	Engine   []byte          // engine flash, 1.5 or 2 MiB
-	Identity VirtualIdentity // VIN, hardware and the transmission core (its flash in Identity.Gearbox)
-	Gateway  bool            // a central gateway answers on 0x750/0x758 with extended addressing (AE 5F)
-	Write    bool            // the arm routine starts the native loader, so a write plays along in memory
-	Faults   *VirtualFaults  // trouble codes, shared with whoever else reports them; nil starts from the bench capture
+	Engine   []byte                 // engine flash, 1.5 or 2 MiB
+	Identity VirtualIdentity        // VIN, hardware and the transmission core (its flash in Identity.Gearbox)
+	Gateway  bool                   // a central gateway answers on 0x750/0x758 with extended addressing (AE 5F)
+	Ignition *VirtualIgnitionConfig // optional E9 ignition-off cancellation responder
+	Write    bool                   // the arm routine starts the native loader, so a write plays along in memory
+	Faults   *VirtualFaults         // trouble codes, shared with whoever else reports them; nil starts from the bench capture
+	// StartErased cold-boots one core after full code erase, before its first
+	// data record. The source image supplies geometry and the retained header
+	// password. This does not model a partly rewritten reset vector.
+	StartErased string // empty, engine or transmission
 }
 
 // BenchMessage is one reassembled message on the virtual bus.
@@ -61,19 +66,22 @@ type BenchObserver interface {
 // 80 on 0x720): it decodes the records it receives and commits the image to
 // memory only.
 type VirtualBench struct {
-	mu          sync.Mutex
-	app         *Virtual
-	gateway     bool
-	write       bool
-	cores       []*benchCore // the engine, then the transmission core when present
-	gatewayOpen bool
-	pulses      int  // A0 27 handshakes since the last power cycle
-	latch       bool // the programming-abort latch; only a power cycle clears it
-	observer    BenchObserver
-	onWrite     func(module string, image []byte)
-	ports, open int
-	events      []string // events raised while a message is handled, logged after it
-	after       []func() // callbacks to run once the bench is unlocked
+	mu             sync.Mutex
+	app            *Virtual
+	gateway        bool
+	write          bool
+	cores          []*benchCore // the engine, then the transmission core when present
+	gatewayOpen    bool
+	gatewayState   virtualGateway
+	ignition       *virtualIgnition
+	ignitionConfig *VirtualIgnitionConfig
+	pulses         int  // A0 27 handshakes since the last power cycle
+	latch          bool // the programming-abort latch; only a power cycle clears it
+	observer       BenchObserver
+	onWrite        func(module string, image []byte)
+	ports, open    int
+	events         []string // events raised while a message is handled, logged after it
+	after          []func() // callbacks to run once the bench is unlocked
 }
 
 type benchCore struct {
@@ -108,12 +116,28 @@ func NewVirtualBench(cfg BenchConfig) (*VirtualBench, error) {
 	if cfg.Identity.Gearbox != nil && len(cfg.Identity.Gearbox) != tcmSize {
 		return nil, fmt.Errorf("the transmission image must be %#x bytes, not %#x", tcmSize, len(cfg.Identity.Gearbox))
 	}
+	if cfg.StartErased != "" {
+		if cfg.StartErased != "engine" && cfg.StartErased != "transmission" {
+			return nil, fmt.Errorf("start_erased must be engine or transmission")
+		}
+		if !cfg.Write {
+			return nil, fmt.Errorf("start_erased requires virtual writes enabled")
+		}
+		if cfg.StartErased == "transmission" && (!cfg.Identity.TCM || cfg.Identity.Gearbox == nil) {
+			return nil, fmt.Errorf("start_erased transmission requires a TCM image")
+		}
+	}
 	app := NewVirtual(cfg.Engine)
 	app.SetIdentity(cfg.Identity)
 	if cfg.Faults != nil {
 		app.Faults = cfg.Faults
 	}
 	b := &VirtualBench{app: app, gateway: cfg.Gateway, write: cfg.Write}
+	if cfg.Ignition != nil {
+		c := *cfg.Ignition
+		b.ignitionConfig = &c
+		b.ignition = &virtualIgnition{config: c}
+	}
 	b.cores = append(b.cores, &benchCore{name: "engine", tx: 0x700, rx: 0x708, loaderTx: 1, loaderRx: 2,
 		seed: engineSeed, flash: app.image, size: len(app.image), session: 1})
 	if app.id.TCM {
@@ -123,6 +147,13 @@ func NewVirtualBench(cfg BenchConfig) (*VirtualBench, error) {
 	for _, c := range b.cores {
 		if c.flash != nil {
 			c.password = bytes.Clone(c.flash[0x1004:0x1008])
+		}
+		if c.name == cfg.StartErased {
+			for i := range c.flash {
+				c.flash[i] = 0xff
+			}
+			c.blank = true
+			c.loader = &benchLoader{core: c}
 		}
 	}
 	return b, nil
@@ -200,6 +231,10 @@ func (b *VirtualBench) PowerCycle() {
 	b.mu.Lock()
 	defer b.unlock()
 	b.gatewayOpen, b.pulses, b.latch = false, 0, false
+	b.gatewayState = virtualGateway{}
+	if b.ignitionConfig != nil {
+		b.ignition = &virtualIgnition{config: *b.ignitionConfig}
+	}
 	b.app.extended, b.app.tcmExtended, b.app.vinWritten = false, false, false
 	b.event(0, "power cycle: cold boot, the abort latch and every unlock cleared")
 	for _, c := range b.cores {
@@ -395,7 +430,7 @@ func (b *VirtualBench) arm(p *BenchPort, c *benchCore) (string, []benchReply) {
 		b.raise("the %s arm was accepted, but the abort latch is set: the application warm-reboots instead of starting the loader. Power-cycle the virtual ECM to clear it.", c.name)
 		c.reset()
 	case b.gateway && !b.gatewayOpen:
-		b.failArm(c, "without the gateway unlock (27 51 to 0x750, AE 5F)")
+		b.failArm(c, "without gateway authentication and programming mode (27 51/52, 10 60)")
 	case b.pulses < 3:
 		b.failArm(c, fmt.Sprintf("after %d of the 3 gateway handshakes (A0 27 on 0x720)", b.pulses))
 	default:
@@ -419,32 +454,26 @@ func (b *VirtualBench) setLatch(format string, args ...any) {
 	}
 }
 
-// gatewayRequest answers the central gateway at extended address 5F. The
-// bench ECM has no gateway; 67 51 is this simulator's answer to the unlock.
+// gatewayRequest requires a complete legacy CUW authentication and mode change.
 func (b *VirtualBench) gatewayRequest(ae int, req []byte) (string, []benchReply) {
+	if ae == 0xe9 && b.ignition != nil {
+		return "E9 ignition control", []benchReply{{0x758, 0xe9, b.ignition.request(req)}}
+	}
 	if !b.gateway {
 		return "no reply: this vehicle has no central gateway (the bench ECM has none)", nil
 	}
 	if ae != 0x5f {
 		return fmt.Sprintf("no module at extended address %02X", ae), nil
 	}
-	reply := func(data ...byte) []benchReply { return []benchReply{{0x758, 0x5f, data}} }
-	switch {
-	case len(req) == 2 && req[0] == 0x27 && req[1] == 0x51:
-		if !b.gatewayOpen {
-			b.raise("gateway unlocked (27 51 over extended addressing): flashing can arm")
-		}
-		b.gatewayOpen = true
-		return "", reply(0x67, 0x51)
-	case req[0] == 0x3e:
-		if len(req) == 2 && req[1]&0x80 != 0 {
-			return "", nil
-		}
-		return "", reply(0x7e, 0)
-	case len(req) == 2 && req[0] == 0x10:
-		return "", reply(0x50, req[1], 0, 0x32, 1, 0xf4)
+	if b.ignition.blocksGateway() && !gatewayPresenceProbe(req) {
+		return "test ordering gate: E9 preparation is incomplete", nil
 	}
-	return "", reply(0x7f, req[0], 0x11)
+	r := b.gatewayState.request(req)
+	if b.gatewayState.open && !b.gatewayOpen {
+		b.raise("gateway authenticated and in programming mode")
+	}
+	b.gatewayOpen = b.gatewayState.open
+	return "", []benchReply{{0x758, 0x5f, r}}
 }
 
 // handshake takes the gateway handshake A0 27 and Toyota's end of
@@ -519,16 +548,24 @@ func (b *VirtualBench) disconnect(p *BenchPort) {
 
 // benchLoader plays along with the native loader protocol of one core.
 type benchLoader struct {
-	core     *benchCore
-	loggedIn bool
-	mode     string // "", "header", "flash" or "verify"
-	erased   bool
-	record   []byte // record being received
-	length   int    // its size from the ZV header
-	poll     bool   // a piece arrived: the next 50 is its status poll, not record data
-	written  [][]byte
-	verified int
-	done     bool // a write was committed
+	core           *benchCore
+	loggedIn       bool
+	mode           string // "", "header", "flash" or "verify"
+	erased         bool
+	record         []byte // record being received
+	length         int    // its size from the ZV header
+	poll           bool   // a piece arrived: the next 50 is its status poll, not record data
+	written        [][]byte
+	partial        bool // the current write is a selected native-record patch
+	writeFirst     int
+	writeLast      int
+	patchPages     map[int]bool
+	verifyExpected [][]byte // installed records when 17 is used before a write
+	verifyFirst    int
+	verifyCount    int
+	mismatch       bool
+	verified       int
+	done           bool // a write was committed
 }
 
 func (l *benchLoader) reply(msgs ...[]byte) []benchReply {
@@ -540,10 +577,17 @@ func (l *benchLoader) reply(msgs ...[]byte) []benchReply {
 }
 
 // memoryInfo is GetMemoryInfo: the inclusive end address of the core's
-// flash and the bench ECM's format trailer (04 97 01: transformed ZV).
+// flash and its captured format trailer. The low bits differ by core/size;
+// all three captured variants use transformed ZV (bit 7 set).
 func (c *benchCore) memoryInfo() []byte {
 	end := c.size - 1
-	return []byte{0, 0, 0, byte(end >> 16), byte(end >> 8), byte(end), 4, 0x97, 1}
+	format := byte(0x97)
+	if c.name == "transmission" {
+		format = 0x9e
+	} else if c.size == 0x180000 {
+		format = 0x9c
+	}
+	return []byte{0, 0, 0, byte(end >> 16), byte(end >> 8), byte(end), 4, format, 1}
 }
 
 func (c *benchCore) identity() []byte {
@@ -572,7 +616,11 @@ func (l *benchLoader) request(b *VirtualBench, req []byte) (string, []benchReply
 	// Every piece is followed by status polls (50) until the loader reports done.
 	if l.poll && len(req) == 1 && req[0] == 0x50 {
 		l.poll = false
-		return "status poll: done (00)", l.reply(loaderAck, []byte{0}, loaderAck)
+		status := byte(0)
+		if l.mode == "verify" && l.mismatch && l.verified >= l.verifyCount {
+			status = 0x02
+		}
+		return fmt.Sprintf("status poll: done (%02X)", status), l.reply(loaderAck, []byte{status}, loaderAck)
 	}
 	if l.record != nil {
 		return l.piece(b, req), l.reply(loaderAck)
@@ -585,9 +633,13 @@ func (l *benchLoader) request(b *VirtualBench, req []byte) (string, []benchReply
 		l.record = []byte{}
 		return l.piece(b, req), l.reply(loaderAck)
 	case len(req) == 1 && req[0] == 0x3c:
-		return "acknowledge the loader identity", l.reply(loaderAck)
-	case len(req) == 1 && (req[0] == 5 || req[0] == 0x75):
+		return "acknowledge the loader identity (no reply)", nil
+	case len(req) == 1 && req[0] == 5:
 		return fmt.Sprintf("probe %02X", req[0]), l.reply(loaderAck)
+	case len(req) == 1 && req[0] == 0x75:
+		// Captured 04B33 loaders refuse this optional probe with FF. An ACK
+		// makes the diagnostic client wait for data instead of proceeding to 76.
+		return "optional probe 75 unsupported (FF); use GetMemoryInfo 76", l.reply([]byte{0xff})
 	case len(req) == 1 && req[0] == 0x76:
 		return "GetMemoryInfo", l.reply(loaderAck, c.memoryInfo(), loaderAck)
 	case len(req) == 1 && req[0] == 0x50:
@@ -595,8 +647,15 @@ func (l *benchLoader) request(b *VirtualBench, req []byte) (string, []benchReply
 	case len(req) == 6 && req[0] == 0x42:
 		return l.erase(b, req), l.reply(loaderAck)
 	case len(req) == 6 && req[0] == 0x17:
-		l.mode, l.verified = "verify", 0
-		return fmt.Sprintf("verify pass over records 0x%03X-0x%03X (17)", int(req[1])<<8|int(req[2]), int(req[3])<<8|int(req[4])), l.reply(loaderAck)
+		first, last := int(req[1])<<8|int(req[2]), int(req[3])<<8|int(req[4])
+		l.mode, l.verified, l.mismatch = "verify", 0, false
+		l.verifyFirst, l.verifyCount = first, last-first+1
+		if l.partial || len(l.written) == 0 {
+			_, l.verifyExpected = firmware.NativeRecords(c.flash, true)
+		} else {
+			l.verifyExpected = l.written
+		}
+		return fmt.Sprintf("verify pass over records 0x%03X-0x%03X (17)", first, last), l.reply(loaderAck)
 	case len(req) == 5 && req[0] == 0x55:
 		return l.finalize(b, req), l.reply(loaderAck)
 	case len(req) == 1 && req[0] == 0x65 && c.name == "transmission":
@@ -613,14 +672,25 @@ func (l *benchLoader) erase(b *VirtualBench, req []byte) string {
 		return fmt.Sprintf("erase the header page 0x%03X (PCMflash-style write)", final)
 	}
 	l.mode, l.written, l.verified, l.done, l.erased = "flash", nil, 0, false, true
+	l.writeFirst, l.writeLast = first, last
+	l.partial = first != 0 || last != final
+	if l.partial && l.patchPages == nil {
+		l.patchPages = make(map[int]bool)
+	}
 	if c.flash == nil {
 		c.flash = make([]byte, c.size)
 		b.app.id.Gearbox = c.flash
 	}
-	for i := range c.flash {
-		c.flash[i] = 0xff
+	if l.partial {
+		for i := first * firmware.PageSize; i < (last+1)*firmware.PageSize; i++ {
+			c.flash[i] = 0xff
+		}
+	} else {
+		for i := range c.flash {
+			c.flash[i] = 0xff
+		}
+		c.blank = true
 	}
-	c.blank = true
 	b.raise("%s code flash erased (in memory)", c.name)
 	return fmt.Sprintf("erase code flash pages 0x%03X-0x%03X", first, last)
 }
@@ -634,8 +704,11 @@ func (l *benchLoader) piece(b *VirtualBench, p []byte) string {
 	}
 	l.record = append(l.record, p...)
 	index := len(l.written)
+	if l.partial {
+		index = l.writeFirst + len(l.written)
+	}
 	if l.mode == "verify" {
-		index = l.verified
+		index = l.verifyFirst + l.verified
 	}
 	if len(l.record) < l.length {
 		return fmt.Sprintf("%s record %d: %d of %d bytes%s", l.kind(), index, len(l.record), l.length, extra)
@@ -653,19 +726,32 @@ func (l *benchLoader) piece(b *VirtualBench, p []byte) string {
 		return fmt.Sprintf("header record complete (%d bytes); a blank loader now expects password %X%s", len(record), c.password, extra)
 	case "verify":
 		l.verified++
-		same := index < len(l.written) && bytes.Equal(record, l.written[index])
+		same := index < len(l.verifyExpected) && bytes.Equal(record, l.verifyExpected[index])
+		l.mismatch = l.mismatch || !same
 		note := fmt.Sprintf("verify record %d matches the written one", index)
 		if !same {
 			note = fmt.Sprintf("verify record %d DIFFERS from the written one", index)
 		}
-		if l.verified == len(l.written) {
+		if l.verified == l.verifyCount {
 			note += "; verify pass complete"
 		}
 		return note + extra
 	}
+	if l.partial {
+		page, err := firmware.DecodeNativeRecord(record, index, c.size/firmware.PageSize, true)
+		if err != nil {
+			return fmt.Sprintf("patch record %d undecodable: %v%s", index, err, extra)
+		}
+		copy(c.flash[index*firmware.PageSize:], page)
+		l.patchPages[index] = true
+	}
 	l.written = append(l.written, record)
-	note := fmt.Sprintf("flash record %d complete (%d of %d)", index, len(l.written), c.size/firmware.PageSize)
-	if len(l.written) == c.size/firmware.PageSize {
+	total := c.size / firmware.PageSize
+	if l.partial {
+		total = l.writeLast - l.writeFirst + 1
+	}
+	note := fmt.Sprintf("flash record %d complete (%d of %d)", index, len(l.written), total)
+	if !l.partial && len(l.written) == c.size/firmware.PageSize {
 		b.raise("%s: all %d flash records received", c.name, len(l.written))
 	}
 	return note + extra
@@ -716,6 +802,18 @@ func (l *benchLoader) finalize(b *VirtualBench, req []byte) string {
 // end is Toyota's end of an update after the verify pass: 65 to the TCM's
 // loader, or 80 on 0x720 for any core still open.
 func (l *benchLoader) end(b *VirtualBench, what string) string {
+	if l.partial {
+		if l.mode != "verify" || l.verified != l.verifyCount || l.mismatch || len(l.patchPages) == 0 {
+			return what + " before a complete patch verify pass: nothing committed"
+		}
+		c := l.core
+		c.blank, l.done, l.erased = false, true, false
+		if len(c.flash) >= 0x1008 {
+			c.password = bytes.Clone(c.flash[0x1004:0x1008])
+		}
+		b.raise("%s selected records committed in memory; power-cycle the virtual ECM to run it.", c.name)
+		return fmt.Sprintf("%s; %s selected records committed in memory", what, c.name)
+	}
 	if l.mode != "verify" || l.verified != len(l.written) || len(l.written) == 0 {
 		return what + " before a complete verify pass: nothing committed"
 	}
@@ -831,7 +929,7 @@ func (b *VirtualBench) channel(id uint16, ae int) (tpChannel, bool) {
 		return tpChannel{benchKey{1, -1}, 1, 2, 8}, true
 	case id == 3 && loader(1):
 		return tpChannel{benchKey{3, -1}, 3, 4, 8}, true
-	case id == 0x750 && b.gateway && ae == 0x5f:
+	case id == 0x750 && (b.gateway && ae == 0x5f || b.ignition != nil && ae == 0xe9):
 		return tpChannel{benchKey{0x750, ae}, 0x750, 0x758, 0}, true
 	}
 	return tpChannel{}, false

@@ -108,6 +108,9 @@ func TestVirtualECUProfilesDriveSim(t *testing.T) {
 
 	call(t, h, "POST", "/api/vecu/profile/activate", `{"name":"Bench mule"}`, h.token, 200)
 	got := identifyFields(t, h, "sim://")
+	if got["Gateway"] != "Detected" {
+		t.Fatalf("saved profile gateway not detected: %v", got)
+	}
 	if got["VIN"] != mine.VIN || got["Hardware"] != "04L50" || got["Software"] != "8966304B3100_89663-04B31" {
 		t.Fatalf("sim:// identifies as %v", got)
 	}

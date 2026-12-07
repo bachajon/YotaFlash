@@ -8,6 +8,8 @@ package registry
 import (
 	_ "embed"
 	"encoding/json"
+	"slices"
+	"strings"
 	"sync"
 )
 
@@ -15,10 +17,11 @@ import (
 // Toyota ships it, the SHA-256 of the package, and the attachment that holds
 // this calibration.
 type CUWRef struct {
-	File        string `json:"file"`
-	SHA256      string `json:"sha256"`
-	Attachment  string `json:"attachment"`
-	ImageSHA256 string `json:"image_sha256,omitempty"` // SHA-256 of this decoded attachment
+	File               string `json:"file"`
+	SHA256             string `json:"sha256"`
+	Attachment         string `json:"attachment"`
+	ImageSHA256        string `json:"image_sha256,omitempty"`        // SHA-256 of this decoded attachment
+	ProgrammingProfile string `json:"programming_profile,omitempty"` // exact CUW configuration key, not inferred from hardware
 }
 
 // Entry is one known calibration.
@@ -28,6 +31,7 @@ type Entry struct {
 	Size     int      `json:"size"`             // image bytes
 	XDF      string   `json:"xdf,omitempty"`    // the bundled XDF that describes it
 	Images   []string `json:"images,omitempty"` // SHA-256 of verified plaintext images
+	CVNs     []string `json:"cvns,omitempty"`   // CVNs exposed by those images, display order
 	Updates  []string `json:"updates,omitempty"`
 	CUWs     []CUWRef `json:"cuws,omitempty"`
 	Hardware []string `json:"hardware,omitempty"` // DID 0105 forms, e.g. 04L01
@@ -101,6 +105,7 @@ func load() {
 				byCUW[ref.SHA256] = append(byCUW[ref.SHA256], e)
 			}
 		}
+		loadErr = loadGatewayProfiles()
 	})
 }
 
@@ -120,6 +125,25 @@ func ByImage(sha string) *Entry { load(); return byImage[sha] }
 // ByCUW identifies a CUW package by its SHA-256 (hex, lower case): the
 // calibrations it installs, or nil for an unknown package.
 func ByCUW(sha string) []*Entry { load(); return byCUW[sha] }
+
+// ByCVN identifies catalogued calibrations that expose cvn. CVNs are an index
+// into known images, not byte-for-byte proof; callers still need the image hash
+// and an appropriate verify pass before a selective write.
+func ByCVN(cvn, module string) []*Entry {
+	load()
+	cvn = strings.ToUpper(strings.TrimSpace(cvn))
+	var out []*Entry
+	for i := range calibrations {
+		e := &calibrations[i]
+		if module != "" && e.Module != module {
+			continue
+		}
+		if slices.Contains(e.CVNs, cvn) {
+			out = append(out, e)
+		}
+	}
+	return out
+}
 
 // Vehicles lists the known vehicles.
 func Vehicles() []Vehicle { load(); return vehicles }

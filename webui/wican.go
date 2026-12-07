@@ -421,7 +421,7 @@ func (b *backend) refusePending() error {
 }
 
 // startWiCAN starts a CUW update, or its dry run, on the WiCAN at device.
-func (b *backend) startWiCAN(w http.ResponseWriter, device string, src wicanjob.Source, dry bool, verify ...bool) {
+func (b *backend) startWiCAN(w http.ResponseWriter, device string, src wicanjob.Source, dry bool) {
 	c, device, err := b.wicanClient(device)
 	if err != nil {
 		failure(w, 400, err)
@@ -452,10 +452,9 @@ func (b *backend) startWiCAN(w http.ResponseWriter, device string, src wicanjob.
 		b.mu.Unlock()
 	}
 	job := b.newWiCANJob(c, device, dry, false, false)
-	job.preverify = !dry && (len(verify) == 0 || verify[0])
 	job.wican.bin = src.CUW == nil
 	go b.runWiCAN(job, src)
-	reply(w, 202, event{"job": job.id})
+	reply(w, 202, event{"job": job.id, "dry": dry})
 }
 
 // runWiCAN checks, identifies, confirms, stages and runs a CUW job on the WiCAN.
@@ -469,15 +468,11 @@ func (b *backend) runWiCAN(job *writeJob, src wicanjob.Source) {
 		mode = wicanjob.ModeVerify
 	}
 	stop := func(err error) {
-		if job.dryChecked && errors.Is(err, errWriteDeclined) {
-			job.publish(event{"type": "done", "dry": true, "cancelled": true, "wican": true, "msg": dryRunDeclinedMessage}, true, nil)
-			return
-		}
 		job.publish(event{"type": "error", "msg": "Stopped before anything was committed: " + err.Error() + ". Nothing was erased.",
 			"recoverable": false, "wican": true, "outcome": "nothing"}, true, nil)
 	}
 	job.phase("connect", "Checking the WiCAN at "+wr.device)
-	if err := wicanjob.Preflight(ctx, c, mode, !wr.dry && job.preverify); err != nil {
+	if err := wicanjob.Preflight(ctx, c, mode); err != nil {
 		stop(err)
 		return
 	}
@@ -517,7 +512,7 @@ func (b *backend) runWiCAN(job *writeJob, src wicanjob.Source) {
 		record = append(record, wicanChange{Module: ch.Module.Name, Installed: ch.Installed, Target: ch.Target,
 			SHA256: ch.Plan.SHA256, Bytes: ch.Plan.Bytes, Records: ch.Records})
 	}
-	if !wr.dry && !job.preverify {
+	if !wr.dry {
 		if err := job.confirmChanges(ctx, confirm); err != nil {
 			if job.stopRequested() {
 				err = errStoppedEarly
@@ -526,7 +521,7 @@ func (b *backend) runWiCAN(job *writeJob, src wicanjob.Source) {
 			return
 		}
 	}
-	job2 := wicanjob.Job{Mode: mode, Parts: parts, Dir: dir, DryRunFirst: !wr.dry && job.preverify}
+	job2 := wicanjob.Job{Mode: mode, Parts: parts, Dir: dir, DetailBlocks: wr.dry}
 	if wr.dry {
 		// a dry run of another image (a tune, an update) finds a difference
 		// (02) by design: it still proves the whole path, and erases nothing
@@ -644,7 +639,27 @@ func (b *backend) followWiCAN(ctx context.Context, job *writeJob, run, since int
 	phase := ""
 	var start time.Time
 	first, last, rate := 0, 0, 0.0
-	res, err := wr.client.Follow(ctx, run, since, 500*time.Millisecond, job.log, func(s wicanjob.Status) {
+	blockDone := map[string]int{}
+	blockTotal := map[string]int{}
+	blockProgress := b.blockProgress(job)
+	logf := func(line string) {
+		job.log(line)
+		if !wr.dry {
+			return
+		}
+		if module, total, ok := wicanjob.ParseBlockTotal(line); ok {
+			blockTotal[module] = total
+			blockDone[module] = 0
+			blockProgress(0, total)
+			return
+		}
+		module, _, statuses, ok := wicanjob.ParseBlockDiff(line)
+		if ok {
+			blockDone[module] += len(statuses)
+			blockProgress(blockDone[module], blockTotal[module])
+		}
+	}
+	res, err := wr.client.Follow(ctx, run, since, 500*time.Millisecond, logf, func(s wicanjob.Status) {
 		if s.Phase != phase {
 			phase = s.Phase
 			key, msg := wicanPhase(s.Phase, wr.dry)
@@ -671,47 +686,14 @@ func (b *backend) followWiCAN(ctx context.Context, job *writeJob, run, since int
 	b.finishWiCAN(job, res, err, rec)
 }
 
-// wicanRunPrompt keeps the script paused until the ordinary server-enforced
-// hold authorizes this exact staged plan. It also works after server restart:
-// the pending record retains the changes shown by the confirmation.
+// A job staged by an older app may pause after a combined dry run. End it
+// without writing; current app actions always start a fresh standalone job.
 func (b *backend) wicanRunPrompt(ctx context.Context, job *writeJob, rec *wicanRecord, text, choices string) (string, error) {
-	if text != wicanjob.DryRunReady {
-		return job.prompt(ctx, text, choices)
-	}
-	if choices != "write,cancel" || rec == nil || len(rec.Changes) == 0 || job.recover || job.wican.dry {
+	if text == wicanjob.DryRunReady {
+		job.log("This older combined dry run has ended. Power-cycle the ECM and choose Write ECU separately.")
 		return "cancel", nil
 	}
-	var confirm []ecu.Change
-	for _, ch := range rec.Changes {
-		confirm = append(confirm, ecu.Change{Module: ch.Module, Installed: ch.Installed,
-			Plan: firmware.Plan{Calibration: ch.Target, SHA256: ch.SHA256, Bytes: ch.Bytes}})
-	}
-	job.wican.bin = rec.BIN
-	job.dryChecked = true
-	job.phase("dry_complete", "Dry run complete; nothing erased. Hold for five seconds to authorize writing, or cancel to stop here.")
-	// Stop may arrive before ask has opened its confirmation channel. A child
-	// context unblocks ask in that race as well as during an open hold.
-	holdCtx, cancel := context.WithCancel(ctx)
-	defer cancel()
-	go func() {
-		select {
-		case <-job.wican.stop:
-			cancel()
-		case <-holdCtx.Done():
-		}
-	}()
-	if err := job.confirmChanges(holdCtx, confirm); err != nil {
-		job.log("Writing not authorized: " + err.Error())
-		return "cancel", nil
-	}
-	select {
-	case <-holdCtx.Done():
-		return "cancel", nil
-	case <-job.wican.stop:
-		return "cancel", nil
-	default:
-		return "write", nil
-	}
+	return job.prompt(ctx, text, choices)
 }
 
 // settle records how rec's run ended, and drops the record once nothing is
@@ -743,13 +725,14 @@ func (b *backend) settle(rec *wicanRecord, o wicanjob.Outcome, res wicanjob.Resu
 // finishWiCAN publishes how a WiCAN run ended and keeps or drops its record.
 func (b *backend) finishWiCAN(job *writeJob, res wicanjob.Result, err error, rec *wicanRecord) {
 	wr := job.wican
+	reports := wicanBlockReports(res.Log)
 	if err != nil {
 		if rec != nil {
 			rec.Outcome, rec.Error, rec.Phase = "lost", err.Error(), res.Phase
 			rec.Part = rec.partOfPhase(res.Phase)
 			job.keep(b, rec)
 		}
-		job.publish(event{"type": "error", "wican": true, "outcome": "lost", "recoverable": false,
+		job.publish(event{"type": "error", "wican": true, "dry": wr.dry, "reports": reports, "outcome": "lost", "recoverable": false,
 			"msg": lostText(job, fmt.Sprintf("Lost track of the run (%v). Last seen: lock %s, ECU %s, %s %d/%d",
 				err, res.Lock, res.ECU, res.Phase, res.Progress[0], res.Progress[1]))}, true, nil)
 		return
@@ -764,7 +747,7 @@ func (b *backend) finishWiCAN(job *writeJob, res wicanjob.Result, err error, rec
 		}
 	}
 	if res.OK && res.Phase == "dry-run-cancelled" {
-		job.publish(event{"type": "done", "dry": true, "cancelled": true, "wican": true, "recoverable": false,
+		job.publish(event{"type": "done", "dry": true, "cancelled": true, "reports": reports, "wican": true, "recoverable": false,
 			"outcome": "nothing", "msg": dryRunDeclinedMessage}, true, nil)
 		return
 	}
@@ -776,15 +759,71 @@ func (b *backend) finishWiCAN(job *writeJob, res wicanjob.Result, err error, rec
 		if wr.device == wicanVirtual && !wr.dry {
 			b.syncVirtual() // the virtual vehicle now holds what was written
 		}
-		job.publish(event{"type": "done", "msg": msg, "wican": true, "outcome": o.Step, "held": o.Held}, true, nil)
+		job.publish(event{"type": "done", "msg": msg, "dry": wr.dry, "reports": reports, "wican": true, "outcome": o.Step, "held": o.Held}, true, nil)
 		return
 	}
 	part := o.Part
 	if rec != nil {
 		part = rec.Part
 	}
-	job.publish(event{"type": "error", "msg": msg, "wican": true, "outcome": o.Step, "part": part, "held": o.Held,
+	job.publish(event{"type": "error", "msg": msg, "dry": wr.dry, "reports": reports, "wican": true, "outcome": o.Step, "part": part, "held": o.Held,
 		"recoverable": o.Step == "recover"}, true, nil)
+}
+
+// wicanBlockReports reconstructs the compact per-record map emitted by the
+// WiCAN's standalone detailed verify. The adapter logs ranges rather than one
+// line per 4 KiB record so its small ring buffer is not overwhelmed. Missing
+// records are deliberately left out; the browser renders them as unchecked.
+func wicanBlockReports(lines []string) []ecu.ThroughputReport {
+	type detail struct {
+		total  int
+		blocks []ecu.BlockComparison
+	}
+	var order []string
+	m := map[string]*detail{}
+	for _, line := range lines {
+		if module, total, ok := wicanjob.ParseBlockTotal(line); ok {
+			if m[module] == nil {
+				m[module] = &detail{}
+				order = append(order, module)
+			}
+			m[module].total = total
+			continue
+		}
+		module, first, statuses, ok := wicanjob.ParseBlockDiff(line)
+		if !ok {
+			continue
+		}
+		if m[module] == nil {
+			m[module] = &detail{}
+			order = append(order, module)
+		}
+		for page, status := range statuses {
+			block := ecu.BlockComparison{Page: first + page, Offset: (first + page) * firmware.PageSize, Bytes: firmware.PageSize}
+			switch status {
+			case 'M':
+				block.Status = "match"
+			case 'D':
+				block.Status = "different"
+			case 'E':
+				block.Status, block.Error = "error", "WiCAN dry-run block error"
+			}
+			m[module].blocks = append(m[module].blocks, block)
+		}
+	}
+	var reports []ecu.ThroughputReport
+	for _, module := range order {
+		d := m[module]
+		if d.total == 0 {
+			for _, block := range d.blocks {
+				if block.Page+1 > d.total {
+					d.total = block.Page + 1
+				}
+			}
+		}
+		reports = append(reports, ecu.ThroughputReport{Module: module, Records: d.total, Blocks: d.blocks})
+	}
+	return reports
 }
 
 // wicanMessage says what a run's outcome leaves the operator to do.
@@ -861,6 +900,8 @@ func wicanPhase(phase string, dry bool) (string, string) {
 		return "flash_started", label + ": writing the records"
 	case pass == "verify" && dry:
 		return "verifying", label + ": the loader compares every record with its flash (17); nothing is erased"
+	case pass == "verify blocks":
+		return "verifying", label + ": comparing each 4 KiB block (17); nothing is erased"
 	case pass == "verify":
 		return "verifying", label + ": the loader verifies every record (17)"
 	case pass == "load records":
@@ -1191,10 +1232,6 @@ func (b *backend) runWiCANRecover(job *writeJob, rec *wicanRecord, params map[st
 	defer job.cancel()
 	ctx, c := job.wican.ctx, job.wican.client
 	stop := func(err error) {
-		if job.dryChecked && errors.Is(err, errWriteDeclined) {
-			job.publish(event{"type": "done", "dry": true, "cancelled": true, "wican": true, "msg": dryRunDeclinedMessage}, true, nil)
-			return
-		}
 		job.publish(event{"type": "error", "msg": "Recovery not started: " + err.Error() + ".", "recoverable": true,
 			"wican": true, "outcome": rec.Outcome, "part": rec.Part}, true, nil)
 	}

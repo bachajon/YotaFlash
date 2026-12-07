@@ -18,6 +18,10 @@ type ThroughputSource struct {
 	Data          []byte
 	Records       [][]byte              // nil: encode Data
 	Progress      func(done, total int) // optional image-byte progress for UI clients
+	// BlockProgress reports completed native 4 KiB comparisons during a
+	// detailed verify. Unlike Progress, it advances only after a whole record
+	// has been checked, so callers can display discrete block progress.
+	BlockProgress func(done, total int)
 }
 
 // ThroughputPass is one verify-only pass (17) at one frame spacing.
@@ -32,6 +36,18 @@ type ThroughputPass struct {
 	Frames     int           `json:"frames"` // CAN frames sent, status polls included
 	Elapsed    time.Duration `json:"elapsed"`
 	Error      string        `json:"error,omitempty"`
+}
+
+// BlockComparison is the result of one native 4 KiB record comparison. Page is
+// the loader's record number, and Offset is its byte offset in the image. A
+// detailed dry run populates one entry per record; entries after a transport
+// failure are intentionally absent so callers can display them as unchecked.
+type BlockComparison struct {
+	Page   int    `json:"page"`
+	Offset int    `json:"offset"`
+	Status string `json:"status"` // match, different, or error
+	Bytes  int    `json:"bytes,omitempty"`
+	Error  string `json:"error,omitempty"`
 }
 
 // FrameTime is the average time per frame sent.
@@ -52,13 +68,105 @@ func (p ThroughputPass) BytesPerSecond() float64 {
 
 // ThroughputReport is what MeasureThroughput found.
 type ThroughputReport struct {
-	Module      string           `json:"module"`
-	Installed   string           `json:"installed"`
-	MemoryInfo  []byte           `json:"memoryInfo"`
-	Transformed bool             `json:"transformed"`
-	Records     int              `json:"records"`     // flash records in the image
-	RecordBytes int              `json:"recordBytes"` // their total size; an update streams them twice
-	Passes      []ThroughputPass `json:"passes"`
+	Module       string            `json:"module"`
+	Installed    string            `json:"installed"`
+	TargetCVN    string            `json:"targetCVN,omitempty"`
+	TargetSHA256 string            `json:"targetSHA256,omitempty"`
+	MemoryInfo   []byte            `json:"memoryInfo"`
+	Transformed  bool              `json:"transformed"`
+	Records      int               `json:"records"`     // flash records in the image
+	RecordBytes  int               `json:"recordBytes"` // their total size; an update streams them twice
+	Passes       []ThroughputPass  `json:"passes"`
+	Blocks       []BlockComparison `json:"blocks,omitempty"`
+}
+
+// VerifyPages compares only the selected native 4 KiB records with the
+// installed flash using loader command 17. It is intentionally narrower than
+// VerifyAll: a mismatch is reported on the individual pass and does not abort
+// the remaining selected pages, while transport and loader errors still stop
+// the probe. The loader is left open when this returns; no erase, write,
+// finalizer, application restart, or comparison-session close is sent.
+//
+// The page numbers are native record indexes, not byte offsets. For example,
+// page 1 covers 0x1000-0x1fff and page 0x52 covers 0x52000-0x52fff.
+func VerifyPages(ctx context.Context, link Link, m Module, source ThroughputSource, pages []int, notify func(string)) (ThroughputReport, error) {
+	return VerifyPagesWithOptions(ctx, link, m, source, pages, notify)
+}
+
+// VerifyPagesWithOptions is VerifyPages with the same optional stock-identity
+// resolver used by the normal writer. A caller that already has a trusted
+// matching image can supply it when a read-locked application refuses the
+// metadata reads needed to authenticate the loader.
+func VerifyPagesWithOptions(ctx context.Context, link Link, m Module, source ThroughputSource, pages []int, notify func(string), options ...ProgramOptions) (ThroughputReport, error) {
+	report := ThroughputReport{Module: m.Name}
+	if cvn, ok := firmware.CVN(source.Data); ok {
+		report.TargetCVN = cvn
+	}
+	if len(pages) == 0 {
+		return report, errors.New("no native records selected")
+	}
+	if len(source.Data) == 0 || !m.Sized(len(source.Data)) {
+		return report, fmt.Errorf("a %d-byte image is not a %s image", len(source.Data), m.Name)
+	}
+	seen := make(map[int]bool, len(pages))
+	for _, page := range pages {
+		if page < 0 || page >= len(source.Data)/firmware.PageSize {
+			return report, fmt.Errorf("native record %#x is outside the %d-record image", page, len(source.Data)/firmware.PageSize)
+		}
+		if seen[page] {
+			return report, fmt.Errorf("native record %#x was selected more than once", page)
+		}
+		seen[page] = true
+	}
+
+	// This probe is a fingerprinting tool: a page mismatch is useful data, not
+	// a reason to stop before checking the other selected pages.
+	source.AllowMismatch = true
+	if link == nil {
+		return report, errors.New("page verification requires a transport")
+	}
+	counter := &countingLink{Link: link}
+	b := programmingBus{ctx: ctx, link: counter, module: m, fast: simulated(link), notify: notify, stockLookup: stockLookup(options)}
+	installed, err := b.readInstalled(len(source.Data))
+	if err != nil {
+		return report, fmt.Errorf("installed %s: %w", m.Label(), err)
+	}
+	report.Installed = installed.calibration()
+	if notify != nil {
+		notify("arming")
+	}
+	if err = b.arm(); err != nil {
+		return report, fmt.Errorf("arm loader: %w", err)
+	}
+	if notify != nil {
+		notify("login")
+	}
+	if err = b.login(installed.password(), []string{installed.calibration()}); err != nil {
+		return report, err
+	}
+	info, err := b.comparisonMemory(len(source.Data))
+	if err != nil {
+		return report, err
+	}
+	report.MemoryInfo, report.Transformed = info, info[7]&0x80 != 0
+	records := source.Records
+	if records == nil {
+		_, records = firmware.NativeRecords(source.Data, report.Transformed)
+	} else if !report.Transformed {
+		return report, errors.New("CUW records need a loader that takes transformed ZV; use the BIN")
+	}
+	report.Records = len(records)
+	for _, record := range records {
+		report.RecordBytes += len(record)
+	}
+	for _, page := range pages {
+		p, passErr := b.measureVerify(counter, source, records, 0, page, page)
+		report.Passes = append(report.Passes, p)
+		if passErr != nil {
+			return report, passErr
+		}
+	}
+	return report, nil
 }
 
 // UpdateEstimate is how long a CUW-style update (write and verify passes)

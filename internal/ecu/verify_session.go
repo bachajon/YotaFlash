@@ -22,17 +22,19 @@ type VerifyTarget struct {
 }
 
 // VerifySession is a single-use proof that VerifyAll completed every comparison
-// and closed every loader on this link. Its zero value is not valid. Populate it
+// and retained the final loader on this link. Its zero value is not valid. Populate it
 // inside ProgramBIN/ProgramCUW's confirm callback, before asking for approval.
 // Keep the same open link and powered boot through programming. Like Link, a
 // session must not be used concurrently. Copies share the single-use proof.
 type VerifySession struct{ state *verifiedSession }
 
 type verifiedSession struct {
-	mu      sync.Mutex
-	used    bool
-	link    Link
-	targets map[string]verifiedTarget
+	mu       sync.Mutex
+	used     bool
+	accepted bool
+	link     Link
+	targets  map[string]verifiedTarget
+	held     string // final comparison; must be the first module programmed
 }
 
 type verifiedTarget struct {
@@ -45,6 +47,7 @@ func (s *VerifySession) invalidate() {
 	if s != nil && s.state != nil {
 		s.state.mu.Lock()
 		s.state.used = true
+		s.state.accepted = false
 		s.state.mu.Unlock()
 	}
 }
@@ -70,8 +73,9 @@ func targetHash(source ThroughputSource) [32]byte {
 }
 
 // consume compares with the writer's pre-arm metadata, since diagnostic reads
-// are unavailable after VerifyAll arms the loaders. Fresh login and memory
-// checks still follow before any write. A failed validation burns the proof too.
+// are unavailable after VerifyAll arms the loaders. The final comparison's
+// login and checked memory map remain valid for the same powered session.
+// A failed validation burns the proof too.
 func (s *VerifySession) consume(ctx context.Context, link Link, targets []VerifyTarget, installed []metadata) error {
 	if s == nil || s.state == nil {
 		return errors.New("verify session is empty or incomplete")
@@ -92,6 +96,9 @@ func (s *VerifySession) consume(ctx context.Context, link Link, targets []Verify
 	if len(targets) != len(v.targets) || len(installed) != len(targets) {
 		return errors.New("verify session targets differ")
 	}
+	if len(targets) == 0 || targets[0].Module.Name != v.held {
+		return errors.New("verify session retained loader differs from the first write target")
+	}
 	seen := make(map[string]bool)
 	for i, target := range targets {
 		proof, ok := v.targets[target.Module.Name]
@@ -103,7 +110,23 @@ func (s *VerifySession) consume(ctx context.Context, link Link, targets []Verify
 			return fmt.Errorf("verify session %s installed identity differs", target.Module.Name)
 		}
 	}
+	v.accepted = true
 	return nil
+}
+
+// retainedMemory is available after consume validates the link, complete
+// targets and installed metadata. It avoids restarting CheckID after approval.
+// It cannot establish that hardware stayed powered during confirmation.
+func (s *VerifySession) retainedMemory(m Module) []byte {
+	if s == nil || s.state == nil {
+		return nil
+	}
+	s.state.mu.Lock()
+	defer s.state.mu.Unlock()
+	if !s.state.accepted || s.state.held != m.Name {
+		return nil
+	}
+	return bytes.Clone(s.state.targets[m.Name].memory)
 }
 
 func sameMetadata(a, b metadata) bool {
@@ -165,14 +188,20 @@ func verifyTargets(targets []VerifyTarget) ([]VerifyTarget, error) {
 	return out, nil
 }
 
+func detailedVerify(options []ProgramOptions) bool {
+	return len(options) > 0 && options[0].Detailed
+}
+
 // VerifyAll reads all targets' installed metadata before arming once, then
-// compares each entire image, engine first. Each comparison ends with native
-// 65, a required 3C ACK and a 500 ms pause, including the last core. No flash
+// compares each entire image, engine first. Core switches end with native
+// 65, a required 3C ACK and a 500 ms pause. With session != nil, the final
+// loader stays open for confirmation and the subsequent write. A standalone
+// dry run (session == nil) closes the final loader too. No flash
 // erase, write, application restart or power cycle is performed. AllowMismatch
 // accepts only status 02 at the end of the complete stream with its closing ACK.
 // Reports are returned in comparison order, including a failed pass when present.
 // session may be nil for a standalone dry run; otherwise it is filled only after
-// every target and close succeeds. Errors invalidate any previous proof.
+// every target and required close succeeds. Errors invalidate any previous proof.
 func VerifyAll(ctx context.Context, link Link, targets []VerifyTarget, session *VerifySession, notify func(module Module, note string), options ...ProgramOptions) ([]ThroughputReport, error) {
 	session.invalidate()
 	if session != nil {
@@ -205,7 +234,13 @@ func VerifyAll(ctx context.Context, link Link, targets []VerifyTarget, session *
 			return nil, fmt.Errorf("the %s runs %s: verify the installed calibration's own image", b.module.Label(), installed.calibration())
 		}
 		proof.targets[b.module.Name] = verifiedTarget{hash: targetHash(target.Source), installed: installed}
-		reports[i] = ThroughputReport{Module: b.module.Name, Installed: installed.calibration()}
+		report := ThroughputReport{Module: b.module.Name, Installed: installed.calibration()}
+		if cvn, ok := firmware.CVN(target.Source.Data); ok {
+			report.TargetCVN = cvn
+		}
+		imageSum := sha256.Sum256(target.Source.Data)
+		report.TargetSHA256 = fmt.Sprintf("%x", imageSum)
+		reports[i] = report
 	}
 	// arm requires the TCM to answer whenever it is among the targets.
 	b.module = targets[len(targets)-1].Module
@@ -242,16 +277,62 @@ func VerifyAll(ctx context.Context, link Link, targets []VerifyTarget, session *
 		for _, record := range records {
 			r.RecordBytes += len(record)
 		}
-		p, err := b.measureVerify(counter, target.Source, records, 0, 0, len(records)-1)
-		r.Passes = append(r.Passes, p)
-		if err != nil {
-			return reports[:i+1], err
+		if detailedVerify(options) {
+			if target.Source.BlockProgress != nil {
+				target.Source.BlockProgress(0, len(records))
+			}
+			for page := range records {
+				blockSource := target.Source
+				// Progress from measureVerify is relative to the one-record
+				// request. Translate it back to the complete image so the UI's
+				// bar does not jump back to zero for every block.
+				blockSource.Progress = func(done, _ int) {
+					if target.Source.Progress == nil {
+						return
+					}
+					absolute := page*firmware.PageSize + min(done, firmware.PageSize)
+					target.Source.Progress(absolute, len(target.Source.Data))
+				}
+				p, passErr := b.measureVerify(counter, blockSource, records, 0, page, page)
+				r.Passes = append(r.Passes, p)
+				block := BlockComparison{Page: page, Offset: page * firmware.PageSize, Bytes: firmware.PageSize, Status: "match"}
+				if p.Mismatch {
+					block.Status = "different"
+				}
+				if passErr != nil {
+					block.Status = "error"
+					block.Error = passErr.Error()
+				}
+				r.Blocks = append(r.Blocks, block)
+				if b.notify != nil {
+					b.notify(fmt.Sprintf("verify block 0x%03X %s", page, block.Status))
+				}
+				if passErr != nil {
+					return reports[:i+1], passErr
+				}
+				if target.Source.BlockProgress != nil {
+					target.Source.BlockProgress(page+1, len(records))
+				}
+			}
+		} else {
+			p, passErr := b.measureVerify(counter, target.Source, records, 0, 0, len(records)-1)
+			r.Passes = append(r.Passes, p)
+			if passErr != nil {
+				return reports[:i+1], passErr
+			}
 		}
-		if b.notify != nil {
-			b.notify("closing")
-		}
-		if err := b.closeComparison(); err != nil {
-			return reports[:i+1], err
+		if session != nil && i == len(targets)-1 {
+			proof.held = b.module.Name
+			if b.notify != nil {
+				b.notify("holding loader open for write confirmation")
+			}
+		} else {
+			if b.notify != nil {
+				b.notify("closing")
+			}
+			if err := b.closeComparison(); err != nil {
+				return reports[:i+1], err
+			}
 		}
 		entry.memory = bytes.Clone(info)
 		proof.targets[b.module.Name] = entry
@@ -265,8 +346,7 @@ func VerifyAll(ctx context.Context, link Link, targets []VerifyTarget, session *
 	return reports, nil
 }
 
-// closeComparison is required even for the final core: a later authorized
-// write starts with a fresh login, after the same settling time as a core switch.
+// closeComparison releases a core for a switch, or ends a standalone dry run.
 func (b programmingBus) closeComparison() error {
 	if err := b.command([]byte{0x65}, 5*time.Second); err != nil {
 		return fmt.Errorf("close %s verify: %w", b.core().Name, err)

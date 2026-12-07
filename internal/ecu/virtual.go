@@ -15,16 +15,18 @@ import (
 
 // Virtual models the Gen-2 engine diagnostics at the CAN-frame boundary.
 type Virtual struct {
-	image       []byte
-	extended    bool
-	request     []byte
-	requestSize int
-	vinWritten  bool
-	reply       []byte
-	queue       []Frame
-	rx          uint16 // reply ID of the request in progress
-	id          VirtualIdentity
-	tcmExtended bool // the transmission core's extended session, for its reads
+	Gateway      bool // read-only identification can discover the profile's gateway
+	gatewayState virtualGateway
+	image        []byte
+	extended     bool
+	request      []byte
+	requestSize  int
+	vinWritten   bool
+	reply        []byte
+	queue        []Frame
+	rx           uint16 // reply ID of the request in progress
+	id           VirtualIdentity
+	tcmExtended  bool // the transmission core's extended session, for its reads
 	// The learned-value resets: the engine's routine 0x1183 has run; the
 	// TCM's 0x1187 has started and answers "running" this many more times.
 	engineReset, tcmReset bool
@@ -94,6 +96,15 @@ func (v *Virtual) gearboxID() string {
 	return capturedGearboxID
 }
 
+// calibrationIDReply matches the captured F181 response on both cores:
+// one ID in a fixed 16-byte, zero-padded slot. CUW expects the full slot.
+func calibrationIDReply(id string) []byte {
+	reply := make([]byte, 4+16)
+	copy(reply, []byte{0x62, 0xf1, 0x81, 1})
+	copy(reply[4:], id)
+	return reply
+}
+
 // PartNumber is the calibration part number in the ROM metadata block at
 // 0x1000 ("89663-04B31-     " at offset 12 becomes 89663-04B31), or "" if
 // it is not printable.
@@ -140,6 +151,12 @@ func VirtualImage(size int) []byte {
 }
 
 func (v *Virtual) Send(f Frame) error {
+	if f.ID == 0x750 && len(f.Data) == 8 {
+		if v.Gateway {
+			v.queue = append(v.queue, v.gatewayState.frames(f.Data)...)
+		}
+		return nil
+	}
 	if f.ID != requestID && f.ID != gearbox.tx && f.ID != obd.tx && f.ID != obd.flow || len(f.Data) != 8 {
 		return fmt.Errorf("virtual ECU: invalid CAN frame")
 	}
@@ -277,7 +294,7 @@ func (v *Virtual) answerGearbox(req []byte) []byte {
 		v.tcmExtended = req[1] == 3
 		return []byte{0x50, req[1], 0, 0x32, 1, 0xf4}
 	case len(req) == 3 && req[0] == 0x22 && req[1] == 0xf1 && req[2] == 0x81:
-		return append(append([]byte{0x62, 0xf1, 0x81, 1}, v.gearboxID()...), 0, 0, 0, 0)
+		return calibrationIDReply(v.gearboxID())
 	case len(req) == 2 && req[0] == 0x3e && req[1] == 0:
 		return []byte{0x7e, 0}
 	case req[0] == 0x23 && v.id.MemoryReadNRC != 0:
@@ -401,8 +418,8 @@ func (v *Virtual) answerEngine(req []byte) []byte {
 	case 0x22:
 		if len(req) == 3 {
 			did := binary.BigEndian.Uint16(req[1:])
-			if did == 0xf181 { // count, ID, terminator, as the truck's ECM sends it
-				reply = append(append([]byte{0x62, 0xf1, 0x81, 1}, v.calibrationID()...), 0)
+			if did == 0xf181 {
+				reply = calibrationIDReply(v.calibrationID())
 			} else if id, ok := v.did(did); ok {
 				reply = append([]byte{0x62, req[1], req[2]}, []byte(id)...)
 			} else {
@@ -434,7 +451,8 @@ func (v *Virtual) Receive(time.Time) (Frame, error) {
 	return frame, nil
 }
 
-func (*Virtual) Close() error { return nil }
+func (*Virtual) Close() error  { return nil }
+func (*Virtual) simulatedBus() {}
 
 // VirtualFlashImage includes mirrored metadata for exercising Auto size over a real Link.
 func VirtualFlashImage(size int) []byte {

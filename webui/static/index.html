@@ -138,7 +138,7 @@
           </h2>
           <button id="identify" class="btn btn-soft btn-sm">Read IDs</button>
         </div>
-        <p id="idempty" class="text-sm leading-relaxed text-base-content/55">VIN, software and hardware IDs, CVN and flash size, as PCMflash's identification shows them. Read-only.</p>
+        <p id="idempty" class="text-sm leading-relaxed text-base-content/55">VIN, software and hardware IDs, CVN, flash size and gateway detection. Read-only.</p>
         <div id="vehicle" class="rounded-box border border-base-content/10 bg-base-200 p-3" hidden>
           <img id="vehicleimg" class="mx-auto mb-2 aspect-[3/2] w-full max-w-72 object-contain" alt="" hidden>
           <div id="vehicletitle" class="font-semibold"></div>
@@ -190,22 +190,30 @@
 
         <div class="space-y-2">
           <fieldset class="fieldset min-w-0 py-0">
-            <legend class="fieldset-legend">Write image (BIN or CUW)</legend>
+            <legend class="fieldset-legend">Calibration file (BIN or CUW)</legend>
             <label class="flex min-w-0 cursor-pointer items-center gap-3 rounded-field border border-base-content/20 bg-base-200 p-1.5 pr-3 transition-colors hover:border-base-content/40 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary has-disabled:cursor-not-allowed has-disabled:opacity-60">
               <input id="wfile" type="file" accept=".bin,.cuw,application/octet-stream" class="sr-only">
               <span class="btn btn-soft btn-sm pointer-events-none shrink-0">Choose file</span>
               <span id="wfilename" class="min-w-0 truncate text-sm text-base-content/50">No file selected</span>
             </label>
           </fieldset>
-          <div class="grid grid-cols-2 gap-2">
+          <div class="grid grid-cols-3 gap-2">
             <button id="read" class="btn btn-primary btn-sm">
               <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
               Read ECU
             </button>
+            <button id="wdry" class="btn btn-info btn-sm" disabled>Dry run</button>
             <button id="wstart" class="btn btn-error btn-sm" disabled>
               <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5"/></svg>
-              <span id="wstartlabel">Start write</span>
+              <span id="wstartlabel">Write ECU</span>
             </button>
+          </div>
+          <div id="wdiffoption" class="mt-2 flex flex-wrap items-center gap-2 rounded-box border border-warning/30 bg-warning/5 p-2 text-xs" hidden>
+            <button id="wdiffwrite" class="btn btn-warning btn-sm" disabled>
+              <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5"/></svg>
+              Differential write
+            </button>
+            <span id="wdiffhint" class="text-base-content/65">Available after a complete dry run; it rechecks changed blocks before any erase.</span>
           </div>
         </div>
 
@@ -216,9 +224,9 @@
           </div>
           <ul id="wparts" class="mt-1 space-y-0.5 font-mono text-xs text-base-content/60" hidden></ul>
           <label id="wpartpick" class="mt-2 flex flex-wrap items-center gap-2 text-xs" hidden>
-            <span class="text-base-content/60">Update</span>
+            <span class="text-base-content/60">Modules</span>
             <select id="wpart" class="select select-xs w-auto">
-              <option value="">TCM, then engine (Toyota's order)</option>
+              <option value="">Engine and TCM</option>
               <option value="engine">Engine only</option>
               <option value="transmission">TCM only</option>
             </select>
@@ -239,10 +247,10 @@
           <div id="wroutestatus" class="mt-2 text-xs leading-relaxed text-base-content/60" aria-live="polite"></div>
 
         </div>
-        <label id="wverifyoption" hidden class="flex cursor-pointer items-start gap-3 rounded-box border border-success/30 bg-success/5 p-3 text-sm">
-          <input id="wverify" type="checkbox" checked class="checkbox checkbox-sm checkbox-success mt-0.5">
-          <span><b>Dry run first</b><span class="mt-1 block text-xs text-base-content/65">Compare the full transfer without erasing, then stop for your five-second write confirmation. A two-part CUW compares the engine and TCM in the same powered session. Different contents are allowed; communication failures stop the run. Uncheck to go directly to write confirmation.</span></span>
-        </label>
+        <div id="woperationhint" hidden class="rounded-box border border-info/30 bg-info/5 p-3 text-sm">
+          <b>Dry run or Write ECU</b>
+          <p class="mt-1 text-xs text-base-content/65">Dry run compares the full transfer without erasing or writing, then finishes. Different contents are allowed. Power-cycle the ECM afterward before Read IDs or another operation. Write ECU is a separate action and requires a five-second hold to confirm.</p>
+        </div>
 
         <div id="wwifi" role="alert" class="alert alert-warning alert-soft text-sm" hidden>WiFi can drop mid-write. Use the WiCAN's USB serial port for writing, or flash on the WiCAN itself.</div>
 
@@ -288,6 +296,20 @@
             </div>
           </dl>
           <div id="wdanger" role="alert" class="alert alert-warning alert-soft mt-3 text-sm" hidden>Programming in progress. Do not disconnect power or the adapter, and keep this computer awake.</div>
+          <div id="wdiff" class="mt-4 rounded-box border border-base-content/10 bg-base-100 p-3" hidden>
+            <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+              <div class="font-medium">4 KiB block comparison</div>
+              <div id="wdiffsummary" class="text-xs text-base-content/60"></div>
+            </div>
+            <p class="mt-1 text-xs text-base-content/55">Each square is one native flash record. Different blocks are candidates for a future differential write; they have not been changed.</p>
+            <div class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-base-content/60" aria-label="Block comparison legend">
+              <span><span aria-hidden="true" class="mr-1 inline-block rounded-sm bg-success align-[-1px]" style="width:.75rem;height:.75rem"></span>Match</span>
+              <span><span aria-hidden="true" class="mr-1 inline-block rounded-sm bg-warning align-[-1px]" style="width:.75rem;height:.75rem"></span>Different</span>
+              <span><span aria-hidden="true" class="mr-1 inline-block rounded-sm bg-error align-[-1px]" style="width:.75rem;height:.75rem"></span>Error</span>
+              <span><span aria-hidden="true" class="mr-1 inline-block rounded-sm align-[-1px]" style="width:.75rem;height:.75rem;background-color:var(--color-base-content);opacity:.15"></span>Not checked</span>
+            </div>
+            <div id="wdiffgroups" class="mt-3 space-y-3"></div>
+          </div>
         </div>
 
         <div id="result" class="alert alert-success alert-soft alert-vertical sm:alert-horizontal" hidden>
@@ -844,6 +866,43 @@
     <div class="modal-action">
       <button type="button" id="vincancel" class="btn btn-ghost btn-sm">Cancel</button>
       <button type="submit" class="btn btn-error btn-sm">Write VIN and clear codes</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="readlockdialog" class="modal" aria-labelledby="readlockdialogtitle">
+  <form id="readlockform" class="modal-box max-w-2xl">
+    <h3 id="readlockdialogtitle" class="text-lg font-semibold">Review read-lock unlock</h3>
+    <p id="readlocksummary" class="mt-2 text-sm leading-relaxed text-base-content/70"></p>
+    <div class="mt-4 rounded-box border border-base-content/10 bg-base-200 p-3">
+      <div class="text-sm font-medium">Proposed byte changes</div>
+      <div id="readlockdiffs" class="mt-2 overflow-x-auto"></div>
+      <p id="readlockalgorithm" class="mt-3 text-xs leading-relaxed text-base-content/65"></p>
+    </div>
+    <div id="readlockrisksbox" class="mt-4 rounded-box border border-warning/30 bg-warning/5 p-3" hidden>
+      <div class="text-sm font-medium text-warning">Risks and safeguards</div>
+      <ul id="readlockrisks" class="mt-2 list-disc space-y-1 pl-5 text-xs leading-relaxed text-base-content/70"></ul>
+      <p class="mt-3 text-xs leading-relaxed text-base-content/70"><b class="font-semibold">Safeguard:</b> before any erase, YotaFlash compares the complete checksum and read-lock native records against the installed ECM. A mismatch stops without erasing.</p>
+    </div>
+    <div id="readlockprogress" class="mt-4" hidden>
+      <div class="flex items-center justify-between gap-3 text-sm">
+        <span class="font-medium">Read-only checksum search</span>
+        <span id="readlockprogresslabel" class="font-mono text-base-content/70">0 / 65,536</span>
+      </div>
+      <progress id="readlockprogressbar" class="progress progress-warning mt-2 h-3 w-full" max="65536" value="0"></progress>
+      <div class="mt-2 grid grid-cols-2 gap-3 text-xs text-base-content/60">
+        <span>Runtime <b id="readlockprogressruntime" class="ml-1 font-mono font-normal text-base-content/80">—</b></span>
+        <span class="text-right">Estimated remaining <b id="readlockprogresseta" class="ml-1 font-mono font-normal text-base-content/80">—</b></span>
+      </div>
+      <p id="readlockprogressdetail" class="mt-2 text-xs leading-relaxed text-base-content/65">No erase or write occurs during this search.</p>
+    </div>
+    <div class="modal-action mt-5 flex-col items-stretch gap-3">
+      <button type="button" id="readlockhold" class="btn btn-warning btn-lg relative w-full touch-none select-none overflow-hidden" disabled>
+        <span id="readlockholdfill" class="absolute inset-y-0 left-0 w-0 bg-white/25"></span>
+        <span id="readlockholdtext" class="relative">Brute Force Checksum</span>
+      </button>
+      <p id="readlockholdhint" class="text-center text-xs text-base-content/60">Hold the button for 5 seconds to confirm.</p>
+      <button type="button" id="readlockcancel" class="btn btn-ghost btn-sm self-center">Cancel</button>
     </div>
   </form>
 </dialog>

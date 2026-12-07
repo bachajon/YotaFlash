@@ -8,7 +8,9 @@
 # T-0023-20 messages one for one and ran on the bench ECMs at 300 us per frame:
 #
 #   identify  10 03, 23 15 01 (0x1000/36, end-36/36, 0x3082/2), 10 01 per part
-#   arm       27 51 to 0x750 (AE 5F); 10 02 to 0x701 and 0x700; 27 01/02 on
+#   gateway   AE 5F: detect with 3E / 3E 00; legacy 27 51/52 AES, then 10 60
+#             (binary-derived and virtual-tested; not yet verified in a vehicle)
+#   arm       10 02 to 0x701 and 0x700; 27 01/02 on
 #             each (key = seed XOR 00 60 60 00, 480 ms after the seed);
 #             A0 27 x3 on 0x720; 31 01 10 03 to each; no 0x1C4 for 1.2 s
 #   per part  login 00, 00, setup, kind, password; 3C; 76 memory map;
@@ -63,12 +65,15 @@
 #                      (optional): recover also accepts a loader naming it
 #   recover_password   recover after a power cycle: "installed" (default) or
 #                      "target", the one password its single login sends
-#   dry_run_first     write mode: 1 compares ALL cores (engine first), closes
-#                      each with 65, then asks dry-run-ready / write,cancel.
-#                      Only write authorizes fresh logins and TCM-first writing.
+#   dry_run_first     write mode: 1 compares ALL cores (engine first), retains
+#                      the final loader, then asks dry-run-ready / write,cancel.
+#                      Only write authorizes erase; CUW writing is TCM first.
 #   preverify         write mode: 1 compares all records before each first erase
 #   <part>_verify      verify mode: "match" (default) or "any" (a status 02
 #                      mismatch still counts as a clean transport test)
+#   detail_blocks      verify mode: 1 compares one native 4 KiB record at a
+#                      time and logs compact blocktotal/blockdiff lines for
+#                      the web UI; standalone dry run only, nothing is erased
 #   <part>_kind        "cuw" (default) or "bin": a BIN write (one part only)
 #   <part>_finalizer   a BIN: its 5-byte finalizer, 55 ..., in hex
 #   <part>_memory      recover (optional): the interrupted write's 9-byte memory
@@ -410,17 +415,213 @@ def drain_raw()
   while flash_can_recv(0) != nil end
 end
 
-def arm(sessions, programmed)
+# Legacy CUW central gateway: AE 5F, 16-byte AES seed/key, then 10 60.
+# Kept in the job so the two-stage path never needs a PC callback.
+def gateway_xtime(x)
+  return ((x << 1) ^ ((x & 0x80) != 0 ? 0x11B : 0)) & 0xFF
+end
+
+def gateway_key(seed)
+  if seed.size() != 16 fail('gateway seed must contain 16 bytes') end
+  var box = bytes('637C777BF26B6FC53001672BFED7AB76CA82C97DFA5947F0ADD4A2AF9CA472C0B7FD9326363FF7CC34A5E5F171D8311504C723C31896059A071280E2EB27B27509832C1A1B6E5AA0523BD6B329E32F8453D100ED20FCB15B6ACBBE394A4C58CFD0EFAAFB434D338545F9027F503C9FA851A3408F929D38F5BCB6DA2110FFF3D2CD0C13EC5F974417C4A77E3D645D197360814FDC222A908846EEB814DE5E0BDBE0323A0A4906245CC2D3AC629195E479E7C8376D8DD54EA96C56F4EA657AAE08BA78252E1CA6B4C6E8DD741F4BBD8B8A703EB5664803F60E613557B986C11D9EE1F8981169D98E949B1E87E9CE5528DF8CA1890DBFE6426841992D0FB054BB16')
+  var rk = bytes('83FA98419CDFD3C2021395B27259E507')
+  var rc = 1
+  while rk.size() < 176
+    var n = rk.size()
+    var t = rk[n-4 .. n-1]
+    if n % 16 == 0
+      var first = t[0]
+      t[0] = box[t[1]] ^ rc
+      t[1] = box[t[2]]
+      t[2] = box[t[3]]
+      t[3] = box[first]
+      rc = gateway_xtime(rc)
+    end
+    for i: 0 .. 3 rk.add(rk[n-16+i] ^ t[i], 1) end
+  end
+  var s = seed[0 .. 15]
+  for i: 0 .. 15 s[i] = s[i] ^ rk[i] end
+  for round: 1 .. 10
+    var t = bytes()
+    for i: 0 .. 15 t.add(box[s[i]], 1) end
+    for row: 0 .. 3
+      for col: 0 .. 3 s[4*col+row] = t[4*((col+row)%4)+row] end
+    end
+    if round < 10
+      for col: 0 .. 3
+        var n = col*4
+        var a=s[n] var b=s[n+1] var c=s[n+2] var d=s[n+3]
+        var z=a^b^c^d
+        s[n]   = a ^ z ^ gateway_xtime(a^b)
+        s[n+1] = b ^ z ^ gateway_xtime(b^c)
+        s[n+2] = c ^ z ^ gateway_xtime(c^d)
+        s[n+3] = d ^ z ^ gateway_xtime(d^a)
+      end
+    end
+    for i: 0 .. 15 s[i] = s[i] ^ rk[round*16+i] end
+  end
+  return s
+end
+
+def gateway_send(pci, data, address)
+  if address==nil address=0x5F end
+  var f=bytes() f.add(address,1) f=f+pci+data
+  while f.size()<8 f.add(0xAA,1) end
+  if !flash_can_send(0x750,f) fail('gateway CAN send failed') end
+end
+
+def gateway_frame(until, address)
+  while now_ms()<until
+    var f=flash_can_recv(until-now_ms(),[0x758])
+    if f==nil return nil end
+    var d=f[1]
+    if d.size()==1 && d[0]==address fail('gateway response missing ISO-TP PCI') end
+    if d.size()>=2 && d[0]==address return d[1 .. d.size()-1] end
+  end
+  return nil
+end
+
+def gateway_request(p, timeout, address, pending_ms)
+  if address==nil address=0x5F end
+  var pending_limit=nil
+  var until=now_ms()+timeout
+  if p.size()<=6
+    var pci=bytes() pci.add(p.size(),1)
+    gateway_send(pci,p,address)
+  else
+    var pci=bytes() pci.add(0x10 | (p.size()>>8),1) pci.add(p.size()&255,1)
+    gateway_send(pci,p[0..4],address)
+    var off=5 var seq=1 var block=0 var sent=0 var gap=1
+    while off<p.size()
+      if off==5 || (block>0 && sent==block)
+        while true
+          var fc=gateway_frame(until,address)
+          if fc==nil fail('gateway key flow-control timeout') end
+          if fc.size()<3 fail('short gateway flow control') end
+          if fc[0]==0x31 continue end
+          if fc[0]!=0x30 fail('gateway key flow control refused') end
+          var st=fc[2]
+          if st>0x7F && (st<0xF1 || st>0xF9) fail('invalid gateway STmin') end
+          gap=st>=0xF1 ? 1 : (st==0 ? 1 : st)
+          block=fc[1] sent=0
+          break
+        end
+      end
+      if now_ms()>=until fail('gateway key transmit timeout') end
+      sleep_ms(gap)
+      var stop=off+6 if stop>p.size() stop=p.size() end
+      var pci=bytes() pci.add(0x20|seq,1)
+      gateway_send(pci,p[off..stop-1],address)
+      off=stop seq=(seq+1)&15 sent+=1
+    end
+  end
+  var seen=false
+  while true
+    var d=gateway_frame(until,address)
+    if d==nil
+      if seen fail('gateway pending response timed out') end
+      return ['timeout',nil]
+    end
+    seen=true
+    var r=nil
+    if d[0]>>4==0
+      var n=d[0]
+      if n<1 || n>6 || d.size()<n+1 fail('invalid gateway single frame') end
+      r=d[1..n]
+    elif d[0]>>4==1
+      if d.size()!=7 fail('short gateway first frame') end
+      var n=((d[0]&15)<<8)|d[1]
+      if n<=6 || n>4095 fail('invalid gateway payload length') end
+      r=d[2..6]
+      var seq=1
+      while r.size()<n
+        gateway_send(bytes('300100'),bytes(),address)
+        var cf=gateway_frame(until,address)
+        if cf==nil fail('incomplete gateway response') end
+        var count=n-r.size() if count>6 count=6 end
+        if cf.size()<count+1 || cf[0]!=(0x20|seq) fail('out-of-sequence gateway frame') end
+        r=r+cf[1..count] seq=(seq+1)&15
+      end
+    else
+      fail('unexpected gateway PCI')
+    end
+    if r.size()==3 && r[0]==0x7F && r[1]==p[0]
+      if r[2]==0x78
+        if pending_ms!=nil && pending_ms>0
+          if pending_limit==nil pending_limit=now_ms()+180000 end
+          if now_ms()>=pending_limit fail('ignition response pending exceeded 180 seconds') end
+          until=now_ms()+pending_ms
+          if until>pending_limit until=pending_limit end
+        end
+        continue
+      end
+      return ['refused',r]
+    end
+    if r[0]!=p[0]+0x40 fail('unexpected gateway response') end
+    return ['ok',r]
+  end
+end
+
+def gateway_expect(p, expected, timeout, what)
+  var r=gateway_request(p,timeout)
+  if r[0]!='ok' || r[1]!=expected fail('gateway '+what+': '+r[0]+' '+hex(r[1])) end
+end
+
+# Cuw.exe:0056646C, selected 0P5-CAN86/87/89 profiles. Preserve the
+# two setting bytes: A advertises support; bit 40 in B cancels auto IG-OFF.
+def prepare_ignition()
+  var r=gateway_request(bytes('1003'),1000,0xE9,5530)
+  if r[0]=='timeout' return end
+  if r[0]=='refused' && r[1]==bytes('7F1012')
+    r=gateway_request(bytes('1070'),1000,0xE9,5000)
+    if r[0]=='refused' && r[1][2]>=0x11 && r[1][2]<=0x13 return end
+    if r[0]!='ok' || r[1]!=bytes('50') fail('E9 ignition fallback: '+r[0]+' '+hex(r[1])) end
+  else
+    if r[0]!='ok' || r[1].size()<6 || r[1][0..1]!=bytes('5003') fail('E9 ignition session: '+r[0]+' '+hex(r[1])) end
+    r=gateway_request(bytes('222001'),1000,0xE9,5530)
+    if r[0]!='ok' || r[1].size()<5 || r[1][0..2]!=bytes('622001') fail('E9 ignition settings: '+r[0]+' '+hex(r[1])) end
+    if (r[1][3]&0x40)==0 return end
+    var p=bytes('2E2001') p.add(r[1][3],1) p.add(r[1][4]|0x40,1)
+    r=gateway_request(p,1000,0xE9,5530)
+    if r[0]!='ok' || r[1]!=bytes('6E2001') fail('E9 ignition-off cancellation: '+r[0]+' '+hex(r[1])) end
+  end
+  flash_log('E9: automatic ignition-off cancellation acknowledged')
+end
+
+def prepare_gateway()
+  var r=gateway_request(bytes('3E'),1000)
+  if r[0]!='ok'
+    var present=r[0]=='refused'
+    r=gateway_request(bytes('3E00'),1000)
+    if r[0]=='timeout' && !present return end
+    if r[0]=='ok' && r[1]==bytes('7E00') fail('P5 gateway authentication is not supported; stopped before arming the ECM') end
+    fail('gateway detection: '+r[0]+' '+hex(r[1]))
+  end
+  if r[1]!=bytes('7E') fail('unexpected legacy gateway response') end
+  flash_log('gateway: authenticating the central gateway')
+  r=gateway_request(bytes('2751'),5000)
+  if r[0]!='ok' || r[1].size()!=18 || r[1][1]!=0x51 fail('gateway seed: '+r[0]+' '+hex(r[1])) end
+  var key=gateway_key(r[1][2..17])
+  sleep_ms(100)
+  gateway_expect(bytes('2752')+key,bytes('675234'),5000,'key')
+  sleep_ms(100)
+  gateway_expect(bytes('1060'),bytes('50'),5000,'programming mode')
+  sleep_ms(1500)
+end
+
+# Cold recovery may have a silent engine or TCM already in its native loader.
+# Prepare the gateway and any healthy applications, as PCMFlash recovery does.
+# Never use this on the still-powered path, which keeps its logged-in loader.
+def prepare_loaders(sessions, programmed, recovery)
   flash_phase('arm')
-  # the central gateway's unlock, ISO-TP extended address 5F (no gateway on a bench)
-  flash_can_send(0x750, bytes('5F022751AAAAAAAA'))
-  flash_can_recv(600, [0x758])
+  prepare_ignition()
+  prepare_gateway()
   var active = []
   for id: [0x701, 0x700]
     var r = diag(sessions[id], bytes('1002'), 1500)
     if r[0] == 'ok'
       active.push(id)
-    elif id == 0x700 || programmed.find(id) != nil || r[0] == 'refused'
+    elif r[0] != 'timeout' || (!recovery && (id == 0x700 || programmed.find(id) != nil))
       fail(string.format('0x%03X did not open a programming session (', id) +
            (r[0] == 'refused' ? hex(r[1]) : 'no reply') + ')')
     end
@@ -451,8 +652,13 @@ def arm(sessions, programmed)
     fail('the engine application still runs after the arm: power the ECM off and on ' +
          '(a cold boot; an earlier unfinished session blocks the arm) and start again')
   end
+  return active.size()
+end
+
+def arm(sessions, programmed)
+  var count = prepare_loaders(sessions, programmed, false)
   flash_state('untouched')
-  flash_log('armed: ' + str(active.size()) + ' core(s) in their loaders')
+  flash_log('armed: ' + str(count) + ' core(s) in their loaders')
 end
 
 # ---- the native loaders (0x001/0x002 engine, 0x003/0x004 TCM) -------------------
@@ -564,6 +770,14 @@ def range_of(rec)
   return r
 end
 
+# The detailed dry run uses one native 4 KiB record at a time. The loader's
+# 0x17 range uses inclusive record numbers, so a one-record range is page..page.
+def range_of_page(page)
+  var r = u16(page) + u16(page)
+  r.add(0xFF, 1)
+  return r
+end
+
 # Streams every record in pieces of up to 1 KiB, polling status after each.
 #
 # Memory: every piece leaves its replies as garbage. Berry collects on its own
@@ -575,7 +789,8 @@ end
 def stream(lh, part, rec, busy, pass)
   var label = part['m']['label']
   var what = label + ' ' + pass
-  flash_phase(label + ': ' + pass)
+  var quiet = pass == 'verify block'
+  if !quiet flash_phase(label + ': ' + pass) end
   # progress in flash covered: each record is one 4 KiB page, however few
   # bytes its compressed form takes (an engine's 512 records are 1.25 MiB)
   var total = rec['count'] * 4096
@@ -607,10 +822,12 @@ def stream(lh, part, rec, busy, pass)
     raise e, str(m) + ' (record ' + str(i) + ')'
   end
   gc.collect()
-  if result == 'mismatch'
-    flash_log(what + ': status 02 (a record differs) after record ' + str(i))
-  else
-    flash_log(what + ': ' + str(rec['count']) + ' records in ' + str((now_ms() - t0) / 1000) + ' s')
+  if !quiet
+    if result == 'mismatch'
+      flash_log(what + ': status 02 (a record differs) after record ' + str(i))
+    else
+      flash_log(what + ': ' + str(rec['count']) + ' records in ' + str((now_ms() - t0) / 1000) + ' s')
+    end
   end
   return result
 end
@@ -618,6 +835,40 @@ end
 def compare(lh, part, rec)
   command(lh, bytes('17') + range_of(rec), 15000, part['m']['label'] + ' start verify')
   return stream(lh, part, rec, 0x20, 'verify')
+end
+
+def blockdiff_log(part, first, statuses)
+  flash_log('blockdiff ' + part['name'] + ' ' + str(first) + ' ' + statuses.asstring())
+end
+
+# Detailed standalone verify: preserve a compact status map in the WiCAN log.
+# It is intentionally not used by write preverify, which remains aggregate and
+# fast. A transport exception leaves later records absent for the UI to mark
+# unchecked rather than pretending they matched.
+def compare_detailed(lh, part, rec)
+  var label = part['m']['label']
+  flash_phase(label + ': verify blocks')
+  flash_log('blocktotal ' + part['name'] + ' ' + str(rec['count']))
+  var statuses = bytes()
+  var first = 0
+  var result = 'done'
+  for page: 0 .. rec['count'] - 1
+    var one = {'pieces': [rec['pieces'][page]], 'count': 1}
+    command(lh, bytes('17') + range_of_page(page), 15000, label + ' start verify block')
+    var checked = stream(lh, part, one, 0x20, 'verify block')
+    if checked == 'mismatch'
+      statuses.add(0x44, 1) # D: different
+      result = 'mismatch'
+    else
+      statuses.add(0x4D, 1) # M: match
+    end
+    if statuses.size() >= 24 || page == rec['count'] - 1
+      blockdiff_log(part, first, statuses)
+      first = page + 1
+      statuses = bytes()
+    end
+  end
+  return result
 end
 
 # Erase and write: one attempt.
@@ -937,6 +1188,9 @@ def recover(part, sessions, loaders, retries, outage_ms)
     # a blank or half-written application: listen first, then one login
     if part['name'] == 'engine'
       if application_runs(8000) fail('the engine application runs: nothing to recover, run mode "write"') end
+      # Broadcast filtering must not turn a healthy app into a blank-app guess.
+      var r = diag(sessions[m['diag']], bytes('1001'), 500)
+      if r[0] != 'timeout' fail('the engine application answers: nothing to recover, run mode "write"') end
     else
       # as YotaFlash's applicationBoots: ask for 8 s; any answer is the application
       var until = now_ms() + 8000
@@ -945,6 +1199,8 @@ def recover(part, sessions, loaders, retries, outage_ms)
         if r[0] != 'timeout' fail('the TCM application answers: nothing to recover, run mode "write"') end
       end
     end
+    var count = prepare_loaders(sessions, [], true)
+    flash_log('recovery: prepared gateway and ' + str(count) + ' responding core(s)')
     open_loader(lh, part, rec, allowed, part['kind'] == 'bin')
   else
     fail('unexpected answer ' + str(answer))
@@ -1108,10 +1364,10 @@ def read_flash(part, sessions, path)
   return m['label'] + ' read: ' + str(total) + ' bytes'
 end
 
-# Close every completed dry comparison before switching cores or asking for
-# authorization. A missing 65 ACK aborts without entering the writer. This is
-# separate from end_tcm(), whose failures describe an already-written image.
-def compare_all(parts, loaders, rec, allow_mismatch)
+# Close comparisons before switching cores. For dry-run-first retain the final
+# login and loaded records through confirmation; it is the first write target.
+# Standalone verify closes every core. No erase precedes the answer.
+def compare_all(parts, loaders, rec, allow_mismatch, detail)
   var results = []
   for i: 0 .. parts.size() - 1
     var part = parts[i]
@@ -1119,23 +1375,29 @@ def compare_all(parts, loaders, rec, allow_mismatch)
     var label = part['m']['label']
     if i > 0 rec = load(part) end
     open_loader(lh, part, rec, [part['calibration']], false)
-    var r = compare(lh, part, rec)
-    flash_phase(label + ': close dry loader')
-    command(lh, bytes('65'), 5000, label + ' dry-run close (65)')
-    flash_log(label + ': dry-run 65 acknowledged')
-    sleep_ms(500)
+    var r = detail ? compare_detailed(lh, part, rec) : compare(lh, part, rec)
+    if !allow_mismatch || i < parts.size() - 1
+      flash_phase(label + ': close dry loader')
+      command(lh, bytes('65'), 5000, label + ' dry-run close (65)')
+      flash_log(label + ': dry-run 65 acknowledged')
+      sleep_ms(500)
+    else
+      flash_log(label + ': holding loader open for write confirmation')
+    end
     # Release the pieces themselves, including references in saved tracebacks.
-    rec['pieces'].clear()
-    if rec.find('header') != nil rec['header'].clear() end
-    rec = nil
-    gc.collect()
+    if !allow_mismatch || i < parts.size() - 1
+      rec['pieces'].clear()
+      if rec.find('header') != nil rec['header'].clear() end
+      rec = nil
+      gc.collect()
+    end
     if r == 'mismatch' && !allow_mismatch && part['verify'] == 'match'
       fail(label + ': the ECU\'s flash differs from these records (status 02)')
     end
     results.push(label + (r == 'done' ? ' matches' : ' differs (02)'))
   end
   flash_log('verify done: ' + results.concat(', ') + '. Nothing was erased')
-  return results
+  return {'results': results, 'retained': rec}
 end
 
 # ---- the job --------------------------------------------------------------------
@@ -1163,6 +1425,7 @@ def run()
   if mode == 'recover' && parts.size() != 1 fail('recover one part at a time') end
   if mode == 'read' && parts.size() != 1 fail('read one part at a time') end
   var dry_first = mode == 'write' && p_int('dry_run_first', 0, 0, 1) == 1
+  var detail_blocks = mode == 'verify' && p_int('detail_blocks', 0, 0, 1) == 1
   var read_path = mode == 'read' ? p_str('read_path', nil) : nil
   for part: parts
     if part['kind'] == 'bin' && parts.size() != 1 fail('a BIN programs one core: a job of its own') end
@@ -1227,15 +1490,19 @@ def run()
     end
   end
   var do_compare = mode == 'verify' || dry_first
+  var retained = false
   var rec = load(do_compare ? dry_parts[0] : parts[0])
   flash_phase('identify')
   for part: parts identify(part, sessions) end
   arm(sessions, programmed)
   if do_compare
-    var checked = compare_all(dry_parts, loaders, rec, dry_first)
-    rec = nil
+    var checked = compare_all(dry_parts, loaders, rec, dry_first, detail_blocks)
+    rec = checked['retained']
     gc.collect()
-    if mode == 'verify' return checked.concat(', ') end
+    if mode == 'verify' return checked['results'].concat(', ') end
+    if dry_parts[dry_parts.size() - 1]['name'] != parts[0]['name']
+      fail('retained loader differs from first write target')
+    end
     flash_phase('dry-run-ready')
     # Keep this run and its native transport handles alive. No commit or erase
     # precedes the answer; a disconnected host cannot authorize the write.
@@ -1245,9 +1512,9 @@ def run()
       flash_log('Dry run complete; writing declined; nothing erased')
       return 'Dry run complete; writing declined; nothing erased'
     end
-    # The 65 closes discarded the logins, not the installed identities. The
-    # write loop logs in afresh using those cached identities and memory maps.
-    rec = load(parts[0])
+    # Reuse both the final native session and its already-validated records.
+    # No SD reload, 65, CheckID, or new gateway setup after confirmation.
+    retained = true
   end
 
   var committed = false
@@ -1280,8 +1547,10 @@ def run()
       fail_next('power-cycle', nil, 'stopped after the ' + parts[i - 1]['m']['label'] + ' part; the ' +
                 label + ' was not touched. Power-cycle the ECM')
     end
-    open_loader(lh, part, rec, [part['calibration']], mode == 'write' && part['kind'] == 'bin')
-    if p_int('preverify', 0, 0, 1) == 1
+    if !retained || i > 0
+      open_loader(lh, part, rec, [part['calibration']], mode == 'write' && part['kind'] == 'bin')
+    end
+    if !dry_first && p_int('preverify', 0, 0, 1) == 1
       command(lh, bytes('17') + range_of(rec), 15000, label + ' start pre-write verify')
       var checked = stream(lh, part, rec, 0x20, 'preverify')
       flash_log(label + ': transfer verified before erase; target ' +

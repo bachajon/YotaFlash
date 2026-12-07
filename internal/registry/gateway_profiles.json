@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "source": {
+    "cuw_version": "8.35.0.1",
+    "executable_sha256": "97f7b9302a6090e2715ca6c9713aecc73404d6c0f75aede2dd52f09bd201074b",
+    "evidence": "Parameter.ini decoded profiles; Cuw.exe 0056646C (E9), 0058F028 (5F). See docs/gateway-programming.md."
+  },
+  "profiles": [
+    {
+      "id": "0P5-CAN86",
+      "protocol": "P5-CAN",
+      "cpu_type": "86",
+      "writer": "Cuw.exe built-in",
+      "preparation": [
+        "e9-automatic-ignition-off-cancellation",
+        "5f-central-gateway-detection-and-authentication"
+      ],
+      "cycle_between_cores": false
+    },
+    {
+      "id": "0P5-CAN87",
+      "protocol": "P5-CAN",
+      "cpu_type": "87",
+      "writer": "Cuw.exe built-in",
+      "preparation": [
+        "e9-automatic-ignition-off-cancellation",
+        "5f-central-gateway-detection-and-authentication"
+      ],
+      "cycle_between_cores": false
+    },
+    {
+      "id": "0P5-CAN89",
+      "protocol": "P5-CAN",
+      "cpu_type": "89",
+      "writer": "Cuw.exe built-in",
+      "preparation": [
+        "e9-automatic-ignition-off-cancellation",
+        "5f-central-gateway-detection-and-authentication"
+      ],
+      "cycle_between_cores": false
+    }
+  ],
+  "observations": [
+    {
+      "hardware": "04L01",
+      "calibrations": [
+        "89663-04B31-",
+        "89665-04070-A"
+      ],
+      "cuw_sha256": "579c898a34e27b4b25ac5d233a4102a12f6eadb3f18e4e3bd1c95cf50c46b908",
+      "environment": "vehicle",
+      "ignition_e9": "unknown",
+      "gateway_5f": "seed-observed",
+      "evidence": "2026-12-05 truck CAN capture: 758/5F first frame, 67 51 seed. This proves a responder, not completed authentication; E9 was not queried."
+    },
+    {
+      "calibrations": [
+        "89663-04B31-",
+        "89665-04070-A",
+        "89663-04B33-",
+        "89665-04072-"
+      ],
+      "cuw_sha256": "579c898a34e27b4b25ac5d233a4102a12f6eadb3f18e4e3bd1c95cf50c46b908",
+      "environment": "bench",
+      "ignition_e9": "silent",
+      "gateway_5f": "silent",
+      "evidence": "2026-12-05 official CUW J2534 capture: E9 10 03 at 18:34:15.833, then 5F 3E and 3E00; no reply payloads. Both updates completed. Hardware ID not recorded in this capture."
+    }
+  ]
+}

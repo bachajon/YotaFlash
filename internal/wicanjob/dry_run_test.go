@@ -17,6 +17,8 @@ func TestScriptDryRunFirst(t *testing.T) {
 			t.Run(kind+"/"+answer, func(t *testing.T) {
 				u := syntheticPreverifyUpdate(t)
 				v := bench(t, u)
+				v.Gateway = kind == "CUW both"
+				v.SetIgnition(ecu.VirtualIgnitionConfig{Settings: [2]byte{0xd3, 0xa5}})
 				sd := t.TempDir()
 				var job Job
 				if kind == "CUW both" {
@@ -30,7 +32,9 @@ func TestScriptDryRunFirst(t *testing.T) {
 					job, _ = jobForSource(t, v, Source{BIN: part.Image.Data}, ModeWrite, sd)
 				}
 				job.DryRunFirst = true
-				// Final 02 on both cores still requires the complete transfer and 65.
+				job.Preverify = true // A full dry run supersedes the older per-part preverify.
+				// Final 02 still requires the complete transfer and status ACKs.
+				// Only a core switch sends 65; the first write target stays open.
 				v.Engine()[0x40000] ^= 1
 				v.Gearbox()[0x40000] ^= 1
 				engine, tcm := bytes.Clone(v.Engine()), bytes.Clone(v.Gearbox())
@@ -45,13 +49,17 @@ func TestScriptDryRunFirst(t *testing.T) {
 						if !bytes.Equal(engine, v.Engine()) || !bytes.Equal(tcm, v.Gearbox()) {
 							t.Error("flash changed before authorization")
 						}
-						for _, p := range job.Parts {
+						for i, p := range job.Parts {
 							id := uint16(1)
 							if p.Module.Name == "transmission" {
 								id = 3
 							}
-							if toolSent(link.sent, id, 0x17) != 1 || toolSent(link.sent, id, 0x65) != 1 || toolSent(link.sent, id, 0x42) != 0 {
-								t.Errorf("%s did not complete compare and close before hold", p.Module.Name)
+							closes := 1
+							if i == 0 {
+								closes = 0
+							}
+							if toolSent(link.sent, id, 0x17) != 1 || toolSent(link.sent, id, 0x65) != closes || toolSent(link.sent, id, 0x42) != 0 {
+								t.Errorf("%s did not complete compare with the expected retained loader", p.Module.Name)
 							}
 						}
 						authorized = answer == "write"
@@ -91,14 +99,25 @@ func TestScriptDryRunFirst(t *testing.T) {
 						t.Fatal("cancel changed flash or committed")
 					}
 				} else {
-					for _, p := range job.Parts {
+					for i, p := range job.Parts {
 						id, got := uint16(1), v.Engine()
 						if p.Module.Name == "transmission" {
 							id, got = 3, v.Gearbox()
 						}
 						want, _ := u.Part(p.Module.Name)
-						if toolSent(link.sent, id, 0x76) != 2 || !bytes.Equal(got, want.Image.Data) {
-							t.Errorf("%s did not reopen and write its target", p.Module.Name)
+						passes := 1
+						if !p.BIN() {
+							passes = 2
+						} // Dry run, then strict CUW post-write compare.
+						if toolSent(link.sent, id, 0x17) != passes {
+							t.Errorf("%s repeated a pre-write comparison", p.Module.Name)
+						}
+						opens := 2
+						if i == 0 {
+							opens = 1
+						}
+						if toolSent(link.sent, id, 0x76) != opens || !bytes.Equal(got, want.Image.Data) {
+							t.Errorf("%s: expected %d loader opens and a matching write", p.Module.Name, opens)
 						}
 					}
 				}
@@ -140,6 +159,10 @@ func TestScriptDryRun65FailureNeverAuthorizes(t *testing.T) {
 			sd := t.TempDir()
 			job, _ := jobFor(t, v, u, ModeWrite, sd)
 			job.DryRunFirst = true
+			if tx == 3 {
+				// The final TCM close now occurs only in a standalone dry run.
+				job, _ = jobFor(t, v, u, ModeVerify, sd)
+			}
 			link := &tap{Link: v}
 			closing := false
 			res := runSim(t, link, sd, stage(t, sd, job), simHooks{

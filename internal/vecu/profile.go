@@ -28,13 +28,17 @@ type Profile struct {
 	// Write makes the arm routine start the native loader, so a write plays
 	// along (in memory only). Without it the ECM refuses the arm.
 	Write bool `json:"write"`
+	// StartErased starts one core in the blank-app cold-boot loader for
+	// recovery captures. Its source supplies size and the header password.
+	StartErased string `json:"start_erased,omitempty"`
 }
 
 // Modules are the controllers on the bus besides the engine ECM, which every
 // profile has.
 type Modules struct {
-	TCM     bool `json:"tcm"`     // the transmission core on 0x701/0x709
-	Gateway bool `json:"gateway"` // the central gateway on 0x750 (extended addressing); the bench ECM has none
+	TCM      bool                       `json:"tcm"`                // the transmission core on 0x701/0x709
+	Gateway  bool                       `json:"gateway"`            // the central gateway on 0x750 (extended addressing); the bench ECM has none
+	Ignition *ecu.VirtualIgnitionConfig `json:"ignition,omitempty"` // optional E9 responder for CUW preparation captures
 }
 
 // Source is where a module's calibration comes from.
@@ -84,6 +88,17 @@ func (p Profile) Validate() error {
 	}
 	if len(p.Notes) > 2000 {
 		return fmt.Errorf("notes are at most 2000 characters")
+	}
+	if p.StartErased != "" {
+		if p.StartErased != "engine" && p.StartErased != "transmission" {
+			return fmt.Errorf("start_erased must be engine or transmission")
+		}
+		if !p.Write {
+			return fmt.Errorf("start_erased requires virtual writes enabled")
+		}
+		if p.StartErased == "transmission" && (!p.Modules.TCM || p.TCM.Kind == Synthetic) {
+			return fmt.Errorf("start_erased transmission requires a TCM image")
+		}
 	}
 	if err := p.Engine.validate("engine"); err != nil {
 		return err

@@ -152,9 +152,18 @@ func TestVerifyAllFullCoresAndReentry(t *testing.T) {
 						t.Fatal(p)
 					}
 				}
-				want := []string{"1:76", "1:17", "1:65", "3:76", "3:17", "3:65"}
+				want := []string{"1:76", "1:17", "1:65", "3:76", "3:17"}
 				if !reflect.DeepEqual(v.events, want) {
 					t.Fatal(v.events)
+				}
+				if !v.tcm.loggedIn || v.tcm.stage != 21 {
+					t.Fatal("final comparison did not retain the TCM loader")
+				}
+				// This test subsequently re-enters both cores. Explicitly release
+				// the retained TCM first; the writer instead continues to erase.
+				b := programmingBus{ctx: context.Background(), link: link, module: Transmission, fast: true}
+				if err := b.closeComparison(); err != nil {
+					t.Fatal(err)
 				}
 				// Exercise each previously closed core again, with the other core
 				// checked between its two logins, without re-arming or power cycling.
@@ -226,6 +235,54 @@ func TestVerifyAllMismatchAndFailures(t *testing.T) {
 	}
 }
 
+func TestVerifyAllStandaloneClosesBoth(t *testing.T) {
+	v, targets := sessionBench(t, 0x180000)
+	engine, tcm := bytes.Clone(v.Engine()), bytes.Clone(v.Gearbox())
+	if _, err := VerifyAll(context.Background(), v, targets, nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"1:76", "1:17", "1:65", "3:76", "3:17", "3:65"}
+	if !reflect.DeepEqual(v.events, want) || v.loggedIn || v.tcm.loggedIn || v.erases != 0 || v.ends != 0 {
+		t.Fatalf("standalone comparison left an open login or changed flash: %v", v.events)
+	}
+	if !bytes.Equal(engine, v.Engine()) || !bytes.Equal(tcm, v.Gearbox()) {
+		t.Fatal("standalone comparison changed flash")
+	}
+}
+
+func TestVerifyAllDetailedRecordsNativeBlockDiffs(t *testing.T) {
+	v, targets := sessionBench(t, 0x180000)
+	engine, tcm := bytes.Clone(v.Engine()), bytes.Clone(v.Gearbox())
+	for i := range targets {
+		if targets[i].Module.Name == Engine.Name {
+			targets[i].Source.Data = bytes.Clone(targets[i].Source.Data)
+			targets[i].Source.Data[3*firmware.PageSize+0x40] ^= 1
+			targets[i].Source.AllowMismatch = true
+		}
+	}
+	reports, err := VerifyAll(context.Background(), v, targets, nil, nil, ProgramOptions{Detailed: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(reports) != 2 || len(reports[0].Blocks) != reports[0].Records || len(reports[1].Blocks) != reports[1].Records {
+		t.Fatalf("incomplete detailed report: %+v", reports)
+	}
+	for _, report := range reports {
+		for _, block := range report.Blocks {
+			want := "match"
+			if report.Module == Engine.Name && block.Page == 3 {
+				want = "different"
+			}
+			if block.Status != want || block.Offset != block.Page*firmware.PageSize || block.Bytes != firmware.PageSize || block.Error != "" {
+				t.Fatalf("unexpected %s block: %+v", report.Module, block)
+			}
+		}
+	}
+	if !bytes.Equal(v.Engine(), engine) || !bytes.Equal(v.Gearbox(), tcm) || v.erases != 0 {
+		t.Fatal("detailed dry run changed flash")
+	}
+}
+
 func TestVerifyAllValidatesBeforeArm(t *testing.T) {
 	for _, bad := range []string{"empty", "duplicate", "module", "size", "count", "emptyrecord", "recorddata"} {
 		t.Run(bad, func(t *testing.T) {
@@ -263,7 +320,7 @@ func TestVerifyAllValidatesBeforeArm(t *testing.T) {
 }
 
 func TestVerifySessionBINHandoffAndGate(t *testing.T) {
-	for _, test := range []string{"success", "empty", "decline", "cancel", "target", "link", "installed", "memory"} {
+	for _, test := range []string{"success", "empty", "decline", "cancel", "target", "link", "installed", "powercycle"} {
 		t.Run(test, func(t *testing.T) {
 			v, targets := sessionBench(t, 0x180000)
 			target := targets[1]
@@ -296,8 +353,8 @@ func TestVerifySessionBINHandoffAndGate(t *testing.T) {
 					cancel()
 				case "target":
 					target.Source.Data[0x40000] ^= 1
-				case "memory":
-					v.memoryInfo[8] ^= 1
+				case "powercycle":
+					v.PowerCycle()
 				}
 				return nil
 			}, nil, nil, ProgramOptions{Preverify: true, Session: &session})
@@ -307,6 +364,9 @@ func TestVerifySessionBINHandoffAndGate(t *testing.T) {
 				}
 				if strings.Count(strings.Join(v.events, ","), "1:17") != 1 {
 					t.Fatal("legacy preverify repeated session comparison")
+				}
+				if strings.Count(strings.Join(v.events, ","), "1:76") != 1 || strings.Contains(strings.Join(v.events, ","), "1:65") {
+					t.Fatalf("BIN restarted the retained loader: %v", v.events)
 				}
 			} else {
 				if err == nil || v.erases != 0 {
@@ -330,6 +390,7 @@ func TestVerifySessionCUWHandoffBothSizes(t *testing.T) {
 	for _, size := range []int{0x180000, 0x200000} {
 		t.Run(fmt.Sprintf("%x", size), func(t *testing.T) {
 			v, targets := sessionBench(t, size)
+			v.Gateway = true // Require authentication before the one arm sequence.
 			var update CUWUpdate
 			for i := range targets {
 				target := &targets[i]
@@ -359,12 +420,16 @@ func TestVerifySessionCUWHandoffBothSizes(t *testing.T) {
 			if v.arms != 3 || v.erases != 2 || v.ends != 1 || !bytes.Equal(v.Engine(), targets[1].Source.Data) || !bytes.Equal(v.Gearbox(), targets[0].Source.Data) {
 				t.Fatalf("bad update: %v", v.events)
 			}
+			want := []string{"1:76", "1:17", "1:65", "3:76", "3:17", "3:42", "3:17", "3:65", "1:76", "1:42", "1:17"}
+			if !reflect.DeepEqual(v.events, want) {
+				t.Fatalf("expected retained TCM, then normal engine login; got %v", v.events)
+			}
 		})
 	}
 }
 
 func TestVerifySessionBindingAndSingleUse(t *testing.T) {
-	for _, test := range []string{"singleuse", "records", "subset", "duplicate", "identity", "cancel", "failedrerun"} {
+	for _, test := range []string{"singleuse", "records", "subset", "duplicate", "identity", "cancel", "failedrerun", "order"} {
 		t.Run(test, func(t *testing.T) {
 			v, targets := sessionBench(t, 0x180000)
 			for i := range targets {
@@ -389,6 +454,9 @@ func TestVerifySessionBindingAndSingleUse(t *testing.T) {
 				installed[0].aux = []byte{1, 1}
 			case "cancel":
 				cancel()
+			case "order":
+				targets[0], targets[1] = targets[1], targets[0]
+				installed[0], installed[1] = installed[1], installed[0]
 			case "failedrerun":
 				if _, err := VerifyAll(ctx, v, nil, &session, nil); err == nil {
 					t.Fatal("empty repeat passed")

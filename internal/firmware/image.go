@@ -12,6 +12,7 @@ import (
 
 type CUWTarget struct {
 	Protocol, CPUType, Destination string
+	KindOfECU                      string // Vehicle.KindOfECU; forms CUW's exact configuration key
 	Sources                        []string
 }
 
@@ -68,9 +69,10 @@ func parseTargets(metadata []byte) (map[string]*CUWTarget, error) {
 			current.sources = append(current.sources, value)
 		}
 	}
-	var protocol string
+	var protocol, kindOfECU string
 	if vehicle := sections["Vehicle"]; vehicle != nil {
 		protocol = vehicle.fields["contacttype"]
+		kindOfECU = vehicle.fields["kindofecu"]
 	}
 	if protocol == "" {
 		return nil, fmt.Errorf("missing CUW manifest ContactType")
@@ -90,7 +92,7 @@ func parseTargets(metadata []byte) (map[string]*CUWTarget, error) {
 				return nil, fmt.Errorf("invalid source CID in CUW manifest section %s", name)
 			}
 		}
-		targets[dest] = &CUWTarget{Protocol: protocol, CPUType: cpu, Destination: dest, Sources: section.sources}
+		targets[dest] = &CUWTarget{Protocol: protocol, CPUType: cpu, KindOfECU: kindOfECU, Destination: dest, Sources: section.sources}
 	}
 	return targets, nil
 }

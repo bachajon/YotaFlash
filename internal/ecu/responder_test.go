@@ -64,20 +64,16 @@ func TestIntegrationListenerJ2534Loopback(t *testing.T) {
 		t.Fatal(err)
 	}
 	identifyAndRead(t, link, image)
-	if err := link.Send(Frame{0x750, []byte{0x5f, 2, 0x27, 0x51, 0xaa, 0xaa, 0xaa, 0xaa}}); err != nil {
+	bus := programmingBus{ctx: context.Background(), link: link, fast: true}
+	if err := bus.prepareGateway(); err != nil {
 		t.Fatal(err)
-	}
-	reply, err := link.Receive(time.Now().Add(2 * time.Second))
-	if err != nil || reply.ID != 0x758 || !bytes.Equal(reply.Data, []byte{0x5f, 2, 0x67, 0x51, 0, 0, 0, 0}) {
-		t.Fatalf("gateway reply %+v, %v", reply, err)
 	}
 	if err := link.Close(); err != nil {
 		t.Fatal(err)
 	}
 	waitFor(t, func() bool { return b.Status().Connections == 0 })
 	log.has(t, "tool connected from 127.0.0.1", "J2534 PassThruConnect protocol 5 (CAN), flags 0x0, 500000 baud: channel 1",
-		"750 gateway (AE 5F) SecurityAccess 51 (gateway unlock)", "758 gateway (AE 5F) SecurityAccess 51 positive (gateway unlocked)",
-		"# gateway unlocked (27 51 over extended addressing)", "ReadMemoryByAddress 0x001000, 250 bytes", "tool disconnected")
+		"gateway authenticated and in programming mode", "ReadMemoryByAddress 0x001000, 250 bytes", "tool disconnected")
 	if !b.Status().GatewayOpen {
 		t.Fatal("the gateway did not unlock")
 	}
@@ -142,6 +138,9 @@ func (c *wireClient) write(channel uint16, flags uint32, data []byte, expect int
 		if kind != wireRX || binary.LittleEndian.Uint32(rx) != passthruISO {
 			c.t.Fatalf("RX %02X % X", kind, rx)
 		}
+		if extra, size := binary.LittleEndian.Uint32(rx[16:]), binary.LittleEndian.Uint32(rx[20:]); extra != size || int(size) != len(rx)-24 {
+			c.t.Fatalf("RX without extra data: ExtraDataIndex=%d, DataSize=%d, actual=%d", extra, size, len(rx)-24)
+		}
 		out = append(out, [2][]byte{binary.LittleEndian.AppendUint32(nil, binary.LittleEndian.Uint32(rx[4:])), rx[24:]})
 	}
 	return out
@@ -176,9 +175,9 @@ func TestIntegrationListenerJ2534ISO15765(t *testing.T) {
 		t.Fatalf("SET_CONFIG % X", ack)
 	}
 
-	got := c.write(channel, 0xc0, []byte{0, 0, 7, 0x50, 0x5f, 0x27, 0x51}, 2)
+	got := c.write(channel, 0xc0, []byte{0, 0, 7, 0x50, 0x5f, 0x3e}, 2)
 	if !bytes.Equal(got[0][0], []byte{0x89, 0, 0, 0}) || !bytes.Equal(got[0][1], []byte{0, 0, 7, 0x50, 0x5f}) ||
-		!bytes.Equal(got[1][0], []byte{0x80, 0, 0, 0}) || !bytes.Equal(got[1][1], []byte{0, 0, 7, 0x58, 0x5f, 0x67, 0x51}) {
+		!bytes.Equal(got[1][0], []byte{0x80, 0, 0, 0}) || !bytes.Equal(got[1][1], []byte{0, 0, 7, 0x58, 0x5f, 0x7e}) {
 		t.Fatalf("extended exchange %X", got)
 	}
 	got = c.write(channel, 0x40, []byte{0, 0, 7, 0, 0x22, 0xf1, 0x90}, 3)
@@ -188,7 +187,90 @@ func TestIntegrationListenerJ2534ISO15765(t *testing.T) {
 	}
 	c.send(wireClose, 0, nil)
 	c.read()
-	log.has(t, "J2534 PassThruConnect protocol 6 (ISO 15765)", "J2534 SET_CONFIG channel 1 0x1e=1", "# gateway unlocked")
+	log.has(t, "J2534 PassThruConnect protocol 6 (ISO 15765)", "J2534 SET_CONFIG channel 1 0x1e=1")
+}
+
+// These are the complete F181 responses in the real 04B31/04070 capture.
+// CUW receives a count and a 16-byte zero-padded slot, not a C string.
+func TestIntegrationListenerCUWCalibrationIDs(t *testing.T) {
+	b, _ := newBench(t, BenchConfig{
+		Engine:   engineFixture(t, "89663-04B31-", true),
+		Identity: VirtualIdentity{TCM: true, Gearbox: tcmFixture("89665-04070-A")},
+	})
+	conn, err := net.Dial("tcp4", serveBenchFor(t, ServeJ2534, b))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	c := &wireClient{t: t, conn: conn}
+	connect := make([]byte, 12)
+	binary.LittleEndian.PutUint32(connect, passthruISO)
+	binary.LittleEndian.PutUint32(connect[8:], 500000)
+	c.send(wireConnect, 0, connect)
+	_, ack := c.read()
+	channel := uint16(binary.LittleEndian.Uint32(ack[4:]))
+	for _, tc := range []struct{ request, response string }{
+		{"0000070122F181", "0000070962F1810138393636353034303730303000000000"},
+		{"0000070022F181", "0000070862F1810138393636333034423331303000000000"},
+	} {
+		got := c.write(channel, 0x40, unhex(tc.request), 3)
+		if !bytes.Equal(got[0][0], []byte{9, 0, 0, 0}) || !bytes.Equal(got[1][0], []byte{2, 0, 0, 0}) ||
+			!bytes.Equal(got[2][0], []byte{0, 0, 0, 0}) || !bytes.Equal(got[2][1], unhex(tc.response)) {
+			t.Fatalf("F181 %s: %X", tc.request, got)
+		}
+	}
+}
+
+// CUW acknowledges the loader identity with 3C and then asks for memory
+// information. The real ECU does not ACK that ACK. A spurious 3C left in
+// the receive queue can be mistaken for the following memory-map payload.
+func TestIntegrationListenerCUWLoaderIdentityACK(t *testing.T) {
+	image := tcmFixture("89665-04070-A")
+	b, _ := newBench(t, BenchConfig{Engine: engineFixture(t, "89663-04B31-", true),
+		Identity: VirtualIdentity{TCM: true, Gearbox: image}, Write: true})
+	p := b.Connect()
+	defer p.Close()
+	for _, req := range [][]byte{{0x10, 2}, {0x27, 1}, {0x27, 2, 0x22, 0xde, 0xd5, 0x6b}} {
+		p.Request(0x701, -1, req)
+	}
+	for range 3 {
+		p.Request(0x720, -1, []byte{0xa0, 0x27})
+	}
+	p.Request(0x701, -1, []byte{0x31, 1, 0x10, 3})
+	if b.Status().Cores[1].Loader != "running" {
+		t.Fatal("TCM loader did not start")
+	}
+	conn, err := net.Dial("tcp4", serveBenchFor(t, ServeJ2534, b))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	c := &wireClient{t: t, conn: conn}
+	connect := make([]byte, 12)
+	binary.LittleEndian.PutUint32(connect, passthruISO)
+	binary.LittleEndian.PutUint32(connect[8:], 500000)
+	c.send(wireConnect, 0, connect)
+	_, ack := c.read()
+	channel := uint16(binary.LittleEndian.Uint32(ack[4:]))
+	for _, setup := range []string{"00", "00", "200703000400", "0100"} {
+		c.write(channel, 0x40, append(unhex("00000003"), unhex(setup)...), 1)
+	}
+	got := c.write(channel, 0x40, append(unhex("00000003"), image[0x1004:0x1008]...), 4)
+	if !bytes.Equal(got[1][1], unhex("000000043C")) || !bytes.Equal(got[3][1], append(unhex("00000004"), image[0x100c:0x101c]...)) {
+		t.Fatalf("login reply %X", got)
+	}
+	got = c.write(channel, 0x40, unhex("000000033C"), 1)
+	if !bytes.Equal(got[0][0], []byte{9, 0, 0, 0}) {
+		t.Fatalf("expected only TX indication for identity ACK, got %X", got)
+	}
+	// c.write expects its wire ACK first; any unsolicited identity ACK from
+	// the previous call fails here instead of being silently drained.
+	got = c.write(channel, 0x40, unhex("0000000376"), 5)
+	if !bytes.Equal(got[1][1], unhex("000000043C")) ||
+		!bytes.Equal(got[3][1], unhex("0000000400000013FFFF049E01")) ||
+		!bytes.Equal(got[4][1], unhex("000000043C")) {
+		t.Fatalf("memory-info sequence %X", got)
+	}
 }
 
 // YotaFlash's own SLCAN client identifies and reads through the listener.

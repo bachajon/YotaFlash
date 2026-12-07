@@ -34,6 +34,25 @@ The command prints the addresses to point the tool at and the capture's
 messages and state changes (raw frames go to the file only). Enter
 power-cycles the virtual ECM; Ctrl-C stops.
 
+### Start in recovery
+
+A saved listener profile can include `"start_erased": "engine"` (or
+`"transmission"`, with a real TCM image source) and `"write": true` to model
+a cold boot after a full code-flash erase interrupted **before the first data
+record**. The source BIN supplies flash size and the password retained from
+the separately programmed header; its file is never modified. The selected
+core starts with all-FF code flash, a blank loader identity and a native
+loader already listening. Its application diagnostics, security-seed requests
+and arm routine stay silent. Other cores and the configured gateway remain
+present.
+
+This fixture represents the blank-app recovery established on the bench. It
+does not represent every interrupted write: rewriting the reset vector before
+an interruption can leave both the application and loader unreachable after
+boot. The listener remains a protocol recorder, not proof of real hardware
+acceptance. Power-cycling it preserves an erased core until a complete virtual
+write commits; restarting with this profile recreates the erased fixture.
+
 ## Point the tool at it
 
 - **WiCAN PassThru DLL** (Techstream, PCMflash, the CUW tool on Windows): set
@@ -143,7 +162,9 @@ in memory:
 | --- | --- |
 | `00`, `00`, `20 07 01 00 02 00`, `07 00` | nothing (login setup) |
 | the 4-byte password (the installed image's at `0x1004`) | `3C`, then the 16-byte calibration field at `0x100C`; a wrong password gets nothing |
-| `3C`, `05`, `75` | `3C` |
+| `3C` | nothing (acknowledges the loader identity) |
+| `05` | `3C` |
+| `75` | `FF` (the optional probe is unsupported in captured 04B33 loaders; the tool can continue with `76`) |
 | `76` | `3C`, the memory info `00 00 00` + inclusive end address + `04 97 01` (transformed ZV, the bench ECM's), `3C` |
 | `42` over the last page only | `3C`: the next record is PCMflash's header record; its password at `0xFE0` is what a blank loader then expects |
 | `42 00 00` to the last page | `3C`: flash erased (in memory) |

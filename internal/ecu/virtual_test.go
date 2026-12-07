@@ -7,6 +7,8 @@ import (
 	"errors"
 	"fmt"
 	"testing"
+
+	"github.com/bachajon/YotaFlash/internal/firmware"
 )
 
 func TestIntegrationVirtualFullImage(t *testing.T) {
@@ -64,7 +66,70 @@ func TestVirtualVehicleInfoAndCalibrationID(t *testing.T) {
 		t.Fatal("unsupported mode 09 PID accepted")
 	}
 	reply, err := Request(ctx, v, []byte{0x22, 0xf1, 0x81})
-	if err != nil || !bytes.Equal(reply, append(append([]byte{0x62, 0xf1, 0x81, 1}, "8966304B3100"...), 0)) {
+	if err != nil || !bytes.Equal(reply, unhex("62F1810138393636333034423331303000000000")) {
 		t.Fatalf("F181 = % X, %v", reply, err)
 	}
+}
+
+// A read-locked application can still expose its CVN through OBD while
+// refusing 0x23. The offline delta repair changes only the known lock field
+// and checksum fields; once the virtual lock is removed, the repaired image is
+// readable end-to-end. This deliberately models the application path only—no
+// selective native-loader write is implied by the test.
+func TestVirtualReadLockDeltaRepairThenDump(t *testing.T) {
+	image := engineFixture(t, "89663-04B33-", false)
+	profile, err := firmware.Lookup(image)
+	if err != nil {
+		t.Fatal(err)
+	}
+	copy(image[0x529c4:], []byte{0xff, 0xff, 0xff, 0xff})
+	image = mustFixImage(t, image, profile)
+	original, err := firmware.Stored(image)
+	if err != nil {
+		t.Fatal(err)
+	}
+	patch := firmware.DeltaPatch{Offset: 0x529c4, Old: []byte{0xff, 0xff, 0xff, 0xff}, New: []byte{0, 0, 0, 0}}
+	checksums, err := firmware.CalculateDelta(len(image), profile, original, []firmware.DeltaPatch{patch})
+	if err != nil {
+		t.Fatal(err)
+	}
+	repaired := bytes.Clone(image)
+	copy(repaired[patch.Offset:], patch.New)
+	putChecksums(repaired, checksums)
+	if _, err := firmware.SelfCheck(repaired); err != nil {
+		t.Fatalf("repaired image failed checksum self-check: %v", err)
+	}
+
+	locked := NewVirtual(image)
+	locked.SetIdentity(VirtualIdentity{MemoryReadNRC: 0x31})
+	if cvn, err := VehicleInfo(context.Background(), locked, 0x06); err != nil || len(cvn) != 5 {
+		t.Fatalf("locked ECU did not expose CVN: %X, %v", cvn, err)
+	}
+	if _, err := Dump(context.Background(), locked, 0, len(image), nil); err == nil {
+		t.Fatal("read-locked ECU allowed a memory dump")
+	}
+
+	open := NewVirtual(repaired)
+	got, err := Dump(context.Background(), open, 0, len(repaired), nil)
+	if err != nil || !bytes.Equal(got, repaired) {
+		t.Fatalf("repaired ECU dump len=%d err=%v", len(got), err)
+	}
+}
+
+func mustFixImage(t *testing.T, image []byte, profile firmware.Profile) []byte {
+	t.Helper()
+	fixed, err := firmware.Fix(image, profile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return fixed
+}
+
+func putChecksums(image []byte, checksums firmware.Checksums) {
+	image[0x3080] = byte(checksums.U16)
+	image[0x3081] = byte(checksums.U16 >> 8)
+	image[0x3084] = byte(checksums.U32)
+	image[0x3085] = byte(checksums.U32 >> 8)
+	image[0x3086] = byte(checksums.U32 >> 16)
+	image[0x3087] = byte(checksums.U32 >> 24)
 }

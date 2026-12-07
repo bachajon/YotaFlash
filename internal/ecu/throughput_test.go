@@ -94,3 +94,47 @@ func TestThroughputTCMFullPassPreservesBothCores(t *testing.T) {
 		t.Fatal("dry run finalized the loader")
 	}
 }
+
+// Selected-page verification is useful when a read-locked tune is being
+// fingerprinted: metadata/checksum/trailer pages can be compared without
+// reading the application and without committing any flash operation.
+func TestBenchVerifySelectedPagesLeavesLoaderOpen(t *testing.T) {
+	stock := engineFixture(t, "89663-04B33-", false)
+	pages := []int{1, 3, 0x52, 0x1ff}
+
+	t.Run("matching image", func(t *testing.T) {
+		b, _ := newBench(t, BenchConfig{Engine: stock, Identity: VirtualIdentity{VIN: DemoIdentity.VIN, Hardware: "SIM01"}, Write: true})
+		link := b.Connect()
+		report, err := VerifyPages(context.Background(), link, Engine, ThroughputSource{Data: stock}, pages, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(report.Passes) != len(pages) {
+			t.Fatalf("passes = %d, want %d", len(report.Passes), len(pages))
+		}
+		for i, pass := range report.Passes {
+			if pass.First != pages[i] || pass.Last != pages[i] || pass.Mismatch || pass.Error != "" {
+				t.Fatalf("page %X: %+v", pages[i], pass)
+			}
+		}
+		if status := b.Status(); len(status.Cores) != 1 || status.Cores[0].Session != "loader" {
+			t.Fatalf("loader was not left open: %+v", status)
+		}
+		link.Close()
+	})
+
+	t.Run("different read-lock page", func(t *testing.T) {
+		installed := bytes.Clone(stock)
+		installed[0x529c4] ^= 1
+		b, _ := newBench(t, BenchConfig{Engine: installed, Identity: VirtualIdentity{VIN: DemoIdentity.VIN, Hardware: "SIM01"}, Write: true})
+		link := b.Connect()
+		report, err := VerifyPages(context.Background(), link, Engine, ThroughputSource{Data: stock}, []int{1, 0x52}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(report.Passes) != 2 || report.Passes[0].Mismatch || !report.Passes[1].Mismatch {
+			t.Fatalf("selected-page fingerprint: %+v", report.Passes)
+		}
+		link.Close()
+	})
+}

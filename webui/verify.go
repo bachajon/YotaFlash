@@ -58,7 +58,18 @@ func (b *backend) startVerify(w http.ResponseWriter, transport string, image []b
 }
 
 func (b *backend) runVerify(ctx context.Context, job *writeJob, m ecu.Module, source ecu.ThroughputSource, update *ecu.CUWUpdate) {
-	defer b.adapter.Unlock()
+	// Do not publish the terminal event while the adapter mutex is still held.
+	// The browser enables Differential write as soon as it receives "done";
+	// releasing first prevents an immediate follow-up request from seeing a
+	// phantom ECU operation in progress.
+	released := false
+	release := func() {
+		if !released {
+			b.adapter.Unlock()
+			released = true
+		}
+	}
+	defer release()
 	defer job.cancel()
 	job.phase("connect", "Connecting for a verify-only dry run")
 	link, err := b.programLink(job.transport, source.Data, false, update)
@@ -69,6 +80,12 @@ func (b *backend) runVerify(ctx context.Context, job *writeJob, m ecu.Module, so
 		reports, err = b.compareAll(ctx, job, link, source.Data, update)
 	}
 	ev := event{"dry": true, "recoverable": false, "reports": reports}
+	if saveErr := b.saveDryRunReports(reports, source.Data, update, job.transport, err == nil); saveErr != nil {
+		job.log("could not save dry-run block map: " + saveErr.Error())
+		ev["dry_run_saved"] = false
+	} else if len(reports) > 0 {
+		ev["dry_run_saved"] = err == nil
+	}
 	if len(reports) > 0 {
 		ev["report"] = reports[len(reports)-1]
 	}
@@ -79,6 +96,7 @@ func (b *backend) runVerify(ctx context.Context, job *writeJob, m ecu.Module, so
 		ev["type"] = "done"
 		ev["msg"] = drySummary(reports) + " Nothing was erased. Power-cycle the ECM before another operation."
 	}
+	release()
 	job.publish(ev, true, nil)
 }
 
@@ -100,14 +118,19 @@ func (b *backend) compareAll(ctx context.Context, job *writeJob, link ecu.Link, 
 	var targets []ecu.VerifyTarget
 	if update != nil {
 		for _, p := range update.Parts {
-			targets = append(targets, ecu.VerifyTarget{Module: p.Module, Source: ecu.ThroughputSource{Data: p.Image.Data, Records: p.Image.Records, AllowMismatch: true, Progress: b.programmed(job, job.transport)}})
+			targets = append(targets, ecu.VerifyTarget{Module: p.Module, Source: ecu.ThroughputSource{
+				Data: p.Image.Data, Records: p.Image.Records, AllowMismatch: true,
+				Progress: b.programmed(job, job.transport), BlockProgress: b.blockProgress(job),
+			}})
 		}
 	} else {
 		m, err := ecu.ModuleOf(image)
 		if err != nil {
 			return nil, err
 		}
-		targets = append(targets, ecu.VerifyTarget{Module: m, Source: ecu.ThroughputSource{Data: image, AllowMismatch: true, Progress: b.programmed(job, job.transport)}})
+		targets = append(targets, ecu.VerifyTarget{Module: m, Source: ecu.ThroughputSource{
+			Data: image, AllowMismatch: true, Progress: b.programmed(job, job.transport), BlockProgress: b.blockProgress(job),
+		}})
 	}
 	notify := func(m ecu.Module, note string) {
 		switch {
@@ -127,24 +150,9 @@ func (b *backend) compareAll(ctx context.Context, job *writeJob, link ecu.Link, 
 	if update != nil {
 		lookup = update.StockResolver(lookup)
 	}
-	reports, err := ecu.VerifyAll(ctx, link, targets, job.verifySession, notify, ecu.ProgramOptions{StockLookup: lookup})
+	reports, err := ecu.VerifyAll(ctx, link, targets, nil, notify, ecu.ProgramOptions{Detailed: true, StockLookup: lookup})
 	for _, report := range reports {
 		job.log(drySummary([]ecu.ThroughputReport{report}))
 	}
 	return reports, err
-}
-
-func (b *backend) confirmWrite(ctx context.Context, job *writeJob, link ecu.Link, image []byte, update *ecu.CUWUpdate, changes []ecu.Change) error {
-	if job.preverify {
-		reports, err := b.compareAll(ctx, job, link, image, update)
-		if err != nil {
-			return err
-		}
-		job.dryChecked = true
-		job.phase("dry_complete", drySummary(reports)+" Nothing erased. Hold for five seconds to authorize writing, or cancel to stop here.")
-	}
-	if err := job.confirmChanges(ctx, changes); err != nil {
-		return err
-	}
-	return nil
 }

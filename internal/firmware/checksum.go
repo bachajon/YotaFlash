@@ -28,6 +28,7 @@ var profiles = map[string]Profile{
 	"89663-04A61-":  {0x200000, true},
 	"89663-04A71-":  {0x200000, true},
 	"89663-04A72-":  {0x200000, true},
+	"89663-04B00-B": {0x180000, true},
 	"89663-04B04-":  {0x180000, true},
 	"89663-04B14-":  {0x180000, true},
 	"89663-04B31-":  {0x200000, true},
@@ -50,6 +51,103 @@ type Checksums struct {
 	U32 uint32
 }
 
+// DeltaPatch describes a known byte-for-byte edit to an image. Old and New
+// must have the same non-zero length. The checksum fields themselves are not
+// valid patch targets; they are the values CalculateDelta returns.
+//
+// This type exists for the narrow case where the image cannot be read but the
+// exact bytes being changed and the original checksum fields are known (for
+// example, a known read-lock field). It does not prove that the rest of the
+// image is intact and it does not perform a flash operation.
+type DeltaPatch struct {
+	Offset int
+	Old    []byte
+	New    []byte
+}
+
+const adlerModulus int64 = 65521
+
+// CalculateDelta updates checksum fields from known edits without needing the
+// rest of the image. imageSize is the complete logical image length. The
+// original Adler-32 must be the value calculated over the image with
+// 0x3080..0x3087 zeroed. For engine images, original.U16 must also be the
+// balancing word at 0x3080.
+//
+// Patches are interpreted against the original image and may be sparse. They
+// must not overlap one another or the checksum field. This deliberately
+// refuses ambiguous input: a wrong old byte or an omitted edit would produce a
+// plausible-looking checksum with no way for this function to detect it.
+func CalculateDelta(imageSize int, profile Profile, original Checksums, patches []DeltaPatch) (Checksums, error) {
+	if imageSize <= 0 || imageSize != profile.Size || profile.Size < 0x3088 {
+		return Checksums{}, fmt.Errorf("invalid ROM size %#x for delta checksum", imageSize)
+	}
+	if profile.UsesU16 && imageSize%2 != 0 {
+		return Checksums{}, fmt.Errorf("engine ROM size %#x is not an even number of bytes", imageSize)
+	}
+	if !profile.UsesU16 && original.U16 != 0 {
+		return Checksums{}, fmt.Errorf("non-engine delta checksum requires u16 0000, got %04X", original.U16)
+	}
+	if len(patches) == 0 {
+		return Checksums{}, fmt.Errorf("at least one byte patch is required")
+	}
+
+	var deltaA, deltaB int64
+	var deltaWords int64
+	for i, patch := range patches {
+		if len(patch.Old) == 0 || len(patch.Old) != len(patch.New) {
+			return Checksums{}, fmt.Errorf("patch %d has mismatched or empty old/new bytes", i)
+		}
+		end := patch.Offset + len(patch.Old)
+		if patch.Offset < 0 || end < patch.Offset || end > imageSize {
+			return Checksums{}, fmt.Errorf("patch %d range %#x..%#x is outside %#x-byte image", i, patch.Offset, end, imageSize)
+		}
+		if patch.Offset < 0x3088 && end > 0x3080 {
+			return Checksums{}, fmt.Errorf("patch %d overlaps checksum fields 0x3080..0x3087", i)
+		}
+		for j := 0; j < i; j++ {
+			otherEnd := patches[j].Offset + len(patches[j].Old)
+			if patch.Offset < otherEnd && patches[j].Offset < end {
+				return Checksums{}, fmt.Errorf("patches %d and %d overlap", j, i)
+			}
+		}
+
+		for j, oldByte := range patch.Old {
+			delta := int64(patch.New[j]) - int64(oldByte)
+			deltaA += delta
+			// Adler's B weights byte i by (imageSize-i), using a
+			// zero-based byte offset.
+			deltaB += int64(imageSize-patch.Offset-j) * delta
+			if profile.UsesU16 {
+				if (patch.Offset+j)%2 == 0 {
+					deltaWords += delta
+				} else {
+					deltaWords += delta << 8
+				}
+			}
+		}
+	}
+
+	a := mod(int64(original.U32&0xffff)+deltaA, adlerModulus)
+	b := mod(int64(original.U32>>16)+deltaB, adlerModulus)
+	result := Checksums{U32: uint32(b)<<16 | uint32(a)}
+	if profile.UsesU16 {
+		// The engine's balancing word covers the two 16-bit words that
+		// store the new Adler-32 as well as the edited image words.
+		oldAdlerWords := int64(uint16(original.U32)) + int64(uint16(original.U32>>16))
+		newAdlerWords := int64(uint16(result.U32)) + int64(uint16(result.U32>>16))
+		result.U16 = uint16(int64(original.U16) - deltaWords - (newAdlerWords - oldAdlerWords))
+	}
+	return result, nil
+}
+
+func mod(value, modulus int64) int64 {
+	value %= modulus
+	if value < 0 {
+		value += modulus
+	}
+	return value
+}
+
 // CalibrationHeaderSize is the prefix needed to identify a Gen-2 calibration.
 const CalibrationHeaderSize = 0x101d
 
@@ -58,6 +156,16 @@ func Calibration(image []byte) string {
 		return ""
 	}
 	return string(bytes.TrimRight(image[0x100c:CalibrationHeaderSize], " "))
+}
+
+// CVN returns the calibration verification number stored in the image. The
+// ECU exposes the same four bytes through OBD mode 09 PID 06, most-significant
+// byte first; the BIN stores them little-endian at 0x3084.
+func CVN(image []byte) (string, bool) {
+	if len(image) < 0x3088 {
+		return "", false
+	}
+	return fmt.Sprintf("%02X%02X%02X%02X", image[0x3087], image[0x3086], image[0x3085], image[0x3084]), true
 }
 
 // Lookup is the verified profile of an image's calibration.

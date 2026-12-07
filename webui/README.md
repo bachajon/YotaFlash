@@ -533,8 +533,8 @@ flashing*. It flashes in two stages:
 
 The WiCAN needs firmware with the script engine's flash bindings, an SD card, and these Scripts
 settings: the script engine on, **Allow reflash** on, and a max runtime of at least
-900000 ms for dry-run-first writing, including the confirmation wait (600000 ms for
-standalone verification; 1200000 ms to read).
+600000 ms for writing or standalone verification, and 1200000 ms to read.
+Write confirmation happens before the programming job starts.
 
 - **Picking the entry.** Enter the WiCAN's IP address (`192.168.0.10`) and select **Check**.
   The browser remembers the address, and a `tcp://` or `j2534://` device fills in its host. The
@@ -577,13 +577,12 @@ standalone verification; 1200000 ms to read).
   - A failure before the first erase (the write's `05`) ends with nothing written: power-cycle.
   - A dry run of another image (a tune, an update) finds a difference (`02`) by design and
     reports the path as working.
-- **Dry run first.** Checked by default after loading a valid BIN or CUW. Each
-  core compares the full target without erase. A full CUW checks engine, then
-  TCM in one powered session, closing each comparison with `65`. A completed
-  mismatch (`02`) is allowed. After all checks, a separate five-second hold
-  authorizes writing in the same session; cancel to stop without writing.
-  Uncheck to skip comparisons and go directly to the same write hold.
-- **The run.** **Write on the WiCAN** opens the checklist and the power cycle. The steps then
+- **Separate actions.** After loading a valid BIN or CUW, choose **Dry run** or
+  **Write ECU**. Dry run compares every record without erase, accepts a complete
+  content mismatch (`02`), closes both comparisons with `65`, and finishes.
+  Power-cycle afterward before another operation. Write ECU starts its own
+  preparation and five-second hold, without a pre-write comparison.
+- **The run.** **Write ECU** opens the checklist and the power cycle. The steps then
   read *Check, Confirm, Stage* (stage 1) and *Arm, Flash, Verify* (stage 2):
   - the activity log shows the script's log, and the bar its progress per pass;
   - **Stop on the WiCAN**, before the erase, ends the run with nothing erased; after the erase,
@@ -759,29 +758,34 @@ pass over every record at the fastest spacing that passed. The first failure end
 run. The ECM then waits in its loaders until it is power-cycled, and runs its calibration
 again afterwards. See [frame pacing](../docs/write-findings.md#frame-pacing).
 
-### Full-image transport preflight
+### Standalone full-image dry run
 
-In **Read & Write ECU**, load a BIN or CUW. **Dry run first** is checked by
-default. **Start dry run** compares every record without erasing. A two-part
-CUW checks the engine, then the TCM in the same powered session. After each
-comparison, command `65` closes that loader session and must be acknowledged.
-Both identities are read before arming; fresh loader logins use those identities.
+In **Read & Write ECU**, load a BIN or CUW and choose **Dry run**. It compares
+every record without erasing. A two-part CUW checks engine, then TCM in one
+powered session; `65` closes each comparison and must be acknowledged. The job
+then ends and asks for a power cycle before Read IDs or any other operation.
+It never presents write confirmation or retains a loader for writing.
 
 A fully framed `02` after the final record means the contents differ and does
-not fail the transport check. Timeouts, early mismatches and malformed or
-incomplete replies stop the run. Completed results lead to a **five-second hold**
-to authorize writing. Cancel to stop without programming. After authorization,
-the regular write uses the retained session without a power cycle or another
-dry run. CUW writing still follows Toyota's TCM-first order.
-The CUW verification after programming remains strict: it checks newly written flash.
-Uncheck **Dry run first** to skip directly to the write hold. Recovery is unchanged.
+not fail the transport check. Timeouts, early mismatches, and malformed or
+incomplete replies stop the run. Neither successful nor failed comparisons
+create a recovery journal or write flash.
 
-The earlier combined preverify/write flow completed a full CUW over J2534 on the
-bench (user-reported). On December 4, 2026, the bench 04B04/04014 ECM completed
-both full comparisons over J2534 and acknowledged `65` on each core. Fresh login
-and memory-map reads succeeded on both cores after their own `65`, with no power
-cycle. That test did not erase or program flash; the revised dry-run-to-write
-sequence is exercised by virtual-ECU integration tests.
+**Write ECU** is independent. Its power-cycle guide precedes identification,
+so a preceding dry run cannot leave it stuck trying to identify a loader.
+The backend checks the installed identity, asks for a five-second hold, then
+arms and programs. It performs no pre-write comparison. CUW writing retains
+Toyota's TCM-first order and strict verification after each core is written.
+
+The app rejects the old `verify=1` combined request before opening the adapter,
+including requests from stale browser pages. `dry=1` selects standalone
+comparison; absent `dry` or `dry=0` selects writing. An older WiCAN job paused
+at its combined dry-run/write prompt is cancelled without authorizing a write.
+
+The previously combined retained-loader flow completed a same-calibration
+04B33/04072 reflash on the bare bench over J2534 on December 5, 2026. It did not
+establish reliability through the truck's gateway and is no longer the app's
+workflow. The independent paths are covered by virtual ECU and Berry VM tests.
 
 The CLI also offers a separate verify-only run, which never proceeds to erase.
 Use the exact installed image, preferably a verified readback. Start from a cold boot

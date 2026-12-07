@@ -8,11 +8,13 @@ const source = fs.readFileSync(path.join(__dirname, '../static/app.js'), 'utf8')
 // Run the shipped event handlers against a minimal DOM. No ECU or adapter needed.
 function page(wican = false) {
   const elements = new Map();
-  const element = () => ({ textContent: '', hidden: false, style: {}, dataset: {},
+  const element = () => ({ textContent: '', hidden: false, style: {}, dataset: {}, children: [],
+    append(...nodes) { this.children.push(...nodes); },
+    replaceChildren(...nodes) { this.children = nodes; },
     setAttribute(k, v) { this[k] = v; }, removeAttribute(k) { delete this[k]; } });
   const $ = id => { if (!elements.has(id)) elements.set(id, element()); return elements.get(id); };
   const steps = Array.from({ length: 6 }, element);
-  const context = vm.createContext({ $, document: { querySelectorAll: () => steps },
+  const context = vm.createContext({ $, document: { querySelectorAll: () => steps, createElement: element },
     setTimeout() {}, clearInterval() {}, log() {}, toast() {}, setBusy() {}, setLink() {},
     refreshWriteStatus() {}, wicanOn: () => false, closeConfirm() {}, setProgress() {},
     wwican: wican, wdryrun: false, wrecover: false, wadapter: '', wes: null,
@@ -23,7 +25,7 @@ function page(wican = false) {
     BAR_FILL: { info: 'bg-info', error: 'bg-error', success: 'bg-success' },
   });
   vm.runInContext(source.slice(source.indexOf('const STEP_OF ='), source.indexOf('// the setup checks')), context);
-  for (const name of ['setBar', 'setStep', 'setWriteFlow', 'onWriteEvent', 'finishWrite']) {
+  for (const name of ['setBar', 'setStep', 'setWriteFlow', 'blockPurpose', 'renderBlockDiffs', 'onWriteEvent', 'finishWrite']) {
     const fn = source.match(new RegExp('^function ' + name + '\\([^]*?^}', 'm'));
     assert.ok(fn, name);
     vm.runInContext(fn[0], context);
@@ -33,40 +35,24 @@ function page(wican = false) {
 }
 
 for (const wican of [false, true]) {
-  test(`${wican ? 'WiCAN' : 'host'} comparison never completes a Flash stage`, () => {
+  test(`${wican ? 'WiCAN' : 'host'} standalone dry run finishes without Flash or confirmation`, () => {
     const p = page(wican);
+    p.context.wdryrun = true;
     for (const phase of ['arming', 'login', 'verifying', 'login', 'verifying']) {
       p.event({ type: 'phase', phase });
-      assert.ok(p.steps.every(s => !/Flash|Header/.test(s.textContent)));
+      assert.ok(p.steps.every(s => !/Flash|Header|Confirm/.test(s.textContent)));
       assert.equal(p.steps.find(s => s['aria-current'])?.textContent, phase === 'verifying' ? 'Compare' : phase === 'login' ? 'Log in' : 'Arm');
-      assert.ok(p.steps.every(s => !/step-primary/.test(s.className)));
     }
     assert.match(p.$('barfill').className, /bg-info/);
-    p.event({ type: 'confirm', dry_checked: true });
-    assert.equal(p.$('wdanger').hidden, true);
-    const flash = p.steps.find(s => s.textContent === 'Flash');
-    assert.equal(flash.className, 'step');
-    p.event({ type: 'phase', phase: 'flash_started' });
-    assert.equal(flash['aria-current'], 'step');
-    p.event({ type: 'phase', phase: 'verifying' });
-    assert.equal(p.$('statlabel').textContent, 'Verified');
-    assert.match(p.$('barfill').className, /bg-error/);
-  });
-  test(`${wican ? 'WiCAN' : 'host'} declining after comparison shows restart instructions, including replay`, () => {
-    const p = page(wican);
-    p.event({ type: 'phase', phase: 'verifying' });
-    p.event({ type: 'confirm', dry_checked: true });
-    p.event({ type: 'done', dry: true, cancelled: true,
-      msg: 'Nothing erased. Power-cycle the ECM before Read IDs.' });
-    assert.match(p.$('wmode').textContent, /Write cancelled/);
+    p.event({ type: 'done', dry: true, msg: 'Nothing erased. Power-cycle the ECM before another operation.' });
+    assert.match(p.$('wmode').textContent, /Dry run complete/);
     assert.match(p.$('phase').textContent, /Power-cycle.*Read IDs/);
-    assert.match(p.$('wresult').className, /alert-warning/);
+    assert.ok(p.steps.every(s => !/Flash|Header|Confirm/.test(s.textContent)));
     assert.equal(p.$('wresult').hidden, false);
-    assert.ok(p.steps.every(s => !/Flash|Header/.test(s.textContent)));
   });
 }
 
-test('skipping the dry run keeps Flash pending until programming starts', () => {
+test('independent write keeps Flash pending until programming starts', () => {
   const p = page();
   vm.runInContext('setWriteFlow(false); setStep(0);', p.context);
   p.event({ type: 'confirm', dry_checked: false });
@@ -74,4 +60,19 @@ test('skipping the dry run keeps Flash pending until programming starts', () => 
   assert.equal(p.steps.find(s => s.textContent === 'Flash').className, 'step');
   p.event({ type: 'phase', phase: 'flash_started' });
   assert.equal(p.steps.find(s => s['aria-current']).textContent, 'Flash');
+});
+
+test('detailed dry run renders matching, different, and unchecked blocks', () => {
+  const p = page();
+  p.context.renderBlockDiffs([{ module: 'engine', records: 4, blocks: [
+    { page: 0, offset: 0, status: 'match' },
+    { page: 1, offset: 4096, status: 'different' },
+    { page: 2, offset: 8192, status: 'error', error: 'timeout' },
+  ] }]);
+  assert.equal(p.$('wdiff').hidden, false);
+  assert.match(p.$('wdiffsummary').textContent, /1 match · 1 different · 1 error · 1 not checked/);
+  assert.equal(p.$('wdiffgroups').children.length, 1);
+  assert.equal(p.$('wdiffgroups').children[0].children[1].children.length, 4);
+  assert.match(p.$('wdiffgroups').children[0].children[1].children[1].className, /bg-warning/);
+  assert.match(p.$('wdiffgroups').children[0].children[1].children[3].className, /bg-base-content\/15/);
 });

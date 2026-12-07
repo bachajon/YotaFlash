@@ -122,7 +122,19 @@ func serve(port int, transport string, openUI bool) error {
 		openBrowser(url)
 	}
 	server := &http.Server{Handler: webui.NewHandler(host, transport), ReadHeaderTimeout: 5 * time.Second}
-	return server.Serve(listener)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	go func() {
+		<-ctx.Done()
+		shutdown, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		_ = server.Shutdown(shutdown)
+	}()
+	err = server.Serve(listener)
+	if errors.Is(err, http.ErrServerClosed) {
+		return nil
+	}
+	return err
 }
 
 // openBrowser opens the system's default web browser at url. Failure is non-fatal: the URL
@@ -352,6 +364,9 @@ func main() {
 	probe := flag.Bool("probe", false, "arm a cold-booted ECM, read native loader memory maps (optionally select -module) and stop (nothing is erased)")
 	resetLearning := flag.String("reset-learning", "", "clear learned values as Techstream does: engine, transmission or both")
 	dryRun := flag.Bool("dry-run", false, "verify every record of the installed image with native 0x17; use -transport and -image, then power-cycle after completion")
+	verifyPageList := flag.String("verify-pages", "", "verify selected native 4 KiB records only with 0x17 (comma-separated, e.g. 1,3,0x52,0x1ff); nothing is erased or written")
+	patchPageList := flag.String("patch-pages", "", "experimentally erase/write selected native 4 KiB records from -image after verifying them (bench ECM only)")
+	patchLoaded := flag.Bool("patch-loaded", false, "with -patch-pages: use the already logged-in loader left by a selected-page probe")
 	throughput := flag.Bool("throughput", false, "arm a cold-booted ECM and time verify-only passes (17) of -image, the installed calibration's BIN or CUW (nothing is erased)")
 	gaps := flag.String("gaps", defaultGaps, "with -throughput: frame spacings to try, slowest first")
 	sample := flag.Int("sample", 24, "with -throughput: records per spacing")
@@ -430,6 +445,32 @@ func main() {
 			os.Exit(2)
 		}
 		if err := resetLearned(*address, *resetLearning); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
+	if *verifyPageList != "" {
+		if *address == "" || *input == "" || *write || *recover || *web || *probe || *dryRun || *throughput || *patchPageList != "" || *correct || *record != "" || offline != (imageOptions{}) {
+			fmt.Fprintln(os.Stderr, "use -verify-pages with -transport and -image (and optionally -module)")
+			os.Exit(2)
+		}
+		if err := verifyPages(*address, *input, options.module, *verifyPageList); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
+	if *patchPageList != "" {
+		if *address == "" || *input == "" || *write || *recover || *web || *probe || *dryRun || *throughput || *verifyPageList != "" || *correct || *record != "" || offline != (imageOptions{}) {
+			fmt.Fprintln(os.Stderr, "use -patch-pages with -transport and -image on an isolated bench ECM")
+			os.Exit(2)
+		}
+		if *patchLoaded && *patchPageList == "" {
+			fmt.Fprintln(os.Stderr, "-patch-loaded requires -patch-pages")
+			os.Exit(2)
+		}
+		if err := patchPages(*address, *input, options.module, *patchPageList, *patchLoaded); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}

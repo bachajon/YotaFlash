@@ -23,8 +23,8 @@ import (
 
 func TestWiCANAddress(t *testing.T) {
 	for in, want := range map[string]string{
-		"192.168.0.10":              "http://192.168.0.10",
-		" http://192.168.0.10/":     "http://192.168.0.10",
+		"192.168.0.10":            "http://192.168.0.10",
+		" http://192.168.0.10/":   "http://192.168.0.10",
 		"http://wican.local:8080": "http://wican.local:8080",
 		"virtual":                 "virtual",
 	} {
@@ -295,11 +295,35 @@ func TestWiCANMessages(t *testing.T) {
 			t.Errorf("%+v: %q", c.res, got)
 		}
 	}
-	for phase, key := range map[string]string{"arm": "arming", "TCM: write": "flash_started", "engine: verify": "verifying", "end": "finalizing",
+	for phase, key := range map[string]string{"arm": "arming", "TCM: write": "flash_started", "engine: verify": "verifying", "engine: verify blocks": "verifying", "end": "finalizing",
 		"TCM: waiting for the loader (keep the ECM powered)": "waiting", "identify": "onwican", "engine: load records": "onwican"} {
 		if got, _ := wicanPhase(phase, false); got != key {
 			t.Errorf("%q: %q, want %q", phase, got, key)
 		}
+	}
+}
+
+func TestWiCANBlockReports(t *testing.T) {
+	reports := wicanBlockReports([]string{
+		"blocktotal engine 4",
+		"blockdiff engine 0 MDME",
+		"blocktotal transmission 2",
+		"blockdiff transmission 0 MM",
+	})
+	if len(reports) != 2 || reports[0].Module != "engine" || reports[1].Module != "transmission" {
+		t.Fatalf("reports: %+v", reports)
+	}
+	if reports[0].Records != 4 || len(reports[0].Blocks) != 4 {
+		t.Fatalf("engine report: %+v", reports[0])
+	}
+	want := []string{"match", "different", "match", "error"}
+	for i, block := range reports[0].Blocks {
+		if block.Page != i || block.Offset != i*firmware.PageSize || block.Bytes != firmware.PageSize || block.Status != want[i] {
+			t.Fatalf("engine block %d: %+v", i, block)
+		}
+	}
+	if reports[0].Blocks[3].Error == "" || reports[1].Records != 2 || len(reports[1].Blocks) != 2 {
+		t.Fatalf("report details: %+v", reports)
 	}
 }
 
@@ -409,6 +433,15 @@ func TestIntegrationWiCANDryRun(t *testing.T) {
 	done := waitFor(t, job, "done")
 	if !strings.Contains(done["msg"].(string), "nothing was erased") {
 		t.Fatalf("done: %v", done)
+	}
+	reports, ok := done["reports"].([]ecu.ThroughputReport)
+	if !ok || len(reports) != 1 || reports[0].Module != ecu.Transmission.Name || reports[0].Records != 0x140000/firmware.PageSize || len(reports[0].Blocks) != reports[0].Records {
+		t.Fatalf("detailed WiCAN report: %#v", done["reports"])
+	}
+	for _, block := range reports[0].Blocks {
+		if block.Status != "match" || block.Bytes != firmware.PageSize {
+			t.Fatalf("unexpected detailed block: %+v", block)
+		}
 	}
 	job.mu.Lock()
 	for _, e := range job.events {
@@ -815,45 +848,18 @@ func TestWiCANDryRunBothParts(t *testing.T) {
 	}
 }
 
-// A reattached run reconstructs its exact plan from the saved record. Stop
-// must unblock the confirmation even though this run already has a run ID.
-func TestWiCANReadyPromptStop(t *testing.T) {
+// Reattaching an older combined job cannot turn a dry run into a write.
+func TestWiCANLegacyDryRunEndsWithoutWriteHold(t *testing.T) {
 	h := writeBackend(t)
 	job := h.newWiCANJob(nil, "virtual", false, false, true)
 	defer job.cancel()
-	job.wican.run = 7
-	rec := &wicanRecord{BIN: true, Changes: []wicanChange{{Module: "engine", Installed: "89663-04B31-",
-		Target: "89663-04B33-", SHA256: "staged-digest", Bytes: 0x200000}}}
-	done := make(chan string, 1)
-	go func() {
-		answer, err := h.wicanRunPrompt(job.wican.ctx, job, rec, wicanjob.DryRunReady, "write,cancel")
-		if err != nil {
-			done <- err.Error()
-		} else {
-			done <- answer
+	answer, err := h.wicanRunPrompt(job.wican.ctx, job, &wicanRecord{}, wicanjob.DryRunReady, "write,cancel")
+	if err != nil || answer != "cancel" {
+		t.Fatalf("answer %q, %v", answer, err)
+	}
+	for _, e := range job.events {
+		if e["type"] == "confirm" || e["type"] == "prompt" {
+			t.Fatalf("legacy dry run offered writing: %v", e)
 		}
-	}()
-	confirmation := waitEvent(t, job, "confirm")
-	if confirmation["sha256"] != "staged-digest" || confirmation["dry_checked"] != true || confirmation["bin"] != true {
-		t.Errorf("reattached confirmation: %v", confirmation)
-	}
-	// The generic prompt endpoint must not bypass the five-second hold.
-	if err := job.answerPrompt("write"); err == nil {
-		t.Error("ordinary prompt answer bypassed confirmation")
-	}
-	close(job.wican.stop)
-	select {
-	case answer := <-done:
-		if answer != "cancel" {
-			t.Errorf("Stop returned %q", answer)
-		}
-	case <-time.After(time.Second):
-		t.Fatal("Stop left confirmation blocked")
-	}
-	job.mu.Lock()
-	awaiting := job.awaiting
-	job.mu.Unlock()
-	if awaiting {
-		t.Error("Stop left a stale confirmation open")
 	}
 }

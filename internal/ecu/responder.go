@@ -173,6 +173,9 @@ func (s *j2534Server) rx(channel uint16, protocol, status uint32, id uint16, pay
 	binary.LittleEndian.PutUint32(body, protocol)
 	binary.LittleEndian.PutUint32(body[4:], status)
 	binary.LittleEndian.PutUint32(body[12:], uint32(time.Since(s.start).Microseconds()))
+	// No extra bytes follow the received CAN/ISO-TP data. J2534 represents
+	// this with ExtraDataIndex == DataSize, not zero (all data marked extra).
+	binary.LittleEndian.PutUint32(body[16:], uint32(len(data)))
 	binary.LittleEndian.PutUint32(body[20:], uint32(len(data)))
 	s.packet(wireRX, 0, channel, append(body, data...))
 }

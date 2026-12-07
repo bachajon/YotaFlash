@@ -111,6 +111,9 @@ type backend struct {
 	simFaults          *ecu.VirtualFaults  // trouble codes of the virtual vehicle
 	profiles           *vecu.Store         // saved Virtual ECU profiles and the active one
 	listener           vecu.Listener       // the reverse-engineering listener
+	readLockMu         sync.Mutex
+	readLockProposals  map[string]*readLockProposal
+	readLockSearches   map[string]*readJob
 
 	wicanSim string // wican-flash-sim for the virtual WiCAN (YOTAFLASH_WICAN_SIM); "" without one
 	wicanURL string // the virtual WiCAN's loopback address once it serves
@@ -156,7 +159,7 @@ func NewHandler(host, transport string) http.Handler {
 			http.Error(w, "Unable to locate recovery records: "+err.Error(), http.StatusServiceUnavailable)
 		})
 	}
-	b := &backend{host: host, token: randomID(), transport: transport, state: state, legacyRecoveryRoot: previous, profiles: vecu.OpenStore(vecu.StateDir()),
+	b := &backend{host: host, token: randomID(), transport: transport, state: state, legacyRecoveryRoot: previous, profiles: vecu.OpenStore(vecu.StateDir()), readLockProposals: make(map[string]*readLockProposal), readLockSearches: make(map[string]*readJob),
 		confirmFloor: holdToConfirm, simPacing: true, devices: ecu.Devices, probe: ecu.ProbeDevices, wicanSim: os.Getenv("YOTAFLASH_WICAN_SIM")}
 	b.open = b.openLink
 	packageStoreOnce.Do(func() {
@@ -205,6 +208,12 @@ func (b *backend) job(id string) *readJob {
 	return nil
 }
 
+func (b *backend) readLockJob(id string) *readJob {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.readLockSearches[id]
+}
+
 func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Referrer-Policy", "no-referrer")
@@ -232,6 +241,28 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				"default_size": "2M", "default_transport": b.transport, "wican_virtual": b.wicanSim != "", "virtual_only": b.virtualOnly})
 		case "/api/write/status", "/api/write/stream":
 			b.serveWriteGet(w, r)
+		case "/api/readlock/status", "/api/readlock/stream":
+			if !b.authorized(query.Get("token")) {
+				failure(w, 403, errors.New("invalid token"))
+				return
+			}
+			job := b.readLockJob(query.Get("job"))
+			if r.URL.Path == "/api/readlock/stream" {
+				if job == nil {
+					failure(w, 404, errors.New("read-lock search not found"))
+					return
+				}
+				stream(w, r, job)
+				return
+			}
+			if job == nil {
+				reply(w, 200, event{})
+				return
+			}
+			job.mu.Lock()
+			active := event{"job": job.id, "done": job.done}
+			job.mu.Unlock()
+			reply(w, 200, event{"active": active})
 		case "/api/wican/status":
 			if !b.authorized(query.Get("token")) {
 				failure(w, 403, errors.New("invalid token"))
@@ -325,6 +356,14 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.URL.Path == "/api/write" || r.URL.Path == "/api/recover" || strings.HasPrefix(r.URL.Path, "/api/write/") {
 		b.serveWritePost(w, r)
+		return
+	}
+	if r.URL.Path == "/api/readlock/proposal" || r.URL.Path == "/api/readlock/unlock" {
+		b.serveReadLockPost(w, r)
+		return
+	}
+	if r.URL.Path == "/api/readlock/cancel" {
+		b.cancelReadLockSearch(w, r)
 		return
 	}
 	if r.URL.Path == "/api/registry/import" {
@@ -550,12 +589,12 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		defer link.Close()
 		if r.URL.Path == "/api/identify" {
-			ids, car, err := identify(r.Context(), link)
+			ids, car, lock, err := identifyWithReadLock(r.Context(), link)
 			if err != nil {
 				failure(w, 502, err)
 				return
 			}
-			out := event{"fields": ids}
+			out := event{"fields": ids, "readLock": lock.event()}
 			if car.Known() {
 				out["vehicle"] = vehicleEvent(car)
 			}
@@ -637,7 +676,17 @@ func (b *backend) operation() string {
 	}
 	b.mu.Lock()
 	read, write := b.latest, b.writer
+	readLockSearch := false
+	for _, job := range b.readLockSearches {
+		if job != nil && !job.finished() {
+			readLockSearch = true
+			break
+		}
+	}
 	b.mu.Unlock()
+	if readLockSearch {
+		return "read-lock checksum search"
+	}
 	if read != nil && !read.finished() {
 		return "read"
 	}
@@ -803,12 +852,22 @@ func stream(w http.ResponseWriter, r *http.Request, job *readJob) {
 // "Software" = calibration ID + part number) plus the hardware ID. The ECM
 // answers no other identification DIDs. Every request is read-only.
 func identify(ctx context.Context, link ecu.Link) ([]event, vehicle.Info, error) {
+	fields, car, _, err := identifyWithReadLock(ctx, link)
+	return fields, car, err
+}
+
+// identifyWithReadLock also records the result of the metadata memory-read
+// probe. A positive 0x23 response means reads are available; an explicit UDS
+// negative response to 0x23 means the application is responding but has
+// denied flash reads (the characteristic symptom of a read-locked tune).
+func identifyWithReadLock(ctx context.Context, link ecu.Link) ([]event, vehicle.Info, readLockState, error) {
+	lock := readLockState{Status: "unknown", Detail: "The ECU did not provide a conclusive memory-read result."}
 	entered, err := ecu.Request(ctx, link, []byte{0x10, 3})
 	if err != nil {
-		return nil, vehicle.Info{}, err
+		return nil, vehicle.Info{}, lock, err
 	}
 	if entered[0] != 0x50 {
-		return nil, vehicle.Info{}, fmt.Errorf("extended session refused: % X", entered)
+		return nil, vehicle.Info{}, lock, fmt.Errorf("extended session refused: % X", entered)
 	}
 	read := func(did uint16) []byte {
 		data, err := ecu.Request(ctx, link, []byte{0x22, byte(did >> 8), byte(did)})
@@ -819,8 +878,17 @@ func identify(ctx context.Context, link ecu.Link) ([]event, vehicle.Info, error)
 	}
 	cal := parseCalibrationIDs(read(0xf181))
 	var part string
-	if meta, err := ecu.Request(ctx, link, []byte{0x23, 0x15, 1, 0, 0, 0x10, 0, 0x24}); err == nil && len(meta) == 0x25 && meta[0] == 0x63 {
+	meta, metaErr := ecu.Request(ctx, link, []byte{0x23, 0x15, 1, 0, 0, 0x10, 0, 0x24})
+	switch {
+	case metaErr == nil && len(meta) == 0x25 && meta[0] == 0x63:
+		lock = readLockState{Status: "not_detected", Detail: "The ECU returned the metadata block to the read-only probe."}
 		part = ecu.PartNumber(meta[1:])
+	case metaErr == nil && len(meta) >= 3 && meta[0] == 0x7f && meta[1] == 0x23:
+		lock = readLockState{Status: "detected", NRC: meta[2], Detail: fmt.Sprintf("The ECU refused ReadMemoryByAddress (7F 23 %02X).", meta[2])}
+	default:
+		if metaErr != nil {
+			lock.Detail = "The metadata memory-read probe failed: " + metaErr.Error()
+		}
 	}
 	var hardware string
 	if data := read(0x0105); data != nil {
@@ -873,7 +941,25 @@ func identify(ctx context.Context, link ecu.Link) ([]event, vehicle.Info, error)
 	if size, err := ecu.DetectFlashSize(ctx, link); err == nil {
 		add("Flash", fmt.Sprintf("%d KB", size/1024), "ROM signature")
 	}
-	return fields, car, nil
+	kind, gatewayErr := ecu.DetectGateway(ctx, link)
+	gateway := event{"name": "Gateway", "value": "Unknown", "source": "750/758 · 5F · 3E / 3E 00"}
+	switch {
+	case gatewayErr != nil:
+		gateway["detail"] = "Gateway probe failed: " + gatewayErr.Error()
+	case kind == ecu.GatewayNotDetected:
+		gateway["value"] = "Not detected"
+		gateway["detail"] = "Neither gateway probe answered on this connection."
+	case kind == ecu.GatewayLegacy:
+		gateway["value"] = "Detected"
+		gateway["detail"] = "Legacy Toyota gateway responded."
+	case kind == ecu.GatewayP5:
+		gateway["value"] = "Detected (unsupported)"
+		gateway["detail"] = "Newer gateway responded; its programming authentication is not supported."
+	}
+	fields = append(fields, gateway)
+	lockField := event{"name": "Read lock", "value": lock.label(), "source": "23 15 01 · metadata probe", "detail": lock.Detail}
+	fields = append(fields, lockField)
+	return fields, car, lock, nil
 }
 
 // vehicleImage matches the bundled vehicle pictures, static/vehicles/*.webp.

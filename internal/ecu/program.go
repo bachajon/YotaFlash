@@ -36,6 +36,11 @@ var benchMemory = []byte{0, 0, 0, 0x1f, 0xff, 0xff, 4, 0x97, 1}
 // Preverify permits a complete comparison's content mismatch, never a transfer error.
 type ProgramOptions struct {
 	Preverify bool
+	// Detailed records one native 4 KiB comparison at a time. It is intended
+	// for a standalone dry run's visual report; normal writes and their
+	// preflight checks should leave this false because the extra round trips
+	// are deliberately slower.
+	Detailed bool
 	// Session is populated by VerifyAll inside confirm, before the user's write
 	// approval. A supplied session must be valid; an empty one never skips arm.
 	// Recovery ignores Session and always follows its existing boot checks.
@@ -372,20 +377,28 @@ func (e *refusedError) Error() string {
 }
 
 func (b programmingBus) arm() error {
-	if err := b.send(0x750, []byte{0x5f, 2}, []byte{0x27, 0x51}); err != nil {
+	return b.prepareLoaders(false)
+}
+
+// prepareLoaders also handles recovery with one or both applications dead.
+// PCMFlash recovery authenticates the gateway, unlocks/arms responding cores,
+// and enters an already-running target loader directly. Only session silence
+// is optional in recovery; explicit refusals and transport failures still stop.
+func (b programmingBus) prepareLoaders(recover bool) error {
+	if err := b.prepareIgnition(); err != nil {
 		return err
 	}
-	if _, err := b.receivePDU(0x750, 0x758, time.Now().Add(600*time.Millisecond)); err != nil && !errors.Is(err, os.ErrDeadlineExceeded) {
+	if err := b.prepareGateway(); err != nil {
 		return err
 	}
-	// Both cores are armed, as Toyota's tool and PCMflash do; the engine and
-	// the core being programmed must answer.
+	// A normal write requires the engine and target application. Recovery can
+	// start with either already in its native loader, but prepares healthy peers.
 	var active []uint16
 	for _, id := range []uint16{0x701, 0x700} {
 		if _, err := b.diagnostic(id, []byte{0x10, 2}, 1500*time.Millisecond); err == nil {
 			active = append(active, id)
-		} else if id == 0x700 || id == b.core().diag.tx || !errors.Is(err, os.ErrDeadlineExceeded) {
-			return err
+		} else if !errors.Is(err, os.ErrDeadlineExceeded) || !recover && (id == 0x700 || id == b.core().diag.tx) {
+			return fmt.Errorf("0x%03X programming session: %w", id, err)
 		}
 	}
 	for _, id := range active {

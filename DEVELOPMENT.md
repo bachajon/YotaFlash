@@ -41,13 +41,20 @@ The CLI also supports `-probe` to inspect loader memory ranges, `-throughput` to
 
 `YOTAFLASH_STATE_DIR` overrides the data root. The repository records hashes for known packages and images. [Package checksums](cuw/SHA256SUMS) · [Calibration registry](internal/registry/calibrations.json) · [Built-in map definitions](internal/tune/xdfs/README.md)
 
+CUW attachment entries also carry their researched `programming_profile`.
+[Gateway profiles and observations](internal/registry/gateway_profiles.json)
+keep CUW configuration separate from evidence for a hardware ID in a vehicle
+or on a bench. Record the installed calibration, environment, actual E9/5F
+responses and evidence when adding an observation; never infer gateway absence
+from an ECM hardware ID. See [gateway preparation](docs/gateway-programming.md).
+
 ## Tests
 
 ```sh
 go test -count=1 -skip '^TestIntegration' ./...
 go test -count=1 -run '^TestIntegration' ./...
 go vet ./...
-node --test webui/tests/write-progress.test.cjs
+node --test webui/tests/*.test.cjs
 ```
 
 The unit suite covers read bounds and retries, ISO-TP framing, programming acknowledgements, erase order, journal validation and checksum vectors. Integration tests exercise the virtual ECU, SLCAN over TCP, WiCAN TCP and the web API. They interrupt a simulated write, recover it and compare the recovered image byte-for-byte. Tests that compare Toyota packages with reference outputs run when the fixtures are available.

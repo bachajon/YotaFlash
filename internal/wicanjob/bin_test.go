@@ -243,8 +243,8 @@ func TestScriptBINRecover(t *testing.T) {
 			if !res.ok || !logHas(res, "done: engine recovered") {
 				t.Fatalf("recover: %v %s\n%s", res.ok, res.text, strings.Join(res.log, "\n"))
 			}
-			if toolSent(link.sent, 0x750) != 0 || toolSent(link.sent, 0x720, 0x80) != 0 {
-				t.Fatal("the recovery armed, or sent 80")
+			if (answer == "still-powered" && toolSent(link.sent, 0x750) != 0) || toolSent(link.sent, 0x700, 0x31) != 0 || toolSent(link.sent, 0x720, 0x80) != 0 {
+				t.Fatal("recovery disturbed the active session, armed the dead engine, or sent 80")
 			}
 			if !bytes.Equal(v.Engine(), image) {
 				t.Fatal("the engine does not hold the BIN")

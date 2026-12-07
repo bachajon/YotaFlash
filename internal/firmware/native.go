@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/binary"
 	"encoding/hex"
+	"fmt"
 )
 
 const PageSize = 4096
@@ -138,4 +139,30 @@ func nativeImageRecords(image []byte, transformed bool) [][]byte {
 		records[i] = nativeRecord(page, history)
 	}
 	return records
+}
+
+// NativeRecordAt encodes one image page using the same rolling compressor
+// history as NativeRecords. It is useful for a narrow read-only probe whose
+// candidate changes only one native record; callers do not need to rebuild all
+// other records for every candidate.
+func NativeRecordAt(image []byte, index int, transformed bool) ([]byte, error) {
+	if len(image) == 0 || len(image)%PageSize != 0 {
+		return nil, fmt.Errorf("image size %#x is not a whole-page image", len(image))
+	}
+	count := len(image) / PageSize
+	if index < 0 || index >= count {
+		return nil, fmt.Errorf("native record %#x is outside the image", index)
+	}
+	history := make([]int, 65536)
+	for i := 0; i <= index; i++ {
+		page := image[i*PageSize : (i+1)*PageSize]
+		if transformed {
+			page = transformPage(page, i, count)
+		}
+		record := nativeRecord(page, history)
+		if i == index {
+			return record, nil
+		}
+	}
+	return nil, fmt.Errorf("native record %#x was not encoded", index)
 }
