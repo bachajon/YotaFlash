@@ -6,7 +6,7 @@
     <title>YotaFlash | Toyota &amp; Lexus ECU tools</title>
     <meta
       name="description"
-      content="Read, tune, flash and recover supported Toyota and Lexus Denso Gen-2 ECUs with YotaFlash. Explore the application, download a release and read the user guide."
+      content="Source-available ECU tools for Toyota and Lexus Denso Gen-2 controllers. Inspect the code, explore the Tacoma bench results, and read, tune and flash locally."
     />
     <meta name="theme-color" content="#0c0e12" />
     <link rel="canonical" href="https://yotaflash.io/" />
@@ -42,7 +42,7 @@
           ><a href="#compatibility">Compatibility</a
           ><a href="docs/index.html">Docs</a
           ><a class="source" href="https://github.com/bachajon/YotaFlash"
-            >GitHub</a
+            >Source code</a
           >
         </nav>
       </div>
@@ -51,12 +51,12 @@
       <section class="overview">
         <div class="wrap intro">
           <div class="intro-text">
-            <p class="family">Denso Gen-2</p>
+            <p class="family">Source-available · Denso Gen-2</p>
             <h1>ECU tools for<br />Toyota &amp; Lexus</h1>
             <p class="lead">
-              Read, tune and flash supported controllers from your browser.
-              YotaFlash runs locally as a Go executable on Windows, macOS and
-              Linux.
+              Before you plug in an adapter, you can read the code that talks
+              to your ECU. YotaFlash runs locally on Windows, macOS and Linux
+              so you can read, tune and flash from your browser.
             </p>
             <div class="actions">
               <a class="btn btn-primary" href="#downloads"
@@ -203,12 +203,11 @@
           </section>
         </div>
         <p class="download-help">
-          If GitHub shows a 404, sign in with an account that has release
-          access.
+          Check your download against the release’s
           <a
             href="https://github.com/bachajon/YotaFlash/releases/latest/download/SHA256SUMS"
             >SHA-256 checksums</a
-          >
+          >, or <a href="https://github.com/bachajon/YotaFlash/blob/main/DEVELOPMENT.md#build-and-run-locally">build YotaFlash from source</a>.
         </p>
       </section>
       <section
@@ -758,8 +757,16 @@
         </div>
       </section>
       <section class="wrap notes" aria-labelledby="notes-title">
-        <h2 id="notes-title">Project notes</h2>
+        <h2 id="notes-title">Why we publish the source</h2>
         <div>
+          <p>
+            Did the ECU store the calibration we sent? On the Tacoma bench,
+            we checked by powering the ECU back on, reading it again and
+            comparing the two files byte for byte. We publish the code and
+            the test results together so owners can learn how a flash works,
+            question a result and help spot security issues.
+            <a href="https://github.com/bachajon/YotaFlash/blob/main/docs/compatibility.md#what-a-matching-cuw-establishes">Read the Tacoma bench notes</a>.
+          </p>
           <p>
             YotaFlash grew out of reverse-engineering Toyota Techstream’s CUW
             update protocol. PCMFlash Module 46 served as a reference for

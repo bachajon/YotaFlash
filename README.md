@@ -2,6 +2,8 @@
 
 **Read, tune and flash supported Toyota and Lexus ECUs from your browser.** YotaFlash targets Denso Gen-2 controllers across sedans, SUVs, trucks and minivans. Check your model below, or try a full read with the built-in virtual ECU. The app runs locally on **Windows, macOS and Linux**.
 
+**YotaFlash is source-available.** Before you connect an adapter, you can inspect the code that reads your calibration and writes it back. We publish our bench results alongside the code so owners can learn how their ECUs work and help catch mistakes. [Build from source](DEVELOPMENT.md#build-and-run-locally) · [Tacoma bench results](docs/compatibility.md#what-a-matching-cuw-establishes)
+
 **YotaFlash is free for noncommercial use. Every commercial use requires a separate paid written license.** This includes paid tuning and turbocharger or supercharger kit makers bundling or advertising YotaFlash with their products. [Commercial licensing](COMMERCIAL-LICENSE.md) · [bachajon@protonmail.com](mailto:bachajon@protonmail.com)
 
 **[Download YotaFlash](https://github.com/bachajon/YotaFlash/releases/latest)** · [Try the virtual ECU](https://yotaflash.io/demo/) · [Check your vehicle](#-vehicle-compatibility) · [Supported adapters](#supported-adapters) · [User guide](webui/README.md)

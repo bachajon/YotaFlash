@@ -15,7 +15,9 @@ Downloads
 
 Choose your operating system and architecture from the
 `latest GitHub release <https://github.com/bachajon/YotaFlash/releases/latest>`_.
-If GitHub shows a 404, sign in with an account that has release access.
+YotaFlash is source-available. You can also inspect the
+`source code <https://github.com/bachajon/YotaFlash>`_ and
+`build the application yourself <https://github.com/bachajon/YotaFlash/blob/main/DEVELOPMENT.md#build-and-run-locally>`_.
 
 .. list-table::
    :header-rows: 1
