@@ -18,9 +18,11 @@ YotaFlash’s Gen-2 flasher grew out of reverse-engineering **Toyota Techstream�
 
 ## See it in action
 
-[Watch YotaFlash flash a real truck on YouTube](https://www.youtube.com/watch?v=gHAVKE-spv0)
+- [USB SLCAN truck flash](https://youtu.be/reKHdqBsIwU)
+- [Mac truck flash with WiCAN two-stage flashing](https://www.youtube.com/watch?v=gHAVKE-spv0)
+- [Windows CUW update](https://www.youtube.com/watch?v=AYKbNfgkQVo)
 
-This demonstration shows two successful truck flashes from a Mac: one over USB SLCAN and one using WiCAN two-stage flashing.
+These demonstrations cover successful truck flashing over USB SLCAN, WiCAN two-stage flashing and a Windows CUW update.
 
 
 ## 🚗 Vehicle compatibility
