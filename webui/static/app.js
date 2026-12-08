@@ -1363,6 +1363,9 @@ function renderReadLockProposal(p) {
     return li;
   }));
   $('readlockrisksbox').hidden = !writeProposed;
+  $('readlockhold').hidden = false;
+  $('readlockholdhint').hidden = false;
+  $('readlockcancel').textContent = 'Cancel';
   $('readlockcancel').disabled = false;
   const progress = $('readlockprogress');
   progress.hidden = !searching;
@@ -1538,21 +1541,38 @@ async function startReadLockSearchRequest() {
   } catch (e) {
     setBusy(false);
     setLink('err');
-    $('readlockprogressdetail').textContent = 'The search did not start. Power-cycle the ECM and try again.';
+    showReadLockProgressStatus('Could not confirm that the search started.', e.message);
     if (!$('readlockdialog').open) $('readlockdialog').showModal();
     toast('Read-only checksum search failed to start: ' + e.message, 'error');
     updateReadLockHoldState();
   }
 }
 
+function showReadLockProgressStatus(summary, detail) {
+  $('readlocksummary').textContent = summary;
+  $('readlockprogressdetail').textContent = detail;
+  $('readlockprogresseta').textContent = '—';
+}
+
 function attachReadLockSearch(id) {
   if (readLockSearchES) readLockSearchES.close();
   readLockSearchJob = id;
   readLockSearchES = new EventSource(`/api/readlock/stream?job=${id}&token=${TOKEN}`);
-  readLockSearchES.onmessage = (m) => {
-    if (!m.data) return;
+  const stream = readLockSearchES;
+  let progressTimer;
+  function watchForProgress() {
+    clearTimeout(progressTimer);
+    progressTimer = setTimeout(() => {
+      if (stream !== readLockSearchES) return;
+      showReadLockProgressStatus('No progress update for 30 seconds.', 'Current job status is unknown. The counter shows the last update received.');
+    }, 30000);
+  }
+  watchForProgress();
+  stream.onmessage = (m) => {
+    if (stream !== readLockSearchES || !m.data) return;
     const ev = JSON.parse(m.data);
     if (ev.type === 'progress') {
+      watchForProgress();
       const done = Number(ev.done || 0);
       const total = Number(ev.total || 65536);
       if (!readLockSearchStartedAt) readLockSearchStartedAt = performance.now();
@@ -1577,23 +1597,33 @@ function attachReadLockSearch(id) {
       return;
     }
     if (ev.type === 'error' || ev.type === 'cancelled') {
-      readLockSearchES.close();
+      clearTimeout(progressTimer);
+      stream.close();
       readLockSearchES = null;
       readLockSearchJob = '';
+      readLockSearchStartedAt = 0;
+      pendingReadLockProposal = null;
       setBusy(false);
       setLink('err');
       if (ev.type === 'cancelled') {
-        pendingReadLockProposal = null;
         if ($('readlockdialog').open) $('readlockdialog').close();
         toast('Read-only checksum search cancelled. Nothing was erased or written.', 'info');
       } else {
-        toast(ev.msg || 'Read-only checksum search stopped', 'error');
+        const reason = ev.msg || 'No error details were reported.';
+        showReadLockProgressStatus('Read-only checksum search stopped.', reason);
+        $('readlockhold').hidden = true;
+        $('readlockholdhint').hidden = true;
+        $('readlockcancel').textContent = 'Close';
+        $('readlockcancel').disabled = false;
+        log('Read-only checksum search stopped: ' + reason);
+        if (!$('readlockdialog').open) toast(reason, 'error');
       }
       updateReadLockHoldState();
       return;
     }
     if (ev.type === 'done') {
-      readLockSearchES.close();
+      clearTimeout(progressTimer);
+      stream.close();
       readLockSearchES = null;
       readLockSearchJob = '';
       pendingReadLockProposal = { ...(pendingReadLockProposal || {}), ...ev };
@@ -1605,7 +1635,11 @@ function attachReadLockSearch(id) {
       log(ev.message || 'Read-only checksum search complete; review required before writing');
     }
   };
-  readLockSearchES.onerror = () => { /* the final event closes the stream */ };
+  stream.onerror = () => {
+    if (stream !== readLockSearchES) return;
+    clearTimeout(progressTimer);
+    showReadLockProgressStatus('Lost connection to progress updates.', 'Current job status is unknown. The counter shows the last update received.');
+  };
 }
 
 async function cancelReadLockSearch() {
