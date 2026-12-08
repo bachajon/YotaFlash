@@ -4,6 +4,24 @@ const api = (path, opts = {}) =>
   fetch(path, { ...opts, headers: { 'X-YF-Token': TOKEN, 'Content-Type': 'application/json', ...(opts.headers || {}) } });
 
 const vinEditButton = $('vinedit-template').content.firstElementChild.cloneNode(true);
+let showVIN = false; // privacy-first default for screen sharing and recordings
+let lastIdentityFields = null;
+const vinRevealButton = document.createElement('button');
+vinRevealButton.type = 'button';
+vinRevealButton.className = 'btn btn-ghost btn-xs btn-square shrink-0';
+vinRevealButton.addEventListener('click', () => {
+  showVIN = !showVIN;
+  if (lastIdentityFields) renderIds(lastIdentityFields);
+});
+
+function updateVINRevealButton() {
+  vinRevealButton.setAttribute('aria-label', showVIN ? 'Hide VIN' : 'Show VIN');
+  vinRevealButton.title = showVIN ? 'Hide VIN' : 'Show VIN';
+  vinRevealButton.innerHTML = showVIN
+    ? '<svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.72a10.94 10.94 0 0 0 0 6.56M7.5 5.5a10.94 10.94 0 0 1 9 0M7.5 18.5a10.94 10.94 0 0 0 9 0M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0 5 2.5 2.5 0 0 0 0-5Z"/></svg>'
+    : '<svg class="size-4" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m3 3 18 18M10.58 10.58a2 2 0 0 0 2.83 2.83M9.88 5.09A10.94 10.94 0 0 1 12 4.88c5 0 8.27 4.22 9.5 7.12a10.94 10.94 0 0 1-3.1 4.34M6.1 6.1C3.96 7.5 2.72 9.35 2.5 12c.5 1.1 1.58 2.96 3.6 4.5"/></svg>';
+}
+updateVINRevealButton();
 
 let currentJob = null;
 // read and write jobs this page has shown: a status that still lists one (its
@@ -606,6 +624,7 @@ let readLockSearchJob = '';
 let readLockHoldTimer = null;
 let readLockHoldInterval = null;
 let readLockHoldActive = false;
+let readLockHoldPointerId = null;
 let readLockProposalLoading = false;
 let readLockSearchStartedAt = 0;
 const READ_LOCK_HOLD_MS = 5000;
@@ -630,6 +649,8 @@ function renderReadLock(lock) {
 
 // fields arrive in display order: VIN, Software, Hardware, CVN, Flash, Gateway, Read lock
 function renderIds(fields) {
+  lastIdentityFields = fields || null;
+  updateVINRevealButton();
   const t = $('idtable');
   t.replaceChildren();
   if (!fields || !fields.length) {
@@ -661,8 +682,9 @@ function renderIds(fields) {
       const group = document.createElement('span');
       group.className = 'inline-flex max-w-full items-center gap-1';
       const vin = document.createElement('span');
-      vin.textContent = f.value;
-      group.append(vin, vinEditButton);
+      vin.textContent = showVIN ? f.value : 'Hidden';
+      if (!showVIN) vin.className = 'text-base-content/60';
+      group.append(vin, vinRevealButton, vinEditButton);
       value.appendChild(group);
     } else if (f.name === 'Read lock') {
       const group = document.createElement('span');
@@ -715,6 +737,8 @@ function renderVehicle(v) {
 }
 
 function clearIdentity() {
+  showVIN = false;
+  lastIdentityFields = null;
   $('idtable').replaceChildren();
   $('idtable').hidden = true;
   $('idempty').hidden = false;
@@ -1379,7 +1403,9 @@ function updateReadLockHoldState() {
   const button = $('readlockhold');
   if (!button) return;
   const searching = !!pendingReadLockProposal?.brute_force;
-  button.disabled = busy || !pendingReadLockProposal || readLockHoldActive;
+  // Do not disable the button while it is held. Chrome can cancel the active
+  // pointer sequence when a button becomes disabled during pointerdown.
+  button.disabled = busy || !pendingReadLockProposal;
   if (!readLockHoldActive) {
     $('readlockholdtext').textContent = searching ? 'Brute Force Checksum' : 'Unlock ECU Read';
     if (!busy) {
@@ -1394,7 +1420,12 @@ function updateReadLockHoldState() {
 
 function cancelReadLockHold() {
   if (!readLockHoldActive) return;
+  const button = $('readlockhold');
+  if (readLockHoldPointerId !== null && button?.releasePointerCapture) {
+    try { button.releasePointerCapture(readLockHoldPointerId); } catch { /* already released */ }
+  }
   readLockHoldActive = false;
+  readLockHoldPointerId = null;
   clearTimeout(readLockHoldTimer);
   clearInterval(readLockHoldInterval);
   readLockHoldTimer = null;
@@ -1403,15 +1434,21 @@ function cancelReadLockHold() {
   updateReadLockHoldState();
 }
 
-function startReadLockHold() {
+function startReadLockHold(event) {
   const button = $('readlockhold');
   if (!button || button.disabled || readLockHoldActive) return;
   readLockHoldActive = true;
+  if (event?.pointerId !== undefined) {
+    readLockHoldPointerId = event.pointerId;
+    if (button.setPointerCapture) {
+      try { button.setPointerCapture(event.pointerId); } catch { /* unsupported or already released */ }
+    }
+  }
   const started = performance.now();
   const searching = !!pendingReadLockProposal?.brute_force;
   const fill = $('readlockholdfill');
   fill.style.width = '0%';
-  button.disabled = true;
+  button.setAttribute('aria-busy', 'true');
   $('readlockholdhint').textContent = 'Keep holding… 5.0s';
   $('readlockholdtext').textContent = searching ? 'Brute Force Checksum' : 'Unlock ECU Read';
   readLockHoldInterval = setInterval(() => {
@@ -1421,12 +1458,19 @@ function startReadLockHold() {
   }, 50);
   readLockHoldTimer = setTimeout(() => {
     readLockHoldActive = false;
+    readLockHoldPointerId = null;
     clearInterval(readLockHoldInterval);
     readLockHoldInterval = null;
+    button.removeAttribute('aria-busy');
     fill.style.width = '100%';
     $('readlockholdhint').textContent = 'Confirmed. Starting…';
     beginReadLockAction();
   }, READ_LOCK_HOLD_MS);
+}
+
+function endReadLockHold(event) {
+  if (event?.pointerId !== undefined && readLockHoldPointerId !== null && event.pointerId !== readLockHoldPointerId) return;
+  cancelReadLockHold();
 }
 
 async function beginReadLockAction() {
@@ -2054,14 +2098,21 @@ async function startRecovery() {
 $('read').addEventListener('click', startRead);
 $('cancel').addEventListener('click', cancel);
 $('identify').addEventListener('click', identify);
-$('readlockhold').addEventListener('pointerdown', (e) => { e.preventDefault(); startReadLockHold(); });
-['pointerup', 'pointerleave', 'pointercancel'].forEach((type) => $('readlockhold').addEventListener(type, cancelReadLockHold));
+$('readlockhold').addEventListener('pointerdown', (e) => { e.preventDefault(); startReadLockHold(e); });
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach((type) => $('readlockhold').addEventListener(type, endReadLockHold));
+// Pointer capture keeps Chrome's mouse or touch sequence attached to the
+// button even if the pointer drifts outside it. Keep the fallback for older
+// browsers that do not implement setPointerCapture.
+$('readlockhold').addEventListener('pointerleave', (e) => {
+  if (!$('readlockhold').hasPointerCapture?.(e.pointerId)) endReadLockHold(e);
+});
 $('readlockhold').addEventListener('keydown', (e) => {
   if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); startReadLockHold(); }
 });
 $('readlockhold').addEventListener('keyup', (e) => {
   if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); cancelReadLockHold(); }
 });
+$('readlockhold').addEventListener('contextmenu', (e) => e.preventDefault());
 $('readlockcancel').addEventListener('click', () => { cancelReadLockHold(); cancelReadLockSearch(); });
 $('readlockform').addEventListener('submit', (e) => e.preventDefault());
 vinEditButton.addEventListener('click', editVIN);

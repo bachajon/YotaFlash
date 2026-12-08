@@ -16,6 +16,12 @@ YotaFlash’s Gen-2 flasher grew out of reverse-engineering **Toyota Techstream�
 | [![Completed ECU read with a BIN download and SHA-256](docs/screenshots/read-complete.webp)](docs/screenshots/read-complete.webp) | [![Calibration map displayed as a grid and a 3D surface](docs/screenshots/tune-maps.webp)](docs/screenshots/tune-maps.webp) | [![Completed WiCAN Pro write with engine and transmission verification](docs/screenshots/write-complete.webp)](docs/screenshots/write-complete.webp) |
 | Detect flash size and save a BIN with its SHA-256. | Inspect tables, compare edits and correct checksums for supported images. | Apply a matching Toyota CUW or prepared BIN. A recovery journal tracks interrupted writes. |
 
+## See it in action
+
+[Watch YotaFlash flash a real truck on YouTube](https://www.youtube.com/watch?v=gHAVKE-spv0)
+
+This demonstration shows two successful truck flashes from a Mac: one over USB SLCAN and one using WiCAN two-stage flashing.
+
 
 ## 🚗 Vehicle compatibility
 
