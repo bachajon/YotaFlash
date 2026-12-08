@@ -150,10 +150,13 @@ func TestWriteCheckReportsReadiness(t *testing.T) {
 	var ok struct {
 		OK          bool
 		Calibration string
+		Adler32     string `json:"stored_adler32"`
+		CVN         *string
 		Error       string
 	}
 	json.Unmarshal(call(t, h, "POST", "/api/write/check", string(image), h.token, 200).Body.Bytes(), &ok)
-	if !ok.OK || ok.Calibration != "89663-04B82-" {
+	stored, _ := firmware.StoredAdler32(image)
+	if !ok.OK || ok.Calibration != "89663-04B82-" || ok.Adler32 != stored || ok.CVN != nil {
 		t.Fatalf("valid image rejected: %+v", ok)
 	}
 	broken := append([]byte(nil), image...)

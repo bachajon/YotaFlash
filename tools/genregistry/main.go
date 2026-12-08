@@ -86,8 +86,8 @@ func main() {
 			e.Size = len(part.Image.Data)
 			imageSum := sha256.Sum256(part.Image.Data)
 			e.Images = add(e.Images, hex.EncodeToString(imageSum[:]))
-			if cvn, ok := firmware.CVN(part.Image.Data); ok {
-				e.CVNs = add(e.CVNs, cvn)
+			if checksum, ok := firmware.StoredAdler32(part.Image.Data); ok {
+				e.ROMChecksums = add(e.ROMChecksums, checksum)
 			}
 			e.Updates = union(e.Updates, part.Sources())
 			ref := CUWRef{File: filepath.Base(file), SHA256: hex.EncodeToString(sum[:]), Attachment: part.Module.Name, ImageSHA256: hex.EncodeToString(imageSum[:])}
@@ -129,15 +129,15 @@ func main() {
 		}
 		sum := sha256.Sum256(data)
 		e.Images = add(e.Images, hex.EncodeToString(sum[:]))
-		if cvn, ok := firmware.CVN(data); ok {
-			e.CVNs = add(e.CVNs, cvn)
+		if checksum, ok := firmware.StoredAdler32(data); ok {
+			e.ROMChecksums = add(e.ROMChecksums, checksum)
 		}
 	}
 
 	for i := range reg.Calibrations {
 		e := &reg.Calibrations[i]
 		sort.Strings(e.Images)
-		sort.Strings(e.CVNs)
+		sort.Strings(e.ROMChecksums)
 		sort.Strings(e.Updates)
 		sort.Strings(e.Hardware)
 		sort.Slice(e.CUWs, func(a, b int) bool {

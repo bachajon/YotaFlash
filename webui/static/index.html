@@ -138,7 +138,7 @@
           </h2>
           <button id="identify" class="btn btn-soft btn-sm">Read IDs</button>
         </div>
-        <p id="idempty" class="text-sm leading-relaxed text-base-content/55">VIN, software and hardware IDs, CVN, flash size and gateway detection. Read-only.</p>
+        <p id="idempty" class="text-sm leading-relaxed text-base-content/55">Select Read IDs to see the current ECU-reported CVN, VIN, software and hardware IDs, flash size and gateway status.</p>
         <div id="vehicle" class="rounded-box border border-base-content/10 bg-base-200 p-3" hidden>
           <img id="vehicleimg" class="mx-auto mb-2 aspect-[3/2] w-full max-w-72 object-contain" alt="" hidden>
           <div id="vehicletitle" class="font-semibold"></div>
@@ -231,7 +231,11 @@
               <option value="transmission">TCM only</option>
             </select>
           </label>
-          <div id="wsha" class="mt-1 break-all font-mono text-xs text-base-content/50"></div>
+          <div id="wcvnrow" class="mt-2 text-xs" hidden>
+            <span>Reference OBD CVN</span> <span id="wcvn" class="font-mono"></span>
+            <span id="wcvnnote" class="text-base-content/65"></span>
+          </div>
+          <div id="wsha" class="mt-1 break-all font-mono text-xs text-base-content/65"></div>
           <div id="wproblem" class="mt-1 text-xs text-error" hidden></div>
         </div>
 

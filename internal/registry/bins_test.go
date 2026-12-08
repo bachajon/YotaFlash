@@ -89,6 +89,40 @@ func TestSavedBINFilterUsesCalibrationInFile(t *testing.T) {
 	}
 }
 
+func TestBINCVNRequiresAnExactDigestAndAnObservation(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("YOTAFLASH_REGISTRY_DIR", dir)
+	const stock = "ff829349f622d7ae45a627cee7aa9a4b1f294d82341369eb023e524d62aae659"
+	ref, err := BINCVN(stock)
+	if err != nil || ref == nil || ref.Value != "1B258768" || ref.Note == "" {
+		t.Fatalf("stock reference: %+v, %v", ref, err)
+	}
+	digest := strings.Repeat("b", 64)
+	if ref, err := BINCVN(digest); err != nil || ref != nil {
+		t.Fatalf("unknown digest: %+v, %v", ref, err)
+	}
+	file := Fingerprint{SHA256: digest, Format: "BIN", Name: "renamed.bin", OBDCVN: &OBDReference{Value: "deadbeef", Note: "Test observation"}}
+	writeRefs := func(entries ...Fingerprint) {
+		t.Helper()
+		data, err := json.Marshal(entries)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "references.json"), data, 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	writeRefs(file)
+	if ref, err := BINCVN(digest); err != nil || ref == nil || ref.Value != "DEADBEEF" {
+		t.Fatalf("local observation: %+v, %v", ref, err)
+	}
+	file.SHA256 = stock
+	writeRefs(file)
+	if ref, err := BINCVN(stock); err == nil || ref != nil {
+		t.Fatalf("conflicting observations: %+v, %v", ref, err)
+	}
+}
+
 func TestFingerprintsIncludeEveryManifestPackageAndLocalReferences(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("YOTAFLASH_REGISTRY_DIR", dir)

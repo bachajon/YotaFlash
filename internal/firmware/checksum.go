@@ -158,14 +158,14 @@ func Calibration(image []byte) string {
 	return string(bytes.TrimRight(image[0x100c:CalibrationHeaderSize], " "))
 }
 
-// CVN returns the calibration verification number stored in the image. The
-// ECU exposes the same four bytes through OBD mode 09 PID 06, most-significant
-// byte first; the BIN stores them little-endian at 0x3084.
-func CVN(image []byte) (string, bool) {
-	if len(image) < 0x3088 {
+// StoredAdler32 formats the image's stored ROM checksum. An ECU can report a
+// different CVN through OBD Mode 09 PID 06.
+func StoredAdler32(image []byte) (string, bool) {
+	stored, err := Stored(image)
+	if err != nil {
 		return "", false
 	}
-	return fmt.Sprintf("%02X%02X%02X%02X", image[0x3087], image[0x3086], image[0x3085], image[0x3084]), true
+	return fmt.Sprintf("%08X", stored.U32), true
 }
 
 // Lookup is the verified profile of an image's calibration.

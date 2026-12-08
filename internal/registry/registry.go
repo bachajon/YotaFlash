@@ -24,18 +24,25 @@ type CUWRef struct {
 	ProgrammingProfile string `json:"programming_profile,omitempty"` // exact CUW configuration key, not inferred from hardware
 }
 
+// OBDReference records a diagnostic observation associated with a specific BIN.
+type OBDReference struct {
+	Value string `json:"value"`
+	Note  string `json:"note"`
+}
+
 // Entry is one known calibration.
 type Entry struct {
-	ID       string   `json:"id"`               // as firmware.Calibration reports it, e.g. 89663-04B33-
-	Module   string   `json:"module"`           // engine or transmission
-	Size     int      `json:"size"`             // image bytes
-	XDF      string   `json:"xdf,omitempty"`    // the bundled XDF that describes it
-	Images   []string `json:"images,omitempty"` // SHA-256 of verified plaintext images
-	CVNs     []string `json:"cvns,omitempty"`   // CVNs exposed by those images, display order
-	Updates  []string `json:"updates,omitempty"`
-	CUWs     []CUWRef `json:"cuws,omitempty"`
-	Hardware []string `json:"hardware,omitempty"` // DID 0105 forms, e.g. 04L01
-	Notes    string   `json:"notes,omitempty"`
+	ID           string                  `json:"id"`                    // as firmware.Calibration reports it, e.g. 89663-04B33-
+	Module       string                  `json:"module"`                // engine or transmission
+	Size         int                     `json:"size"`                  // image bytes
+	XDF          string                  `json:"xdf,omitempty"`         // the bundled XDF that describes it
+	Images       []string                `json:"images,omitempty"`      // SHA-256 of verified plaintext images
+	ROMChecksums []string                `json:"rom_adler32,omitempty"` // stored Adler-32 values of catalogued images
+	OBDCVNs      map[string]OBDReference `json:"obd_cvn_by_sha256,omitempty"`
+	Updates      []string                `json:"updates,omitempty"`
+	CUWs         []CUWRef                `json:"cuws,omitempty"`
+	Hardware     []string                `json:"hardware,omitempty"` // DID 0105 forms, e.g. 04L01
+	Notes        string                  `json:"notes,omitempty"`
 }
 
 // Vehicle is one model the tool applies to.
@@ -126,19 +133,18 @@ func ByImage(sha string) *Entry { load(); return byImage[sha] }
 // calibrations it installs, or nil for an unknown package.
 func ByCUW(sha string) []*Entry { load(); return byCUW[sha] }
 
-// ByCVN identifies catalogued calibrations that expose cvn. CVNs are an index
-// into known images, not byte-for-byte proof; callers still need the image hash
-// and an appropriate verify pass before a selective write.
-func ByCVN(cvn, module string) []*Entry {
+// ByROMChecksum lists calibrations with the given stored Adler-32. Multiple
+// images may share this checksum; exact file identity uses SHA-256.
+func ByROMChecksum(checksum, module string) []*Entry {
 	load()
-	cvn = strings.ToUpper(strings.TrimSpace(cvn))
+	checksum = strings.ToUpper(strings.TrimSpace(checksum))
 	var out []*Entry
 	for i := range calibrations {
 		e := &calibrations[i]
 		if module != "" && e.Module != module {
 			continue
 		}
-		if slices.Contains(e.CVNs, cvn) {
+		if slices.Contains(e.ROMChecksums, checksum) {
 			out = append(out, e)
 		}
 	}

@@ -16,6 +16,7 @@ function page(wican = false) {
   const steps = Array.from({ length: 6 }, element);
   const context = vm.createContext({ $, document: { querySelectorAll: () => steps, createElement: element },
     setTimeout() {}, clearInterval() {}, log() {}, toast() {}, setBusy() {}, setLink() {},
+    clearIdentity() { $('idtable').hidden = true; },
     refreshWriteStatus() {}, wicanOn: () => false, closeConfirm() {}, setProgress() {},
     wwican: wican, wdryrun: false, wrecover: false, wadapter: '', wes: null,
     wjob: 'job', elapsedTimer: 0, wpromptEv: null, wdangerOn: false, wconfirmEv: null,
@@ -60,6 +61,15 @@ test('independent write keeps Flash pending until programming starts', () => {
   assert.equal(p.steps.find(s => s.textContent === 'Flash').className, 'step');
   p.event({ type: 'phase', phase: 'flash_started' });
   assert.equal(p.steps.find(s => s['aria-current']).textContent, 'Flash');
+});
+
+test('a completed write clears the previous identity reading', () => {
+  const p = page();
+  p.event({ type: 'done' });
+  assert.equal(p.$('idtable').hidden, true);
+  const dry = page();
+  dry.event({ type: 'done', dry: true });
+  assert.equal(dry.$('idtable').hidden, false);
 });
 
 test('detailed dry run renders matching, different, and unchecked blocks', () => {

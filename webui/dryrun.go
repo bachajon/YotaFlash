@@ -17,15 +17,14 @@ import (
 )
 
 // dryRunRecord is the durable proof used to offer a differential write. The
-// raw target hash is required: a CVN is a useful catalogue key, but different
-// tuned images can expose the same CVN or change bytes outside the CVN field.
+// raw target hash identifies the exact file even if two stored checksums match.
 type dryRunRecord struct {
 	Version         int                   `json:"version"`
 	Module          string                `json:"module"`
 	Installed       string                `json:"installed"`
 	Target          string                `json:"target"`
 	InstalledCVN    string                `json:"installed_cvn,omitempty"`
-	TargetCVN       string                `json:"target_cvn,omitempty"`
+	TargetAdler32   string                `json:"target_adler32,omitempty"`
 	TargetSHA256    string                `json:"target_sha256"`
 	ImageBytes      int                   `json:"image_bytes"`
 	Records         int                   `json:"records"`
@@ -80,14 +79,14 @@ func (b *backend) saveDryRunReports(reports []ecu.ThroughputReport, image []byte
 		}
 		sum := sha256.Sum256(target)
 		targetSHA := fmt.Sprintf("%x", sum)
-		targetCVN, _ := firmware.CVN(target)
+		targetAdler32, _ := firmware.StoredAdler32(target)
 		if report.TargetSHA256 != "" {
 			targetSHA = report.TargetSHA256
 		}
-		if report.TargetCVN != "" {
-			targetCVN = report.TargetCVN
+		if report.TargetAdler32 != "" {
+			targetAdler32 = report.TargetAdler32
 		}
-		matches := registry.ByCVN(targetCVN, report.Module)
+		matches := registry.ByROMChecksum(targetAdler32, report.Module)
 		ids := make([]string, 0, len(matches))
 		for _, entry := range matches {
 			ids = append(ids, entry.ID)
@@ -101,12 +100,12 @@ func (b *backend) saveDryRunReports(reports []ecu.ThroughputReport, image []byte
 		}
 		record := dryRunRecord{
 			Version: 1, Module: report.Module, Installed: report.Installed,
-			Target: firmware.Calibration(target), TargetCVN: targetCVN,
+			Target: firmware.Calibration(target), TargetAdler32: targetAdler32,
 			TargetSHA256: targetSHA, ImageBytes: len(target), Records: report.Records,
 			Blocks: append([]ecu.BlockComparison(nil), report.Blocks...), Complete: completeReport,
 			Transport: transport, RegistryMatches: ids, SavedAt: time.Now().UTC(),
 		}
-		name := fmt.Sprintf("%s-%s-%s.json", dryRunTargetName(report.Module, target), targetCVN, targetSHA[:16])
+		name := fmt.Sprintf("%s-%s-%s.json", dryRunTargetName(report.Module, target), targetAdler32, targetSHA[:16])
 		data, err := json.MarshalIndent(record, "", "  ")
 		if err != nil {
 			return err
@@ -149,6 +148,9 @@ func (b *backend) findDryRun(image []byte, module string) (dryRunRecord, error) 
 	if found == nil {
 		return dryRunRecord{}, fmt.Errorf("no completed dry run matches the selected %s image; run Dry run first", firmware.Calibration(image))
 	}
+	// Older records called the stored checksum "target_cvn". Take it from
+	// the exact file that matched the saved SHA-256 for either record format.
+	found.TargetAdler32, _ = firmware.StoredAdler32(image)
 	return *found, nil
 }
 

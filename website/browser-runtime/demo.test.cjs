@@ -129,6 +129,8 @@ test(
     await savedRow.getByRole("button", { name: "write", exact: true }).click();
     await page.waitForFunction(() => location.hash === "#/rw");
     assert.ok((await page.locator("#wsha").textContent()).includes(digest));
+    assert.equal(await page.locator("#wcvn").textContent(), "Unknown");
+    assert.match(await page.locator("#wcal").textContent(), /ROM Adler-32/);
     await page.locator('[data-nav="registry"]').click();
     await savedRow.getByRole("button", { name: "tune", exact: true }).click();
     await page.waitForFunction(() => location.hash === "#/tune");

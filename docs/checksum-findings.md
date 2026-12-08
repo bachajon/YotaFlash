@@ -97,10 +97,9 @@ go run ./cmd/yotaflash-checksum-delta \
 # new adler: AC7F0099 (little-endian bytes 99 00 7F AC)
 ```
 
-This is a checksum calculator, not a recovery or flash command. A CVN read can
-provide the original Adler value, but the engine balancing word still needs a
-trusted source. The calculation also cannot prove that omitted bytes are intact,
-or make an unsafe selective native-loader write safe.
+The delta calculation needs the original stored Adler-32 and, for an engine,
+the original balancing word. The OBD Mode 09 PID 06 CVN can differ from that
+Adler-32. A checksum calculation alone cannot verify the omitted bytes.
 
 ## Worked example for the stock 2 MiB 04B82 image
 

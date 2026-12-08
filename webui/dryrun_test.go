@@ -11,7 +11,7 @@ import (
 	"github.com/bachajon/YotaFlash/internal/firmware"
 )
 
-func TestDryRunPersistsCVNBlockMapAndDifferentialWriteUsesIt(t *testing.T) {
+func TestDryRunPersistsChecksumBlockMapAndDifferentialWriteUsesIt(t *testing.T) {
 	h := writeBackend(t)
 	installed := programFixture(t)
 	target := bytes.Clone(installed)
@@ -45,11 +45,17 @@ func TestDryRunPersistsCVNBlockMapAndDifferentialWriteUsesIt(t *testing.T) {
 	if err := json.Unmarshal(data, &record); err != nil {
 		t.Fatal(err)
 	}
-	if !record.Complete || len(record.differentPages()) != 2 || record.TargetSHA256 == "" || record.TargetCVN == "" {
+	if !record.Complete || len(record.differentPages()) != 2 || record.TargetSHA256 == "" || record.TargetAdler32 == "" {
 		t.Fatalf("saved record: %+v", record)
+	}
+	// A record saved by the previous version named the file checksum "target_cvn".
+	legacy := bytes.Replace(data, []byte(`"target_adler32"`), []byte(`"target_cvn"`), 1)
+	if err := os.WriteFile(filepath.Join(h.state, "dry-runs", files[0].Name()), legacy, 0600); err != nil {
+		t.Fatal(err)
 	}
 	var checked struct {
 		DryRun struct {
+			Adler32 string `json:"target_adler32"`
 			Records int
 			Blocks  []struct {
 				Status string
@@ -57,7 +63,7 @@ func TestDryRunPersistsCVNBlockMapAndDifferentialWriteUsesIt(t *testing.T) {
 		} `json:"dry_run"`
 	}
 	json.Unmarshal(call(t, h, "POST", "/api/write/check", string(target), h.token, 200).Body.Bytes(), &checked)
-	if checked.DryRun.Records == 0 || len(checked.DryRun.Blocks) != checked.DryRun.Records {
+	if checked.DryRun.Adler32 != record.TargetAdler32 || checked.DryRun.Records == 0 || len(checked.DryRun.Blocks) != checked.DryRun.Records {
 		t.Fatalf("cached dry run not returned: %+v", checked.DryRun)
 	}
 

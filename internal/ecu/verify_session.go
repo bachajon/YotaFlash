@@ -235,8 +235,8 @@ func VerifyAll(ctx context.Context, link Link, targets []VerifyTarget, session *
 		}
 		proof.targets[b.module.Name] = verifiedTarget{hash: targetHash(target.Source), installed: installed}
 		report := ThroughputReport{Module: b.module.Name, Installed: installed.calibration()}
-		if cvn, ok := firmware.CVN(target.Source.Data); ok {
-			report.TargetCVN = cvn
+		if checksum, ok := firmware.StoredAdler32(target.Source.Data); ok {
+			report.TargetAdler32 = checksum
 		}
 		imageSum := sha256.Sum256(target.Source.Data)
 		report.TargetSHA256 = fmt.Sprintf("%x", imageSum)

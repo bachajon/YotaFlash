@@ -68,16 +68,16 @@ func (p ThroughputPass) BytesPerSecond() float64 {
 
 // ThroughputReport is what MeasureThroughput found.
 type ThroughputReport struct {
-	Module       string            `json:"module"`
-	Installed    string            `json:"installed"`
-	TargetCVN    string            `json:"targetCVN,omitempty"`
-	TargetSHA256 string            `json:"targetSHA256,omitempty"`
-	MemoryInfo   []byte            `json:"memoryInfo"`
-	Transformed  bool              `json:"transformed"`
-	Records      int               `json:"records"`     // flash records in the image
-	RecordBytes  int               `json:"recordBytes"` // their total size; an update streams them twice
-	Passes       []ThroughputPass  `json:"passes"`
-	Blocks       []BlockComparison `json:"blocks,omitempty"`
+	Module        string            `json:"module"`
+	Installed     string            `json:"installed"`
+	TargetAdler32 string            `json:"targetAdler32,omitempty"`
+	TargetSHA256  string            `json:"targetSHA256,omitempty"`
+	MemoryInfo    []byte            `json:"memoryInfo"`
+	Transformed   bool              `json:"transformed"`
+	Records       int               `json:"records"`     // flash records in the image
+	RecordBytes   int               `json:"recordBytes"` // their total size; an update streams them twice
+	Passes        []ThroughputPass  `json:"passes"`
+	Blocks        []BlockComparison `json:"blocks,omitempty"`
 }
 
 // VerifyPages compares only the selected native 4 KiB records with the
@@ -99,8 +99,8 @@ func VerifyPages(ctx context.Context, link Link, m Module, source ThroughputSour
 // metadata reads needed to authenticate the loader.
 func VerifyPagesWithOptions(ctx context.Context, link Link, m Module, source ThroughputSource, pages []int, notify func(string), options ...ProgramOptions) (ThroughputReport, error) {
 	report := ThroughputReport{Module: m.Name}
-	if cvn, ok := firmware.CVN(source.Data); ok {
-		report.TargetCVN = cvn
+	if checksum, ok := firmware.StoredAdler32(source.Data); ok {
+		report.TargetAdler32 = checksum
 	}
 	if len(pages) == 0 {
 		return report, errors.New("no native records selected")

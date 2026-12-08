@@ -148,9 +148,15 @@
         "cdeedbc03e8f1d63b62c57f98cbe31a07c0576c01596cf717ec922ac6c0da592",
         "ff829349f622d7ae45a627cee7aa9a4b1f294d82341369eb023e524d62aae659"
       ],
-      "cvns": [
+      "rom_adler32": [
         "AC7F0099"
       ],
+      "obd_cvn_by_sha256": {
+        "ff829349f622d7ae45a627cee7aa9a4b1f294d82341369eb023e524d62aae659": {
+          "value": "1B258768",
+          "note": "Reported by the bench ECU after writing this stock 04B33 target and cycling power. A full readback was not recorded."
+        }
+      },
       "updates": [
         "89663-04B30-",
         "89663-04B31-",

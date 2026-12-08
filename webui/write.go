@@ -199,31 +199,37 @@ func (b *backend) serveWritePost(w http.ResponseWriter, r *http.Request) {
 			} else {
 				var parts []event
 				for _, p := range update.Parts {
-					cvn, _ := firmware.CVN(p.Image.Data)
-					known := registry.ByCVN(cvn, p.Module.Name)
+					adler32, _ := firmware.StoredAdler32(p.Image.Data)
+					known := registry.ByROMChecksum(adler32, p.Module.Name)
 					var knownIDs []string
 					for _, entry := range known {
 						knownIDs = append(knownIDs, entry.ID)
 					}
 					parts = append(parts, event{"module": p.Module.Name, "label": p.Module.Label(), "calibration": p.Plan.Calibration,
-						"sources": p.Sources(), "sha256": p.Plan.SHA256, "bytes": p.Plan.Bytes, "verified": firmware.Verified(p.Image.Data), "cvn": cvn, "registry_calibrations": knownIDs})
+						"sources": p.Sources(), "sha256": p.Plan.SHA256, "bytes": p.Plan.Bytes, "verified": firmware.Verified(p.Image.Data), "stored_adler32": adler32, "registry_calibrations": knownIDs})
 				}
 				result["ok"], result["parts"] = true, parts
 			}
 			reply(w, 200, result)
 			return
 		}
-		cvn, _ := firmware.CVN(image)
-		result := event{"kind": "bin", "bytes": len(image), "sha256": fmt.Sprintf("%x", sha256.Sum256(image)), "calibration": printable(firmware.Calibration(image)), "cvn": cvn}
+		adler32, _ := firmware.StoredAdler32(image)
+		digest := fmt.Sprintf("%x", sha256.Sum256(image))
+		result := event{"kind": "bin", "bytes": len(image), "sha256": digest, "calibration": printable(firmware.Calibration(image)), "stored_adler32": adler32}
+		if ref, err := registry.BINCVN(digest); err != nil {
+			result["cvn_reference_error"] = err.Error()
+		} else if ref != nil {
+			result["obd_cvn"] = ref
+		}
 		if m, err := ecu.ModuleOf(image); err == nil {
 			result["module"], result["label"] = m.Name, m.Label()
 			var knownIDs []string
-			for _, entry := range registry.ByCVN(cvn, m.Name) {
+			for _, entry := range registry.ByROMChecksum(adler32, m.Name) {
 				knownIDs = append(knownIDs, entry.ID)
 			}
 			result["registry_calibrations"] = knownIDs
 			if saved, err := b.findDryRun(image, m.Name); err == nil {
-				result["dry_run"] = event{"module": saved.Module, "installed": saved.Installed, "target_cvn": saved.TargetCVN,
+				result["dry_run"] = event{"module": saved.Module, "installed": saved.Installed, "target_adler32": saved.TargetAdler32,
 					"target_sha256": saved.TargetSHA256, "records": saved.Records, "blocks": saved.Blocks,
 					"registry_calibrations": saved.RegistryMatches, "saved_at": saved.SavedAt}
 			}

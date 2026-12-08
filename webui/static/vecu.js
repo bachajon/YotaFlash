@@ -93,7 +93,7 @@
   function moduleText(m) {
     const parts = [m.calibration || '(no calibration ID)'];
     if (m.cid) parts.push('CID ' + m.cid);
-    if (m.cvn) parts.push('CVN ' + m.cvn);
+    if (m.cvn) parts.push('Simulated CVN ' + m.cvn);
     if (m.bytes) parts.push(fmtBytes(m.bytes));
     if (m.checksums) parts.push('checksums ' + m.checksums);
     return parts.join(' · ');

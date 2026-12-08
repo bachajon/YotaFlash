@@ -664,8 +664,9 @@ function renderIds(fields) {
     const tr = document.createElement('tr');
     const field = document.createElement('td');
     field.className = 'pl-0 text-base-content/70';
-    field.textContent = f.name;
-    if (f.detail) tr.title = f.detail;
+    field.textContent = f.name === 'CVN' ? 'OBD CVN' : f.name;
+    if (f.name === 'CVN') tr.title = 'Reported by the ECU on the last identity read (Mode 09 PID 06).';
+    else if (f.detail) tr.title = f.detail;
     const value = document.createElement('td');
     const unset = f.value.startsWith('Not ');
     value.className = unset ? 'pr-0 text-right text-sm text-base-content/50' : 'pr-0 text-right font-mono text-sm break-all';
@@ -1271,12 +1272,14 @@ async function startWiCANRecover() {
 
 async function onImagePicked() {
   const file = $('wfile').files[0];
-  await setWriteImage(file ? file.name : '', file ? await file.arrayBuffer() : null);
+  await setWriteImage(file ? file.name : '', file);
 }
 
+let writeImageRequest = 0;
 // setWriteImage loads a BIN or CUW as the write image and runs the writer's
 // offline checks on it. The file picker and the tune page both use it.
 async function setWriteImage(name, data) {
+  const request = ++writeImageRequest;
   $('wfilename').textContent = data ? name : 'No file selected';
   $('wfilename').classList.toggle('text-base-content/50', !data);
   wimage = null;
@@ -1288,7 +1291,10 @@ async function setWriteImage(name, data) {
   updateRoute();
   if (!data) return;
   try {
+    if (data instanceof Blob) data = await data.arrayBuffer();
+    if (request !== writeImageRequest) return false;
     const r = await (await api('/api/write/check', { method: 'POST', body: data, headers: { 'Content-Type': 'application/octet-stream' } })).json();
+    if (request !== writeImageRequest) return false;
     wimage = data;
     wready = !!r.ok;
     wcuw = r.kind === 'cuw';
@@ -1298,17 +1304,20 @@ async function setWriteImage(name, data) {
     $('wstatus').className = r.ok ? 'font-medium text-success' : 'font-medium text-error';
     $('wcal').textContent = wcuw
       ? ['CUW', fmtBytes(r.bytes || data.byteLength)].join(' · ')
-      : [MODULE_LABEL[r.module], r.calibration, r.cvn && `CVN ${r.cvn}`, fmtBytes(r.bytes || data.byteLength), r.ok && !r.verified && 'self-checked'].filter(Boolean).join(' · ');
+      : [MODULE_LABEL[r.module], r.calibration, r.stored_adler32 && `ROM Adler-32 ${r.stored_adler32}`, fmtBytes(r.bytes || data.byteLength), r.ok && !r.verified && 'self-checked'].filter(Boolean).join(' · ');
     // A CUW lists each module it updates, in Toyota's order; a two-part one can be applied in part.
     $('wparts').replaceChildren(...parts.map((p) => {
       const li = document.createElement('li');
-      li.textContent = `${MODULE_LABEL[p.module] || p.module}: ${(p.sources || []).join(' or ')} → ${p.calibration}${p.cvn ? ` · CVN ${p.cvn}` : ''}${p.verified ? '' : ' (self-checked)'}`;
+      li.textContent = `${MODULE_LABEL[p.module] || p.module}: ${(p.sources || []).join(' or ')} → ${p.calibration}${p.stored_adler32 ? ` · ROM Adler-32 ${p.stored_adler32}` : ''}${p.verified ? '' : ' (self-checked)'}`;
       return li;
     }));
     $('wparts').hidden = !parts.length;
     $('wpart').value = '';
     wpartCount = parts.length;
     $('wpartpick').hidden = parts.length < 2;
+    $('wcvnrow').hidden = r.kind !== 'bin';
+    $('wcvn').textContent = r.obd_cvn?.value || 'Unknown';
+    $('wcvnnote').textContent = r.obd_cvn?.note || r.cvn_reference_error || 'No recorded CVN for this SHA-256.';
     $('wsha').textContent = r.sha256 ? 'SHA-256  ' + r.sha256 : '';
     $('wproblem').textContent = r.error || '';
     $('wproblem').hidden = !r.error;
@@ -1316,6 +1325,7 @@ async function setWriteImage(name, data) {
     updateRoute();
     log(`write target ${name}: ${r.ok ? 'ready' : r.error}`);
   } catch (e) {
+    if (request !== writeImageRequest) return false;
     toast('Could not check the image: ' + e, 'error');
   }
   updateWriteButton();
@@ -1847,6 +1857,9 @@ async function answerConfirm(confirm) {
 
 function finishWrite(ev) {
   if (ev.dry) { wdryrun = true; setWriteFlow(true); }
+  if (!wdryrun && !ev.cancelled && (ev.type === 'done' || ev.recoverable || ev.outcome === 'lost')) {
+    clearIdentity();
+  }
   if (!ev.dry) wdiffReports = null; // a write attempt invalidates the old block proof
   renderBlockDiffs(ev.reports || []);
   if (ev.dry && ev.type === 'done' && ev.reports) wdiffReports = ev.reports;

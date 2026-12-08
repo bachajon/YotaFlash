@@ -3,6 +3,7 @@ package registry
 import (
 	"bufio"
 	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -20,6 +21,7 @@ import (
 // Fingerprints identify files by exact bytes. Local labels never enter the
 // calibrated stock-image lookup used by the writer.
 type Fingerprint struct {
+	OBDCVN       *OBDReference  `json:"obd_cvn,omitempty"`
 	Name         string         `json:"name"`
 	SHA256       string         `json:"sha256"`
 	Format       string         `json:"format"`
@@ -50,6 +52,51 @@ func inspectFile(path string) (digest string, cuw bool, err error) {
 		return "", false, err
 	}
 	return fmt.Sprintf("%x", h.Sum(nil)), cuw, nil
+}
+
+func localReferences() ([]Fingerprint, error) {
+	data, err := os.ReadFile(filepath.Join(LocalDir(), "references.json"))
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var refs []Fingerprint
+	if err := json.Unmarshal(data, &refs); err != nil {
+		return nil, fmt.Errorf("references.json: %w", err)
+	}
+	return refs, nil
+}
+
+// BINCVN looks up observations by full file digest, independently of write checks.
+func BINCVN(sha string) (*OBDReference, error) {
+	var result *OBDReference
+	if entry := ByImage(sha); entry != nil {
+		if ref, ok := entry.OBDCVNs[sha]; ok {
+			result = &ref
+		}
+	}
+	local, err := localReferences()
+	if err != nil {
+		return nil, err
+	}
+	for _, f := range local {
+		if f.Format != "BIN" || f.SHA256 != sha || f.OBDCVN == nil {
+			continue
+		}
+		ref := *f.OBDCVN
+		raw, err := hex.DecodeString(ref.Value)
+		if err != nil || len(raw) != 4 || strings.TrimSpace(ref.Note) == "" {
+			return nil, errors.New("invalid OBD CVN reference for this BIN")
+		}
+		ref.Value = strings.ToUpper(ref.Value)
+		if result != nil && result.Value != ref.Value {
+			return nil, errors.New("conflicting OBD CVN references for this BIN")
+		}
+		result = &ref
+	}
+	return result, nil
 }
 
 // Fingerprints includes the embedded hashes even on installations with no
@@ -90,26 +137,20 @@ func Fingerprints() ([]Fingerprint, error) {
 	// Keep returning usable entries if a local reference file or package
 	// directory cannot be read. Saved BINs can still be exported.
 	var warnings []error
-	local, err := os.ReadFile(filepath.Join(LocalDir(), "references.json"))
-	if err == nil {
-		var refs []Fingerprint
-		if err := json.Unmarshal(local, &refs); err != nil {
-			warnings = append(warnings, fmt.Errorf("references.json: %w", err))
-		} else {
-			for _, f := range refs {
-				if !validDigest(f.SHA256) || f.Name == "" || (f.Format != "CUW" && f.Format != "BIN") {
-					warnings = append(warnings, fmt.Errorf("invalid reference %q in references.json", f.Name))
-					continue
-				}
-				if f.Label == "" {
-					f.Label = "Local reference"
-				}
-				f.LocalFiles = nil // only a successful disk scan establishes presence
-				add(f, "")
-			}
-		}
-	} else if !errors.Is(err, os.ErrNotExist) {
+	local, err := localReferences()
+	if err != nil {
 		warnings = append(warnings, err)
+	}
+	for _, f := range local {
+		if !validDigest(f.SHA256) || f.Name == "" || (f.Format != "CUW" && f.Format != "BIN") {
+			warnings = append(warnings, fmt.Errorf("invalid reference %q in references.json", f.Name))
+			continue
+		}
+		if f.Label == "" {
+			f.Label = "Local reference"
+		}
+		f.LocalFiles = nil // only a successful disk scan establishes presence
+		add(f, "")
 	}
 
 	dirs := apppaths.CUWDirs()

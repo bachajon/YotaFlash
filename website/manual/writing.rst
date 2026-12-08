@@ -9,6 +9,19 @@ Read the ECU identity and verify the installed calibration, module and flash
 size. A two-part CUW includes both the engine and transmission controller
 (TCM). Keep the original read and maintain stable power through programming.
 
+**ROM Adler-32** in the file preview is the checksum stored in the selected
+BIN or CUW attachment. **Reference OBD CVN** shows a recorded observation
+for the selected BIN’s full **SHA-256**, or **Unknown** if none is available.
+The accompanying note explains how the reference was obtained. On the
+desktop, a BIN entry in the registry's ``references.json`` can include an
+``obd_cvn`` object with an eight-digit hexadecimal ``value`` and a ``note``
+describing the observation.
+
+**OBD CVN** in ECU identity is the value the controller returned to
+Mode 09 PID 06 on the last identity read. These
+values can differ even for the same calibration. To verify the contents of
+a write, compare a fresh ECU readback with the exact image that was written.
+
 Dry run first
 -------------
 
