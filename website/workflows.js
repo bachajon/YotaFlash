@@ -3,7 +3,8 @@ const tabs = [...chapters.querySelectorAll("button")];
 const panels = tabs.map(tab => document.getElementById(tab.getAttribute("aria-controls")));
 const videos = panels.map(panel => panel.querySelector("video"));
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-const compactLayout = matchMedia("(max-width: 52rem)");
+const compactLayout = matchMedia("(max-width: 62rem)");
+const phoneLayout = matchMedia("(max-width: 38rem)");
 const previewed = new Set();
 let selected = 0;
 let inView = false;
@@ -16,7 +17,7 @@ function preview() {
   video.play().catch(() => {}); // Native controls remain available if autoplay is blocked.
 }
 
-function select(index) {
+function select(index, updateLink = false) {
   videos[selected].pause();
   selected = index;
   tabs.forEach((tab, i) => {
@@ -24,6 +25,7 @@ function select(index) {
     tab.tabIndex = i === index ? 0 : -1;
     panels[i].hidden = i !== index;
   });
+  if (updateLink) history.replaceState(history.state, "", "#" + panels[index].id);
   preview();
 }
 
@@ -55,16 +57,26 @@ tabs.forEach((tab, i) => {
       video.focus();
     });
   });
-  tab.addEventListener("click", () => { if (i !== selected) select(i); });
+  tab.addEventListener("click", () => { if (i !== selected) select(i, true); });
   tab.addEventListener("keydown", event => {
     const forward = compactLayout.matches ? "ArrowRight" : "ArrowDown";
     const back = compactLayout.matches ? "ArrowLeft" : "ArrowUp";
-    const next = { [forward]: (i + 1) % tabs.length, [back]: (i + tabs.length - 1) % tabs.length,
-      Home: 0, End: tabs.length - 1 }[event.key];
+    const destinations = {
+      [forward]: (i + 1) % tabs.length,
+      [back]: (i + tabs.length - 1) % tabs.length,
+      Home: 0,
+      End: tabs.length - 1,
+    };
+    if (compactLayout.matches) {
+      const columns = phoneLayout.matches ? 2 : 4;
+      if (i + columns < tabs.length) destinations.ArrowDown = i + columns;
+      if (i >= columns) destinations.ArrowUp = i - columns;
+    }
+    const next = destinations[event.key];
     if (next === undefined) return;
     event.preventDefault();
     tabs[next].focus();
-    if (next !== selected) select(next);
+    if (next !== selected) select(next, true);
   });
   video.addEventListener("playing", () => {
     video.controls = true;
@@ -72,8 +84,15 @@ tabs.forEach((tab, i) => {
     previewed.add(video);
   });
 });
-select(0);
+function openLinkedRecording() {
+  const index = panels.findIndex(panel => location.hash === "#" + panel.id);
+  if (index < 0) return false;
+  select(index);
+  return true;
+}
+if (!openLinkedRecording()) select(0);
 chapters.hidden = false;
+window.addEventListener("hashchange", openLinkedRecording);
 
 if ("IntersectionObserver" in window) {
   new IntersectionObserver(([entry]) => {

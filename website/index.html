@@ -112,20 +112,36 @@
       <section class="workflows" id="features" aria-labelledby="workflow-title">
         <div class="wrap workflow-layout">
           <div class="workflow-nav">
-            <p class="workflow-source">Virtual ECU recordings</p>
+            <p class="workflow-source">Browser session recordings</p>
             <h2 id="workflow-title">Inside the web UI</h2>
             <div class="workflow-chapters" hidden aria-label="Workflow recordings">
             <button type="button" id="tab-tune" aria-controls="workflow-tune">
               <svg class="chapter-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 14 9-6 9 6-9 6-9-6Zm0-4 9-6 9 6M7.5 11l9 6m-9 0 9-6"/></svg>
-              <span><strong>Tune maps</strong><small>Explore a calibration in 3D.</small></span>
+              <span><strong>3D map view</strong><small>Rotate and zoom a map surface.</small></span>
+            </button>
+            <button type="button" id="tab-review-edits" aria-controls="workflow-review-edits">
+              <svg class="chapter-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M8 7.5h5M8 16.5h5m-2.5-2.5v5"/></svg>
+              <span><strong>Table edits</strong><small>Select and edit groups of cells.</small></span>
             </button>
             <button type="button" id="tab-dry-run" aria-controls="workflow-dry-run">
               <svg class="chapter-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="m14 18 2.5 2.5L21 15"/></svg>
               <span><strong>Dry run</strong><small>Find the changed flash blocks.</small></span>
             </button>
+            <button type="button" id="tab-full-write" aria-controls="workflow-full-write">
+              <svg class="chapter-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 16v4h16v-4"/></svg>
+              <span><strong>Full write</strong><small>Program the entire calibration.</small></span>
+            </button>
+            <button type="button" id="tab-differential-write" aria-controls="workflow-differential-write">
+              <svg class="chapter-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 21v-7m-3 3 3-3 3 3"/></svg>
+              <span><strong>Changed-block write</strong><small>Recheck and write the differences.</small></span>
+            </button>
             <button type="button" id="tab-registry" aria-controls="workflow-registry">
               <svg class="chapter-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6M4 11.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>
               <span><strong>Registry</strong><small>Trace a BIN to its CUW package.</small></span>
+            </button>
+            <button type="button" id="tab-diagnostics" aria-controls="workflow-diagnostics">
+              <svg class="chapter-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>
+              <span><strong>Diagnostics</strong><small>Read trouble codes from the ECU.</small></span>
             </button>
             </div>
             <a class="workflow-demo" href="demo/">Open the demo <span aria-hidden="true">↗</span></a>
@@ -133,13 +149,25 @@
           <div class="workflow-stage">
           <figure class="workflow-panel" id="workflow-tune">
             <video controls muted playsinline preload="none" width="1000" height="624"
-              poster="assets/workflows/tune.webp" aria-label="Tune maps recording" aria-describedby="caption-tune"
+              poster="assets/workflows/tune.webp" aria-label="3D map view recording" aria-describedby="caption-tune"
               src="assets/workflows/tune.mp4">
-              <a href="assets/workflows/tune.mp4">Watch the Tune maps recording</a>
+              <a href="assets/workflows/tune.mp4">Watch the 3D map recording</a>
             </video>
             <figcaption>
-              <span id="caption-tune"><strong>Tune maps</strong> Select a 16 × 12 table, open the surface plot, and drag to rotate it.</span>
-              <a class="workflow-still" href="assets/workflows/tune.webp" aria-label="View Tune maps screenshot" data-alt="Rotated 3D calibration surface in the Tune editor">Screenshot</a>
+              <span id="caption-tune"><strong>3D map view</strong> Open the Tacoma’s 18 × 25 Spark MBT surface in fullscreen at AFR 14.6. Drag to rotate and pinch to zoom.
+                To try TunerBro’s 30 × 30 sample, <a href="demo/#/tune">open Tune</a> and choose <b>Open demo</b>.</span>
+              <a class="workflow-still" href="assets/workflows/tune.webp" aria-label="View 3D map screenshot" data-alt="Rotated 3D surface of a Tacoma Spark MBT calibration table in the Tune editor">Screenshot</a>
+            </figcaption>
+          </figure>
+          <figure class="workflow-panel" id="workflow-review-edits">
+            <video controls muted playsinline preload="none" width="1000" height="624"
+              poster="assets/workflows/review-edits.webp" aria-label="Table edits recording" aria-describedby="caption-review-edits"
+              src="assets/workflows/review-edits.mp4">
+              <a href="assets/workflows/review-edits.mp4">Watch the table editing recording</a>
+            </video>
+            <figcaption>
+              <span id="caption-review-edits"><strong>Table edits</strong> Select rows and columns in the Tacoma’s 28 × 19 “Request to airload” table. Drag across 20 cells, edit them together, then review the original and edited values in Diffs.</span>
+              <a class="workflow-still" href="assets/workflows/review-edits.webp" aria-label="View table edits screenshot" data-alt="Diffs view showing the original and edited values from a 20-cell change to the Tacoma Request to airload table">Screenshot</a>
             </figcaption>
           </figure>
           <figure class="workflow-panel" id="workflow-dry-run">
@@ -149,8 +177,30 @@
               <a href="assets/workflows/dry-run.mp4">Watch the Dry run recording</a>
             </video>
             <figcaption>
-              <span id="caption-dry-run"><strong>Dry run</strong> After a one-cell edit, 510 flash blocks match the virtual ECU (green) and two differ (amber). Each square is 4 KiB.</span>
-              <a class="workflow-still" href="assets/workflows/dry-run.webp" aria-label="View Dry run screenshot" data-alt="Dry-run result with two amber blocks in the first row of the comparison grid">Screenshot</a>
+              <span id="caption-dry-run"><strong>Dry run</strong> Compare a tune with stock 04B33 on the virtual ECU. Of 512 flash blocks, 481 match (green) and 31 differ (amber). Each square is 4 KiB.</span>
+              <a class="workflow-still" href="assets/workflows/dry-run-overview.webp" aria-label="View full dry run screenshot" data-alt="Full dry-run results showing the ECU comparison and the map of matching and changed blocks">Screenshot</a>
+            </figcaption>
+          </figure>
+          <figure class="workflow-panel" id="workflow-full-write">
+            <video controls muted playsinline preload="none" width="1000" height="624"
+              poster="assets/workflows/full-write.webp" aria-label="Full write recording" aria-describedby="caption-full-write"
+              src="assets/workflows/full-write.mp4">
+              <a href="assets/workflows/full-write.mp4">Watch the full write recording</a>
+            </video>
+            <figcaption>
+              <span id="caption-full-write"><strong>Full write</strong> Watch the ten-second power-cycle countdown, the separate five-second confirmation hold, and the full 2 MiB write to the virtual ECU in real time.</span>
+              <a class="workflow-still" href="assets/workflows/full-write.webp" aria-label="View full write screenshot" data-alt="Flash progress halfway through a 2 MiB engine calibration write on the virtual Tacoma">Screenshot</a>
+            </figcaption>
+          </figure>
+          <figure class="workflow-panel" id="workflow-differential-write">
+            <video controls muted playsinline preload="none" width="1000" height="624"
+              poster="assets/workflows/differential-write.webp" aria-label="Changed-block write recording" aria-describedby="caption-differential-write"
+              src="assets/workflows/differential-write.mp4">
+              <a href="assets/workflows/differential-write.mp4">Watch the changed-block write recording</a>
+            </video>
+            <figcaption>
+              <span id="caption-differential-write"><strong>Changed-block write</strong> YotaFlash rechecks the 31 blocks flagged by the dry run and writes the confirmed differences to the virtual ECU. The recording shortens the recheck and transfer.</span>
+              <a class="workflow-still" href="assets/workflows/differential-write.webp" aria-label="View changed-block write screenshot" data-alt="Results of a differential write to the virtual ECU">Screenshot</a>
             </figcaption>
           </figure>
           <figure class="workflow-panel" id="workflow-registry">
@@ -162,6 +212,17 @@
             <figcaption>
               <span id="caption-registry"><strong>Registry</strong> Search by calibration ID and inspect the engine and transmission BINs grouped under a CUW.</span>
               <a class="workflow-still" href="assets/workflows/registry.webp" aria-label="View Registry screenshot" data-alt="Registry search for 04B33 with the CUW expanded to show its engine and transmission BINs">Screenshot</a>
+            </figcaption>
+          </figure>
+          <figure class="workflow-panel" id="workflow-diagnostics">
+            <video controls muted playsinline preload="none" width="1000" height="624"
+              poster="assets/workflows/diagnostics.webp" aria-label="Diagnostics recording" aria-describedby="caption-diagnostics"
+              src="assets/workflows/diagnostics.mp4">
+              <a href="assets/workflows/diagnostics.mp4">Watch the Diagnostics recording</a>
+            </video>
+            <figcaption>
+              <span id="caption-diagnostics"><strong>Diagnostics</strong> Read trouble codes from the virtual ECU. Inspect a code’s description, status, and whether UDS or OBD reported it.</span>
+              <a class="workflow-still" href="assets/workflows/diagnostics.webp" aria-label="View Diagnostics screenshot" data-alt="Diagnostics listing trouble codes reported by the virtual ECU">Screenshot</a>
             </figcaption>
           </figure>
           </div>
@@ -354,7 +415,7 @@
                       src="assets/screens/tune.webp"
                       width="1000"
                       height="624"
-                      alt="Tune editor with a 16 by 12 calibration table selected in the map browser" /><span
+                      alt="A rectangular selection of 20 cells in the stock Tacoma Request to airload table" /><span
                       class="expand"
                       ><svg
                         class="icon"

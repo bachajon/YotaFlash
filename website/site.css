@@ -271,7 +271,7 @@ h1 {
   display: flex;
   align-items: center;
   gap: 0.85rem;
-  padding: 0.8rem 1rem;
+  padding: 0.65rem 0.9rem;
   text-align: left;
   border: 1px solid transparent;
   border-left: 3px solid var(--rule);
@@ -353,14 +353,17 @@ h1 {
 }
 .workflow-panel figcaption strong { margin-right: 0.5rem; color: var(--color-base-content); }
 .workflow-panel figcaption > span { flex: 1 1 21rem; }
-.workflow-still { color: var(--color-info); text-decoration: underline; text-underline-offset: 0.2em; }
-@media (max-width: 52rem) {
+.workflow-panel figcaption a { color: var(--color-info); text-decoration: underline; text-underline-offset: 0.2em; }
+@media (max-width: 62rem) {
   .workflow-layout { grid-template-columns: 1fr; gap: 0.85rem; }
   .workflow-nav { display: grid; grid-template-columns: 1fr auto; align-items: baseline; }
   .workflow-source { grid-column: 1 / -1; }
   .workflow-nav h2 { margin-block: 0.4rem 1rem; }
   .workflow-demo { grid-column: 2; grid-row: 2; margin: 0; font-size: 0.92rem; }
-  .workflow-chapters { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .workflow-chapters {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
   .workflow-chapters button {
     justify-content: center;
     gap: 0.4rem;
@@ -373,6 +376,9 @@ h1 {
   .workflow-chapters strong { font-size: 0.9rem; }
   .workflow-chapters small { display: none; }
   .chapter-icon { width: 1rem; height: 1rem; }
+}
+@media (max-width: 38rem) {
+  .workflow-chapters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 28rem) {
   .workflow-nav h2 { font-size: 1.72rem; }

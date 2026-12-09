@@ -6,9 +6,10 @@ The embedded TunerBro source revision is [`040b835`](https://github.com/bachajon
 
 ## Reproduce the embedded files
 
-From a checkout of the pinned TunerBro revision, use Node 22.12 or newer and run the following. Substitute the path to the YotaFlash worktree on your device.
+From a clean checkout of the pinned TunerBro revision, use Node 22.12 or newer and run the following. The YotaFlash patch adds browser fullscreen to the expanded chart toolbar. Substitute the path to the YotaFlash worktree on your device.
 
 ```sh
+git apply /path/to/YotaFlash/webui/tunerbro-fullscreen.patch
 npm ci
 npm run build
 node scripts/copy-embed.mjs /path/to/YotaFlash/webui/static/tunerbro

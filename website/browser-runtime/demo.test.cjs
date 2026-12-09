@@ -161,6 +161,23 @@ test(
     await page
       .getByRole("button", { name: "Send to Read & Write", exact: true })
       .waitFor();
+    await page.getByTitle("After-start enrichment", { exact: true }).click();
+    const plot = page.getByRole("region", { name: "Map plot" });
+    await plot.getByRole("button", { name: "Expand map plot" }).click();
+    const fullscreen = plot.getByRole("button", { name: "Fullscreen chart" });
+    await fullscreen.click();
+    const exitFullscreen = plot.getByRole("button", { name: "Exit fullscreen" });
+    await exitFullscreen.waitFor();
+    assert.ok(await plot.evaluate(el => el.getRootNode().fullscreenElement === el));
+    assert.ok(await plot.locator("canvas").evaluate(canvas => {
+      const bounds = canvas.getBoundingClientRect();
+      return bounds.width >= innerWidth * 0.9 && bounds.height >= innerHeight * 0.8;
+    }), "The chart canvas should fill the fullscreen view");
+    await exitFullscreen.click();
+    await fullscreen.waitFor();
+    assert.equal(await page.evaluate(() => document.fullscreenElement), null);
+    await plot.getByRole("button", { name: "Back to table" }).click();
+    await page.getByRole("gridcell").first().waitFor();
     await page.getByRole("button", { name: "Save BIN", exact: true }).click();
     await page.getByRole("button", { name: "Save to Registry", exact: true }).click();
     await page.getByText(/Saved to Registry · /).waitFor();
