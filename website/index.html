@@ -14,6 +14,7 @@
     <link rel="stylesheet" href="assets/webui.css" />
     <link rel="stylesheet" href="site.css" />
     <script defer src="screens.js"></script>
+    <script defer src="workflows.js"></script>
   </head>
   <body>
     <a href="#main" class="skip">Skip to content</a>
@@ -106,6 +107,64 @@
               </ul>
             </figcaption>
           </figure>
+        </div>
+      </section>
+      <section class="workflows" id="features" aria-labelledby="workflow-title">
+        <div class="wrap workflow-layout">
+          <div class="workflow-nav">
+            <p class="workflow-source">Virtual ECU recordings</p>
+            <h2 id="workflow-title">Inside the web UI</h2>
+            <div class="workflow-chapters" hidden aria-label="Workflow recordings">
+            <button type="button" id="tab-tune" aria-controls="workflow-tune">
+              <svg class="chapter-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 14 9-6 9 6-9 6-9-6Zm0-4 9-6 9 6M7.5 11l9 6m-9 0 9-6"/></svg>
+              <span><strong>Tune maps</strong><small>Explore a calibration in 3D.</small></span>
+            </button>
+            <button type="button" id="tab-dry-run" aria-controls="workflow-dry-run">
+              <svg class="chapter-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="m14 18 2.5 2.5L21 15"/></svg>
+              <span><strong>Dry run</strong><small>Find the changed flash blocks.</small></span>
+            </button>
+            <button type="button" id="tab-registry" aria-controls="workflow-registry">
+              <svg class="chapter-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6M4 11.5v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>
+              <span><strong>Registry</strong><small>Trace a BIN to its CUW package.</small></span>
+            </button>
+            </div>
+            <a class="workflow-demo" href="demo/">Open the demo <span aria-hidden="true">↗</span></a>
+          </div>
+          <div class="workflow-stage">
+          <figure class="workflow-panel" id="workflow-tune">
+            <video controls muted playsinline preload="none" width="1000" height="624"
+              poster="assets/workflows/tune.webp" aria-label="Tune maps recording" aria-describedby="caption-tune"
+              src="assets/workflows/tune.mp4">
+              <a href="assets/workflows/tune.mp4">Watch the Tune maps recording</a>
+            </video>
+            <figcaption>
+              <span id="caption-tune"><strong>Tune maps</strong> Select a 16 × 12 table, open the surface plot, and drag to rotate it.</span>
+              <a class="workflow-still" href="assets/workflows/tune.webp" aria-label="View Tune maps screenshot" data-alt="Rotated 3D calibration surface in the Tune editor">Screenshot</a>
+            </figcaption>
+          </figure>
+          <figure class="workflow-panel" id="workflow-dry-run">
+            <video controls muted playsinline preload="none" width="1000" height="624"
+              poster="assets/workflows/dry-run.webp" aria-label="Dry run recording" aria-describedby="caption-dry-run"
+              src="assets/workflows/dry-run.mp4">
+              <a href="assets/workflows/dry-run.mp4">Watch the Dry run recording</a>
+            </video>
+            <figcaption>
+              <span id="caption-dry-run"><strong>Dry run</strong> After a one-cell edit, 510 flash blocks match the virtual ECU (green) and two differ (amber). Each square is 4 KiB.</span>
+              <a class="workflow-still" href="assets/workflows/dry-run.webp" aria-label="View Dry run screenshot" data-alt="Dry-run result with two amber blocks in the first row of the comparison grid">Screenshot</a>
+            </figcaption>
+          </figure>
+          <figure class="workflow-panel" id="workflow-registry">
+            <video controls muted playsinline preload="none" width="1000" height="624"
+              poster="assets/workflows/registry.webp" aria-label="Registry recording" aria-describedby="caption-registry"
+              src="assets/workflows/registry.mp4">
+              <a href="assets/workflows/registry.mp4">Watch the Registry recording</a>
+            </video>
+            <figcaption>
+              <span id="caption-registry"><strong>Registry</strong> Search by calibration ID and inspect the engine and transmission BINs grouped under a CUW.</span>
+              <a class="workflow-still" href="assets/workflows/registry.webp" aria-label="View Registry screenshot" data-alt="Registry search for 04B33 with the CUW expanded to show its engine and transmission BINs">Screenshot</a>
+            </figcaption>
+          </figure>
+          </div>
         </div>
       </section>
       <section
@@ -212,11 +271,11 @@
       </section>
       <section
         class="wrap features"
-        id="features"
+        id="tools"
         aria-labelledby="features-title"
       >
         <div class="section-heading">
-          <h2 id="features-title">Inside YotaFlash</h2>
+          <h2 id="features-title">Application tools</h2>
           <a href="docs/workflows.html">Application guide</a>
         </div>
         <table class="feature-table" aria-labelledby="features-title">
@@ -293,9 +352,9 @@
                     aria-label="Enlarge screenshot of Tune maps"
                     ><img
                       src="assets/screens/tune.webp"
-                      width="643"
-                      height="338"
-                      alt="Calibration table next to its 3D surface plot" /><span
+                      width="1000"
+                      height="624"
+                      alt="Tune editor with a 16 by 12 calibration table selected in the map browser" /><span
                       class="expand"
                       ><svg
                         class="icon"

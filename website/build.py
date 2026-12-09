@@ -13,7 +13,7 @@ output.mkdir(exist_ok=True)
 shutil.copy2(site.parent / "LICENSE", output / "license.txt")
 shutil.copytree(site / "assets", output / "assets", dirs_exist_ok=True)
 shutil.copy2(site.parent / "webui/static/style.css", output / "assets/webui.css")
-for name in ("index.html", "site.css", "screens.js"):
+for name in ("index.html", "site.css", "screens.js", "workflows.js"):
     shutil.copy2(site / name, output / name)
 
 demo = output / "demo"
