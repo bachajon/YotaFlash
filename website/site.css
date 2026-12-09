@@ -386,7 +386,6 @@ h1 {
   .workflow-panel { padding: 0.2rem; }
 }
 .downloads,
-.features,
 .videos,
 .reference {
   padding-top: 2.5rem;
@@ -440,81 +439,12 @@ h2 {
   text-decoration: underline;
   text-underline-offset: 0.23em;
 }
-.feature-table {
-  width: 100%;
-  table-layout: fixed;
-  border-collapse: separate;
-  border-spacing: 0;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-box);
-  overflow: hidden;
-  background: var(--color-base-100);
-}
-.feature-table td {
-  vertical-align: top;
-  width: 33.33%;
-  padding: 1.08rem 1.12rem 1.18rem;
-}
-.feature-table td + td {
-  border-left: 1px solid var(--rule);
-}
-.feature-table tr + tr td {
-  border-top: 1px solid var(--rule);
-}
-.feature-table h3,
 .footage-grid h3,
 .panel h3 {
   font-size: 1.12rem;
   line-height: 1.35;
   font-weight: 600;
   letter-spacing: -0.02em;
-}
-.feature-table h3 {
-  display: flex;
-  align-items: center;
-  gap: 0.52rem;
-  margin-bottom: 0.76rem;
-}
-.feature-table h3 .icon {
-  color: var(--color-primary);
-}
-.feature-table h3 a:hover {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-.screen {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  aspect-ratio: 2.17;
-  position: relative;
-  background: var(--color-base-300);
-  border: 1px solid var(--fine);
-  border-radius: var(--radius-field);
-  overflow: hidden;
-  cursor: zoom-in;
-}
-.screen img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-.expand {
-  position: absolute;
-  right: 0.32rem;
-  bottom: 0.32rem;
-  display: grid;
-  place-items: center;
-  border-radius: 0.2rem;
-  border: 1px solid var(--rule);
-  padding: 0.17rem;
-  background: var(--color-base-300);
-  color: var(--color-base-content);
-  opacity: 0;
-}
-.screen:hover .expand,
-.screen:focus-visible .expand {
-  opacity: 1;
 }
 .footage-grid {
   display: grid;
@@ -569,15 +499,10 @@ h2 {
   margin-top: 0.25rem;
 }
 .footage-grid p,
-.feature-table p,
 .panel p,
 .notes p {
   color: var(--soft-text);
   line-height: 1.5;
-}
-.feature-table p {
-  font-size: 1rem;
-  margin-top: 0.68rem;
 }
 .reference-panels {
   display: grid;
@@ -739,9 +664,6 @@ footer .wrap > span {
   .hero-vehicle figcaption > a {
     font-size: 0.7rem;
   }
-  .feature-table td {
-    padding: 0.9rem;
-  }
   .reference-panels {
     grid-template-columns: 1fr 1fr;
   }
@@ -785,28 +707,9 @@ footer .wrap > span {
     );
   }
   .downloads,
-  .features,
   .videos,
   .reference {
     padding-top: 1.65rem;
-  }
-  .feature-table {
-    background: var(--rule);
-  }
-  .feature-table tbody {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1px;
-  }
-  .feature-table tr {
-    display: contents;
-  }
-  .feature-table tr > td,
-  .feature-table tr + tr td {
-    display: block;
-    width: auto;
-    border: 0;
-    background: var(--color-base-100);
   }
   .reference-panels {
     grid-template-columns: 1fr;
@@ -857,12 +760,6 @@ footer .wrap > span {
     flex: none;
     font-size: 0.88rem;
   }
-  .feature-table tbody {
-    grid-template-columns: 1fr;
-  }
-  .feature-table td {
-    padding: 1.1rem;
-  }
   .panel {
     padding: 1.05rem;
   }
@@ -894,11 +791,5 @@ footer .wrap > span {
   }
   .topbar nav {
     gap: 0.7rem;
-  }
-}
-
-@media (hover: none) {
-  .expand {
-    opacity: 1;
   }
 }
