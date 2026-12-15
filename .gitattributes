@@ -1,0 +1,2 @@
+# Preserve the exact TunerBro distribution, including literal XML whitespace and notices.
+webui/static/tunerbro/** linguist-vendored -text -whitespace

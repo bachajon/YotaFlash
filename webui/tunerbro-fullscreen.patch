@@ -1,0 +1,92 @@
+diff --git a/packages/editor/src/Plot.tsx b/packages/editor/src/Plot.tsx
+index 1942abe..931f5a2 100644
+--- a/packages/editor/src/Plot.tsx
++++ b/packages/editor/src/Plot.tsx
+@@ -51,10 +51,25 @@ export function Plot({
+   const compact = !expanded && (minimized ?? item.y.count < 3)
+   const presentation = expanded ? 'expanded' : compact ? 'minimized' : 'preview'
+   const panel = useRef<HTMLElement>(null)
++  const [fullscreen, setFullscreen] = useState(false)
++  useEffect(() => {
++    const node = panel.current
++    if (!node || !document.fullscreenEnabled) return
++    const update = () => setFullscreen(node.matches(':fullscreen'))
++    document.addEventListener('fullscreenchange', update)
++    return () => document.removeEventListener('fullscreenchange', update)
++  }, [])
+   const toggle = useRef<HTMLButtonElement>(null)
+   const fold = useRef<HTMLButtonElement>(null)
+   const transition = useRef<{ box: DOMRect; trigger: HTMLElement }>()
+   const motion = useRef<Animation>()
++  function toggleFullscreen() {
++    const node = panel.current
++    if (!node) return
++    motion.current?.cancel()
++    const change = node.matches(':fullscreen') ? document.exitFullscreen() : node.requestFullscreen()
++    change.catch(error => c.fail(error))
++  }
+   function captureBox(trigger: HTMLElement | null) {
+     const node = panel.current
+     if (!node || !trigger) return
+@@ -105,6 +120,10 @@ export function Plot({
+       if (e.key !== 'Escape' || e.defaultPrevented) return
+       e.preventDefault()
+       e.stopPropagation()
++      if (panel.current?.matches(':fullscreen')) {
++        toggleFullscreen()
++        return
++      }
+       captureBox(toggle.current)
+       onExpand(false)
+     }
+@@ -386,7 +405,7 @@ export function Plot({
+   return (
+     <section class="plot pane" ref={panel} data-view={presentation} aria-label="Map plot">
+       <header class="plot-bar">
+-        {expanded && <h2>Map plot</h2>}
++        {expanded && <h2>{fullscreen ? item.name : 'Map plot'}</h2>}
+         {!compact && (
+           <select
+             aria-label="Plot type"
+@@ -467,6 +486,21 @@ export function Plot({
+           </svg>
+           {compact && 'Map plot'}
+         </button>
++        {expanded && document.fullscreenEnabled && (
++          <button
++            key="fullscreen"
++            type="button"
++            class="plot-fullscreen"
++            aria-label={fullscreen ? 'Exit fullscreen' : 'Fullscreen chart'}
++            title={fullscreen ? 'Exit fullscreen' : 'Fullscreen chart'}
++            onClick={toggleFullscreen}
++          >
++            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6">
++              <path d={fullscreen ? 'M1 5h4V1m6 0v4h4m0 6h-4v4m-6 0v-4H1' : 'M2 6V2h4m4 0h4v4m0 4v4h-4m-4 0H2v-4'} />
++            </svg>
++            {fullscreen && 'Exit fullscreen'}
++          </button>
++        )}
+         <button
+           key="expand"
+           ref={toggle}
+diff --git a/packages/editor/src/editor.css b/packages/editor/src/editor.css
+index 7a006b7..f12cc33 100644
+--- a/packages/editor/src/editor.css
++++ b/packages/editor/src/editor.css
+@@ -931,6 +931,15 @@ dd,
+   padding: 8px 12px;
+   gap: 8px;
+ }
++.plot:fullscreen :is(.plot-corner, .plot-fold, .plot-toggle) {
++  display: none;
++}
++.plot:fullscreen .plot-bar h2 {
++  min-width: 0;
++  white-space: nowrap;
++  overflow: hidden;
++  text-overflow: ellipsis;
++}
+ .plot-bar select {
+   font-size: 12px;
+   padding: 4px 6px;

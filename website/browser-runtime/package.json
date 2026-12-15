@@ -1,0 +1,10 @@
+{
+  "name": "yotaflash-browser-runtime",
+  "private": true,
+  "dependencies": {
+    "@wasmer/wasmfs": "0.12.0"
+  },
+  "devDependencies": {
+    "playwright-core": "1.65.1"
+  }
+}

@@ -1,0 +1,369 @@
+[
+  {
+    "name": "preserve unrelated bits",
+    "replies": [
+      [
+        "5003003201f4"
+      ],
+      [
+        "622001d3a5"
+      ],
+      [
+        "6e2001"
+      ]
+    ],
+    "requests": [
+      "1003",
+      "222001",
+      "2e2001d3e5"
+    ],
+    "ok": true
+  },
+  {
+    "name": "already set",
+    "replies": [
+      [
+        "5003003201f4"
+      ],
+      [
+        "622001d3e5"
+      ],
+      [
+        "6e2001"
+      ]
+    ],
+    "requests": [
+      "1003",
+      "222001",
+      "2e2001d3e5"
+    ],
+    "ok": true
+  },
+  {
+    "name": "capability absent",
+    "replies": [
+      [
+        "5003003201f4"
+      ],
+      [
+        "6220019340"
+      ]
+    ],
+    "requests": [
+      "1003",
+      "222001"
+    ],
+    "ok": true
+  },
+  {
+    "name": "absent",
+    "replies": [
+      []
+    ],
+    "requests": [
+      "1003"
+    ],
+    "ok": true
+  },
+  {
+    "name": "fallback",
+    "replies": [
+      [
+        "7f1012"
+      ],
+      [
+        "50"
+      ]
+    ],
+    "requests": [
+      "1003",
+      "1070"
+    ],
+    "ok": true
+  },
+  {
+    "name": "fallback unsupported 11",
+    "replies": [
+      [
+        "7f1012"
+      ],
+      [
+        "7f1011"
+      ]
+    ],
+    "requests": [
+      "1003",
+      "1070"
+    ],
+    "ok": true
+  },
+  {
+    "name": "fallback unsupported 12",
+    "replies": [
+      [
+        "7f1012"
+      ],
+      [
+        "7f1012"
+      ]
+    ],
+    "requests": [
+      "1003",
+      "1070"
+    ],
+    "ok": true
+  },
+  {
+    "name": "fallback unsupported 13",
+    "replies": [
+      [
+        "7f1012"
+      ],
+      [
+        "7f1013"
+      ]
+    ],
+    "requests": [
+      "1003",
+      "1070"
+    ],
+    "ok": true
+  },
+  {
+    "name": "pending then success",
+    "replies": [
+      [
+        "7f1078",
+        "5003003201f4"
+      ],
+      [
+        "7f2278",
+        "622001d3a5"
+      ],
+      [
+        "7f2e78",
+        "6e2001"
+      ]
+    ],
+    "requests": [
+      "1003",
+      "222001",
+      "2e2001d3e5"
+    ],
+    "ok": true
+  },
+  {
+    "name": "initial refusal",
+    "replies": [
+      [
+        "7f1011"
+      ]
+    ],
+    "requests": [
+      "1003"
+    ],
+    "ok": false
+  },
+  {
+    "name": "short session",
+    "replies": [
+      [
+        "5003"
+      ]
+    ],
+    "requests": [
+      "1003"
+    ],
+    "ok": false
+  },
+  {
+    "name": "wrong session",
+    "replies": [
+      [
+        "5002003201f4"
+      ]
+    ],
+    "requests": [
+      "1003"
+    ],
+    "ok": false
+  },
+  {
+    "name": "pending stall",
+    "replies": [
+      [
+        "7f1078"
+      ]
+    ],
+    "requests": [
+      "1003"
+    ],
+    "ok": false
+  },
+  {
+    "name": "read silent",
+    "replies": [
+      [
+        "5003003201f4"
+      ],
+      []
+    ],
+    "requests": [
+      "1003",
+      "222001"
+    ],
+    "ok": false
+  },
+  {
+    "name": "read refused",
+    "replies": [
+      [
+        "5003003201f4"
+      ],
+      [
+        "7f2231"
+      ]
+    ],
+    "requests": [
+      "1003",
+      "222001"
+    ],
+    "ok": false
+  },
+  {
+    "name": "short read",
+    "replies": [
+      [
+        "5003003201f4"
+      ],
+      [
+        "62200140"
+      ]
+    ],
+    "requests": [
+      "1003",
+      "222001"
+    ],
+    "ok": false
+  },
+  {
+    "name": "wrong DID",
+    "replies": [
+      [
+        "5003003201f4"
+      ],
+      [
+        "62200240a5"
+      ]
+    ],
+    "requests": [
+      "1003",
+      "222001"
+    ],
+    "ok": false
+  },
+  {
+    "name": "write silent",
+    "replies": [
+      [
+        "5003003201f4"
+      ],
+      [
+        "622001d3a5"
+      ],
+      []
+    ],
+    "requests": [
+      "1003",
+      "222001",
+      "2e2001d3e5"
+    ],
+    "ok": false
+  },
+  {
+    "name": "write refused",
+    "replies": [
+      [
+        "5003003201f4"
+      ],
+      [
+        "622001d3a5"
+      ],
+      [
+        "7f2e22"
+      ]
+    ],
+    "requests": [
+      "1003",
+      "222001",
+      "2e2001d3e5"
+    ],
+    "ok": false
+  },
+  {
+    "name": "wrong write ACK",
+    "replies": [
+      [
+        "5003003201f4"
+      ],
+      [
+        "622001d3a5"
+      ],
+      [
+        "6e2002"
+      ]
+    ],
+    "requests": [
+      "1003",
+      "222001",
+      "2e2001d3e5"
+    ],
+    "ok": false
+  },
+  {
+    "name": "fallback silent",
+    "replies": [
+      [
+        "7f1012"
+      ],
+      []
+    ],
+    "requests": [
+      "1003",
+      "1070"
+    ],
+    "ok": false
+  },
+  {
+    "name": "fallback refused",
+    "replies": [
+      [
+        "7f1012"
+      ],
+      [
+        "7f1022"
+      ]
+    ],
+    "requests": [
+      "1003",
+      "1070"
+    ],
+    "ok": false
+  },
+  {
+    "name": "fallback wrong ACK",
+    "replies": [
+      [
+        "7f1012"
+      ],
+      [
+        "5070"
+      ]
+    ],
+    "requests": [
+      "1003",
+      "1070"
+    ],
+    "ok": false
+  }
+]

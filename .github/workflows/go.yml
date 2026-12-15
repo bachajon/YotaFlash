@@ -1,0 +1,43 @@
+name: Go tests
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Go tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            race: -race
+          - os: macos-latest
+            race: ''
+          - os: windows-latest
+            race: ''
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+      - name: UI progress tests
+        run: node --test webui/tests/write-progress.test.cjs
+      - name: Unit tests
+        run: go test ${{ matrix.race }} -count=1 -skip '^TestIntegration' ./...
+      - name: Virtual ECU and firmware integration tests
+        run: go test ${{ matrix.race }} -count=1 -run '^TestIntegration' ./...
+      - name: Vet
+        run: go vet ./...
+      - name: Test 32-bit Windows PassThru build
+        if: runner.os == 'Windows'
+        env:
+          GOARCH: '386'
+        run: go test -count=1 -run '^TestPassThruMessageLayout$' ./internal/ecu
