@@ -114,7 +114,7 @@ test(
     assert.equal(await rows.locator("tr[data-parent]").count(), 2);
     assert.ok((await rows.locator("tr[data-parent] th").allTextContents()).every(name => name.includes("89665-04101-")));
     assert.equal(await rows.locator("tr").count(), 4);
-    assert.equal(await page.locator("#registry-directory").textContent(), "~/git/yotaflash/registry");
+    assert.equal(await page.locator("#registry-directory").textContent(), "~/yotaflash/registry");
     await page.locator("#registry-search").fill("T-0022-20");
     assert.match(await rows.textContent(), /579c898a/);
     await page.locator("#registry-search").fill(digest);

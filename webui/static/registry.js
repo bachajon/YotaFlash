@@ -291,7 +291,7 @@
       setOptions('family', fileApplications.map(a => a.family), fileApplications.some(a => !a.family));
       $('registry-cuw-directory').textContent = result.cuwDirectory;
       $('registry-cuw-note').hidden = result.temporary;
-      $('registry-directory').textContent = result.temporary ? '~/git/yotaflash/registry' : result.directory;
+      $('registry-directory').textContent = result.temporary ? '~/yotaflash/registry' : result.directory;
       $('registry-demo-note').hidden = !result.temporary;
       status.textContent = result.warning || '';
       status.hidden = !result.warning;

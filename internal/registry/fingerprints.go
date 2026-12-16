@@ -156,7 +156,7 @@ func Fingerprints() ([]Fingerprint, error) {
 	dirs := apppaths.CUWDirs()
 	if os.Getenv("YOTAFLASH_CUW_DIR") == "" && os.Getenv("YOTAFLASH_STATE_DIR") == "" {
 		if home, err := os.UserHomeDir(); err == nil {
-			dirs = append(dirs, filepath.Join(home, "git", "yotaflash", "cuw"))
+				dirs = append(dirs, filepath.Join(home, "yotaflash", "cuw"))
 		}
 	}
 	seen := map[string]bool{}

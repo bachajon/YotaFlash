@@ -25,7 +25,7 @@ func LocalDir() string {
 	}
 	if os.Getenv("YOTAFLASH_STATE_DIR") == "" {
 		if home, err := os.UserHomeDir(); err == nil {
-			return filepath.Join(home, "git", "yotaflash", "registry")
+			return filepath.Join(home, "yotaflash", "registry")
 		}
 	}
 	return filepath.Join(apppaths.Root(), "registry")
