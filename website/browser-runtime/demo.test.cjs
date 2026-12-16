@@ -161,8 +161,8 @@ test(
     await page
       .getByRole("button", { name: "Send to Read & Write", exact: true })
       .waitFor();
-    await page.getByRole("button", { name: /^Map 0x/ }).first().click();
-    const plot = page.getByRole("region", { name: "Map plot" });
+    await page.getByRole("heading", { name: "Map browser", exact: true }).waitFor({ timeout: 60000 });
+    const plot = page.locator('section.plot[aria-label="Map plot"]');
     await plot.getByRole("button", { name: "Expand map plot" }).click();
     const fullscreen = plot.getByRole("button", { name: "Fullscreen chart" });
     await fullscreen.click();
