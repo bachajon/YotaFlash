@@ -54,6 +54,13 @@ definition when you want named maps, units and scaling. The structural scanner
 also reports self-describing table layouts without a definition. The registry
 continues to provide calibration identity, image size and checksum metadata.
 
+The repository also ships independently recovered Tacoma definitions in
+[`definitions/independent`](definitions/independent/README.md). Tune loads a
+reviewed XDF automatically when the image's exact calibration ID is in the
+model-scoped manifest; unknown calibrations remain on structural scan or an
+explicit user definition. Every shipped pack has a bin-decode note and source
+SHA-256 provenance.
+
 ## First run — start with a dry-run verify
 
 1. **Download and launch** the binary for your OS and processor. It opens YotaFlash in your browser. [GitHub Releases](https://github.com/bachajon/YotaFlash/releases/latest)
