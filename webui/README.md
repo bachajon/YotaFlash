@@ -93,7 +93,7 @@ stores the checksum-corrected image. **Export BIN** starts a browser download
 and verifies the SHA-256 against the saved bytes. Enable your browser’s
 “Ask where to save” preference to choose a destination for each export.
 
-Desktop files live under `~/git/yotaflash/registry/bins/`. Set
+Desktop files live under `~/yotaflash/registry/bins/`. Set
 `YOTAFLASH_REGISTRY_DIR` to choose another registry directory. When
 `YOTAFLASH_STATE_DIR` is set, its `registry/` subdirectory is the default.
 The public demo keeps its files in the current tab until reload or close.

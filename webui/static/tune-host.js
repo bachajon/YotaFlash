@@ -24,6 +24,19 @@ const openInTune = (() => {
     return { name, data: await response.arrayBuffer() };
   }
   const available = (d, demo) => !demo && d?.platformId === 'toyota-denso-gen2';
+  async function resolveDefinition({ detection, signal }) {
+    if (!detection?.calibrationId || detection.platformId !== 'toyota-denso-gen2') return;
+    const query = encodeURIComponent(detection.calibrationId);
+    const metadata = await fetch('/api/tune/independent?calibration=' + query, { signal });
+    if (metadata.status === 404) return;
+    if (!metadata.ok) throw new Error('Could not load the checked-in definition');
+    const definition = await metadata.json();
+    const file = await fetch('/api/tune/independent/file?calibration=' + query, { signal });
+    if (!file.ok) throw new Error('Could not load ' + (definition.file || 'the checked-in definition'));
+    return {
+      file: new File([await file.arrayBuffer()], definition.fileName || definition.file?.split('/').pop() || 'definition.xdf'),
+    };
+  }
   function editor() {
     if (!mounted) {
       mount.replaceChildren();
@@ -32,9 +45,10 @@ const openInTune = (() => {
           hostName: 'YotaFlash', accent: 'toyota', theme: 'dark', persistence: 'none',
           flashShell: {
             imageHint: 'Open an engine or TCM BIN, or read the ECU and choose Open in Tune.',
-            introduction: 'Open a 2 MiB or 1.5 MiB engine BIN, or a 1.25 MiB TCM BIN. Load your own XDF, A2L or native definition to name and edit maps. Save BIN reviews and saves a checksum-corrected image to Registry. Send to Read & Write stages the result for the writer.',
+            introduction: 'Open a 2 MiB or 1.5 MiB engine BIN, or a 1.25 MiB TCM BIN. YotaFlash loads a checked-in, independently decoded definition when the calibration ID matches; otherwise load your own XDF, A2L or native definition. Save BIN reviews and saves a checksum-corrected image to Registry. Send to Read & Write stages the result for the writer.',
             dropHint: 'Or drop a BIN anywhere on this page. You can also read the virtual ECU and choose Open in Tune.',
           },
+          resolveDefinition,
           actions: [
             { id: 'registry', toolbar: 'save', label: 'Save to Registry', available,
               confirmLabel: 'Save to Registry', marksSaved: true, async run(image) {

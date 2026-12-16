@@ -218,6 +218,8 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		case "/api/info":
 			reply(w, 200, event{"name": "YotaFlash", "version": "Go", "sizes": []string{"Auto", "1.28M", "1.5M", "2M"},
 				"default_size": "2M", "default_transport": b.transport, "wican_virtual": b.wicanSim != "", "virtual_only": b.virtualOnly})
+		case "/api/tune/independent", "/api/tune/independent/file":
+			serveIndependentDefinition(w, r)
 		case "/api/write/status", "/api/write/stream":
 			b.serveWriteGet(w, r)
 		case "/api/readlock/status", "/api/readlock/stream":

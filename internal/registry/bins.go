@@ -11,11 +11,17 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/bachajon/YotaFlash/internal/apppaths"
 	"github.com/bachajon/YotaFlash/internal/firmware"
 )
+
+// Windows does not allow concurrent replacement of the same destination file.
+// Serialize the short publish transaction so simultaneous reads/tunes sharing
+// a digest cannot race while replacing the blob or its receipt.
+var saveMu sync.Mutex
 
 // LocalDir holds the user's private registry, including the BINs and any local
 // fingerprint references. The browser demo supplies an isolated state directory.
@@ -25,7 +31,7 @@ func LocalDir() string {
 	}
 	if os.Getenv("YOTAFLASH_STATE_DIR") == "" {
 		if home, err := os.UserHomeDir(); err == nil {
-			return filepath.Join(home, "git", "yotaflash", "registry")
+			return filepath.Join(home, "yotaflash", "registry")
 		}
 	}
 	return filepath.Join(apppaths.Root(), "registry")
@@ -74,6 +80,9 @@ func replaceFile(path string, data []byte) error {
 // digest and source has its own receipt, so two processes cannot lose other
 // entries to a shared index update. Matching reads and tunes share one blob.
 func SaveBIN(data []byte, name, source, module string) (SavedBIN, error) {
+	saveMu.Lock()
+	defer saveMu.Unlock()
+
 	s := SavedBIN{SHA256: fmt.Sprintf("%x", sha256.Sum256(data)), Name: filepath.Base(name),
 		Source: source, Module: module, Size: len(data), SavedAt: time.Now().UTC()}
 	if !validSource(source) || len(data) == 0 {

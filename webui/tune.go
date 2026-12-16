@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/bachajon/YotaFlash/definitions"
 	"github.com/bachajon/YotaFlash/internal/ecu"
 	"github.com/bachajon/YotaFlash/internal/registry"
 	"github.com/bachajon/YotaFlash/internal/tune"
@@ -17,6 +18,38 @@ import (
 // The largest definition or XDF the tune page may send: far above a 2 MiB
 // image's few hundred maps, and small enough to refuse nonsense.
 const maxDefinitionBytes = 16 << 20
+
+// serveIndependentDefinition exposes only the reviewed definition selected by
+// an exact calibration ID. The editor can ask for metadata first, then fetch
+// the XDF; an unknown calibration cleanly falls back to structural scanning.
+func serveIndependentDefinition(w http.ResponseWriter, r *http.Request) {
+	d, ok := definitions.ForCalibration(r.URL.Query().Get("calibration"))
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	if r.URL.Path == "/api/tune/independent" {
+		reply(w, http.StatusOK, d)
+		return
+	}
+	file, err := definitions.File(d)
+	if err != nil {
+		failure(w, http.StatusInternalServerError, err)
+		return
+	}
+	w.Header().Set("Content-Type", "application/xml; charset=utf-8")
+	w.Header().Set("Content-Disposition", mime.FormatMediaType("inline", map[string]string{"filename": pathBase(d.File)}))
+	_, _ = w.Write(file)
+}
+
+func pathBase(file string) string {
+	for i := len(file) - 1; i >= 0; i-- {
+		if file[i] == '/' {
+			return file[i+1:]
+		}
+	}
+	return file
+}
 
 // serveTune handles the tune page's offline requests. They work on the request
 // body and need no adapter, so they run during a read or write.

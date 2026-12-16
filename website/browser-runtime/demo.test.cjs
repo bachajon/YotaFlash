@@ -114,7 +114,7 @@ test(
     assert.equal(await rows.locator("tr[data-parent]").count(), 2);
     assert.ok((await rows.locator("tr[data-parent] th").allTextContents()).every(name => name.includes("89665-04101-")));
     assert.equal(await rows.locator("tr").count(), 4);
-    assert.equal(await page.locator("#registry-directory").textContent(), "~/git/yotaflash/registry");
+    assert.equal(await page.locator("#registry-directory").textContent(), "~/yotaflash/registry");
     await page.locator("#registry-search").fill("T-0022-20");
     assert.match(await rows.textContent(), /579c898a/);
     await page.locator("#registry-search").fill(digest);
@@ -161,8 +161,8 @@ test(
     await page
       .getByRole("button", { name: "Send to Read & Write", exact: true })
       .waitFor();
-    await page.getByRole("button", { name: /^Map 0x/ }).first().click();
-    const plot = page.getByRole("region", { name: "Map plot" });
+    await page.getByRole("heading", { name: "Map browser", exact: true }).waitFor({ timeout: 60000 });
+    const plot = page.locator('section.plot[aria-label="Map plot"]');
     await plot.getByRole("button", { name: "Expand map plot" }).click();
     const fullscreen = plot.getByRole("button", { name: "Fullscreen chart" });
     await fullscreen.click();
