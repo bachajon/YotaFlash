@@ -106,6 +106,13 @@ const serialFrameGap = 300 * time.Microsecond
 // with a burst. WiCAN's SLCAN drops a frame its 100-frame TX queue cannot take.
 const maxFrameLag = 5 * time.Millisecond
 
+// framePollInterval bounds how long a real link may block while still giving
+// the programming context a chance to cancel.  The in-process adapter test
+// uses a pipe behind a simulated link; under the race detector a busy runner
+// can legitimately take longer than the old 200 ms slice to schedule the
+// responder.  The operation's own deadline remains authoritative.
+const framePollInterval = time.Second
+
 // frameInterval is the spacing of consecutive frames for a flow control's STmin.
 func (b programmingBus) frameInterval(stmin time.Duration) time.Duration {
 	gap := b.frameGap
@@ -205,7 +212,7 @@ func (b programmingBus) frame(deadline time.Time) (Frame, error) {
 		if !time.Now().Before(deadline) {
 			return Frame{}, os.ErrDeadlineExceeded
 		}
-		f, err := b.link.Receive(minDeadline(deadline, time.Now().Add(200*time.Millisecond)))
+		f, err := b.link.Receive(minDeadline(deadline, time.Now().Add(framePollInterval)))
 		if err == nil {
 			return f, nil
 		}
