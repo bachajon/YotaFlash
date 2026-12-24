@@ -67,14 +67,14 @@ CUW updates on the Tacoma bench ECM have succeeded from Windows through all thre
 
 ## Releases
 
-Sign an annotated `v*` tag for a commit on `main` with a key in [.github/release-signers](.github/release-signers). The current public key has fingerprint `SHA256:IxTXJpr2tFiWNS3wVTqX9hYbPvhY/FLHPd9tYKTwg0Q`. To rotate it, update the trusted public keys on `main` before tagging. Keep a copy of the original public key for historical verification.
+Sign an annotated `v*` tag for a commit on `main` with a key in [.github/release-signers](.github/release-signers). The current YotaFlash release key has fingerprint `SHA256:cqToIjg63GRf764kjRizIk1dtGxkC86dfo6dI0Zrw38`. To rotate it, update the trusted public keys on `main` before tagging. Keep copies of retired public keys for historical verification.
 
 For example, on the maintainer's Mac with Secretive, set `TAG` to the new version and run the following from the repository root.
 
 ```sh
 git fetch origin main --tags
 export SSH_AUTH_SOCK="$(ssh -G github.com 2>/dev/null | awk '$1 == "identityagent" { print $2 }')"
-git -c gpg.format=ssh -c user.signingkey="$HOME/.ssh/secretive-default.pub" tag -s "$TAG" origin/main -m "YotaFlash $TAG"
+git -c gpg.format=ssh -c user.signingkey="$HOME/.ssh/yotaflash-release-key.pub" tag -s "$TAG" origin/main -m "YotaFlash $TAG"
 bash scripts/verify-release-tag.sh "$TAG" origin/main
 git push origin "refs/tags/$TAG"
 ```
