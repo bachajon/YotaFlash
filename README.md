@@ -63,7 +63,7 @@ SHA-256 provenance.
 
 ## First run — start with a dry-run verify
 
-1. **Download and launch** the binary for your OS and processor. It opens YotaFlash in your browser. [GitHub Releases](https://github.com/bachajon/YotaFlash/releases/latest)
+1. **Download and launch** the binary for your OS and processor. It opens YotaFlash in your browser. [GitHub Releases](https://github.com/bachajon/YotaFlash/releases/latest) · [Verify a signed download](DEVELOPMENT.md#verify-a-download)
 2. **Connect to your vehicle.** Plug your adapter into the OBD-II port, keep battery power stable and turn the ignition on with the engine off. Select your adapter in YotaFlash and choose **Read IDs** to confirm the ECU and calibration.
 3. **Read and save your ECU.** Leave flash size on **Auto** and choose **Read ECU**. YotaFlash reads the calibration directly from the connected ECU. When the read finishes, choose **Download .bin** and keep the original file as your backup.
 

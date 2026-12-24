@@ -67,6 +67,30 @@ CUW updates on the Tacoma bench ECM have succeeded from Windows through all thre
 
 ## Releases
 
-A `v*` tag on a commit reachable from `main` runs the release tests and publishes six binaries with a `SHA256SUMS` file. Linux and macOS have amd64 and arm64 builds. Windows has 386 and amd64 builds to match J2534 driver bitness. A hyphenated tag such as `v1.0.0-rc1` creates a prerelease. [Release workflow](.github/workflows/release.yml)
+Sign an annotated `v*` tag for a commit on `main` with a key in [.github/release-signers](.github/release-signers). The current public key has fingerprint `SHA256:IxTXJpr2tFiWNS3wVTqX9hYbPvhY/FLHPd9tYKTwg0Q`. To rotate it, update the trusted public keys on `main` before tagging. Keep a copy of the original public key for historical verification.
+
+For example, on the maintainer's Mac with Secretive, set `TAG` to the new version and run the following from the repository root.
+
+```sh
+git fetch origin main --tags
+export SSH_AUTH_SOCK="$(ssh -G github.com 2>/dev/null | awk '$1 == "identityagent" { print $2 }')"
+git -c gpg.format=ssh -c user.signingkey="$HOME/.ssh/secretive-default.pub" tag -s "$TAG" origin/main -m "YotaFlash $TAG"
+bash scripts/verify-release-tag.sh "$TAG" origin/main
+git push origin "refs/tags/$TAG"
+```
+
+The release workflow verifies the signature, runs the tests, and builds six binaries. Linux and macOS have amd64 and arm64 builds. Windows has 386 and amd64 builds to match J2534 driver bitness. Hyphenated tags create prereleases. The reusable build workflow signs provenance for the binaries, license files and SHA-256 manifest using GitHub Actions and Sigstore. The publishing job verifies the bundle and checks each file against the signed manifest. [Release workflow](.github/workflows/release.yml)
+
+### Verify a download
+
+Download the binary and `provenance.sigstore.json` from the same release. With a current GitHub CLI, substitute the actual file name and release tag below. The command checks the binary's digest, the repository, the workflow that signed it and the source tag. For an independent check against a locally verified SSH tag, add `--source-digest "$(git rev-parse "$TAG^{commit}")"`.
+
+```sh
+gh attestation verify YotaFlash-linux-amd64 --bundle provenance.sigstore.json \
+  --repo bachajon/YotaFlash --signer-workflow bachajon/YotaFlash/.github/workflows/signed-build.yml \
+  --source-ref "refs/tags/$TAG" --deny-self-hosted-runners
+```
+
+This verification applies to releases carrying the provenance bundle. To check a tag locally, use Git 2.34 or later and a trusted copy of the release signers file with `git -c gpg.ssh.allowedSignersFile=/absolute/path/to/release-signers verify-tag "$TAG"`.
 
 Before changing repository visibility, address the Toyota packages and identifying screenshots in earlier Git history. Review release assets and reachable refs as well as the current source tree.
