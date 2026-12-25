@@ -1,0 +1,2838 @@
+{
+  "schema_version": 1,
+  "executable": false,
+  "module": "jbunity",
+  "source_sha256": "ed55b968e00e6e499f6176ccc23d8719b4637c4986b89a4b0d5dcf83c36af6b1",
+  "expanded_strings_sha256": "3bc43ea0e5ddea12014cdc279a955b46f3ab8d994e36105f53e9553e1e7d0422",
+  "scope": "Shared P5 description reference; not a list of supported vehicle faults.",
+  "limitations": [
+    "Exact three-byte keys include the failure type; base-code matches are insufficient.",
+    "Duplicate or conditional descriptions require unresolved applicability selection.",
+    "A description does not establish a fault, its status, or freeze-frame availability.",
+    "Status rows encode (status & match_mask) == match_value; category applicability remains separate."
+  ],
+  "records": [
+    {
+      "source_row": 0,
+      "id": "B1036-1C",
+      "key": 9451036,
+      "name": "Sub CPU AD Conversion",
+      "failure_type": "Circuit Voltage Out of Range",
+      "comment": "",
+      "label_ids": [
+        158918,
+        93869,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100300033003600310043000000000000000000000000000000000000000000000000000000000000001C369000C66C0200AD6E0100000000000000000001000000"
+    },
+    {
+      "source_row": 1,
+      "id": "B1036-49",
+      "key": 9451081,
+      "name": "Sub CPU AD",
+      "failure_type": "Internal Electronic Failure",
+      "comment": "",
+      "label_ids": [
+        158919,
+        120756,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003000330036003400390000000000000000000000000000000000000000000000000000000000000049369000C76C0200B4D70100000000000000000001000000"
+    },
+    {
+      "source_row": 2,
+      "id": "B1036-71",
+      "key": 9451121,
+      "name": "Sub CPU AD Conversion Circuit",
+      "failure_type": "Actuator Stuck",
+      "comment": "",
+      "label_ids": [
+        158917,
+        64805,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003000330036003700310000000000000000000000000000000000000000000000000000000000000071369000C56C020025FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 3,
+      "id": "B1206-87",
+      "key": 9569927,
+      "name": "P/W Master SW System",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        135133,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003200300036003800370000000000000000000000000000000000000000000000000000000000000087069200DD0F02003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 4,
+      "id": "B120A-87",
+      "key": 9570951,
+      "name": "Main CPU Sub CPU",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        158764,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200310032003000410038003700000000000000000000000000000000000000000000000000000000000000870A92002C6C02003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 5,
+      "id": "B1243-00",
+      "key": 9585408,
+      "name": "Impact Detection Sensor Circuit",
+      "failure_type": "Malfunction",
+      "comment": "",
+      "label_ids": [
+        135109,
+        129059,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003200340033003000300000000000000000000000000000000000000000000000000000000000000000439200C50F020023F80100000000000000000001000000"
+    },
+    {
+      "source_row": 6,
+      "id": "B1244-00",
+      "key": 9585664,
+      "name": "Light Sensor Circuit",
+      "failure_type": "Malfunction",
+      "comment": "",
+      "label_ids": [
+        13803,
+        129059,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003200340034003000300000000000000000000000000000000000000000000000000000000000000000449200EB35000023F80100000000000000000001000000"
+    },
+    {
+      "source_row": 7,
+      "id": "B1245-87",
+      "key": 9586055,
+      "name": "Wiper System",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        135178,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200310032003400350038003700000000000000000000000000000000000000000000000000000000000000874592000A1002003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 8,
+      "id": "B1249-87",
+      "key": 9587079,
+      "name": "Double Locking System",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        135091,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003200340039003800370000000000000000000000000000000000000000000000000000000000000087499200B30F02003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 9,
+      "id": "B1273-87",
+      "key": 9597831,
+      "name": "Sliding Roof System",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        135162,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003200370033003800370000000000000000000000000000000000000000000000000000000000000087739200FA0F02003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 10,
+      "id": "B1279-87",
+      "key": 9599367,
+      "name": "Humidity/Rain Sensor",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        135105,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003200370039003800370000000000000000000000000000000000000000000000000000000000000087799200C10F02003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 11,
+      "id": "B12A0-87",
+      "key": 9609351,
+      "name": "Illumination Module \"A\"",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        135107,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003200410030003800370000000000000000000000000000000000000000000000000000000000000087A09200C30F02003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 12,
+      "id": "B12A1-87",
+      "key": 9609607,
+      "name": "Illumination Module \"B\"",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        135108,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003200410031003800370000000000000000000000000000000000000000000000000000000000000087A19200C40F02003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 13,
+      "id": "B12A2-87",
+      "key": 9609863,
+      "name": "Illumination Module \"C\"",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        157102,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003200410032003800370000000000000000000000000000000000000000000000000000000000000087A29200AE6502003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 14,
+      "id": "B12A3-87",
+      "key": 9610119,
+      "name": "Illumination Module \"D\"",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        157103,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003200410033003800370000000000000000000000000000000000000000000000000000000000000087A39200AF6502003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 15,
+      "id": "B12A4-87",
+      "key": 9610375,
+      "name": "Illumination Module \"E\"",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        157104,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003200410034003800370000000000000000000000000000000000000000000000000000000000000087A49200B06502003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 16,
+      "id": "B12B0-12",
+      "key": 9613330,
+      "name": "Backup Battery",
+      "failure_type": "Circuit Short to Battery",
+      "comment": "",
+      "label_ids": [
+        156888,
+        64812,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003200420030003100320000000000000000000000000000000000000000000000000000000000000012B09200D86402002CFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 17,
+      "id": "B12B0-14",
+      "key": 9613332,
+      "name": "Backup Battery",
+      "failure_type": "Circuit Short to Ground or Open",
+      "comment": "",
+      "label_ids": [
+        156888,
+        119158,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003200420030003100340000000000000000000000000000000000000000000000000000000000000014B09200D864020076D10100000000000000000001000000"
+    },
+    {
+      "source_row": 18,
+      "id": "B12B1-46",
+      "key": 9613638,
+      "name": "D-Door e-Latch",
+      "failure_type": "Calibration / Parameter Memory Failure",
+      "comment": "",
+      "label_ids": [
+        158644,
+        120752,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003200420031003400360000000000000000000000000000000000000000000000000000000000000046B19200B46B0200B0D70100000000000000000001000000"
+    },
+    {
+      "source_row": 19,
+      "id": "B12B2-46",
+      "key": 9613894,
+      "name": "P-Door e-Latch",
+      "failure_type": "Calibration / Parameter Memory Failure",
+      "comment": "",
+      "label_ids": [
+        158835,
+        120752,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003200420032003400360000000000000000000000000000000000000000000000000000000000000046B29200736C0200B0D70100000000000000000001000000"
+    },
+    {
+      "source_row": 20,
+      "id": "B12B3-46",
+      "key": 9614150,
+      "name": "RR-Door e-Latch",
+      "failure_type": "Calibration / Parameter Memory Failure",
+      "comment": "",
+      "label_ids": [
+        158907,
+        120752,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003200420033003400360000000000000000000000000000000000000000000000000000000000000046B39200BB6C0200B0D70100000000000000000001000000"
+    },
+    {
+      "source_row": 21,
+      "id": "B12B4-46",
+      "key": 9614406,
+      "name": "RL-Door e-Latch",
+      "failure_type": "Calibration / Parameter Memory Failure",
+      "comment": "",
+      "label_ids": [
+        158902,
+        120752,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003200420034003400360000000000000000000000000000000000000000000000000000000000000046B49200B66C0200B0D70100000000000000000001000000"
+    },
+    {
+      "source_row": 22,
+      "id": "B12B5-2B",
+      "key": 9614635,
+      "name": "D-Door e-Latch Lock Position SW",
+      "failure_type": "Signal Cross Coupled",
+      "comment": "",
+      "label_ids": [
+        158642,
+        64836,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100320042003500320042000000000000000000000000000000000000000000000000000000000000002BB59200B26B020044FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 23,
+      "id": "B12B6-2B",
+      "key": 9614891,
+      "name": "P-Door e-Latch Lock Position SW",
+      "failure_type": "Signal Cross Coupled",
+      "comment": "",
+      "label_ids": [
+        158833,
+        64836,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100320042003600320042000000000000000000000000000000000000000000000000000000000000002BB69200716C020044FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 24,
+      "id": "B12B7-2B",
+      "key": 9615147,
+      "name": "RR-Door e-Latch Lock Position SW",
+      "failure_type": "Signal Cross Coupled",
+      "comment": "",
+      "label_ids": [
+        158905,
+        64836,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100320042003700320042000000000000000000000000000000000000000000000000000000000000002BB79200B96C020044FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 25,
+      "id": "B12B8-2B",
+      "key": 9615403,
+      "name": "RL-Door e-Latch Lock Position SW",
+      "failure_type": "Signal Cross Coupled",
+      "comment": "",
+      "label_ids": [
+        158900,
+        64836,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100320042003800320042000000000000000000000000000000000000000000000000000000000000002BB89200B46C020044FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 26,
+      "id": "B12B9-01",
+      "key": 9615617,
+      "name": "D-Door e-Latch Motor",
+      "failure_type": "General Electrical Failure",
+      "comment": "",
+      "label_ids": [
+        158643,
+        64822,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003200420039003000310000000000000000000000000000000000000000000000000000000000000001B99200B36B020036FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 27,
+      "id": "B12BA-01",
+      "key": 9615873,
+      "name": "P-Door e-Latch Motor",
+      "failure_type": "General Electrical Failure",
+      "comment": "",
+      "label_ids": [
+        158834,
+        64822,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003200420041003000310000000000000000000000000000000000000000000000000000000000000001BA9200726C020036FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 28,
+      "id": "B12BB-01",
+      "key": 9616129,
+      "name": "RR-Door e-Latch Motor",
+      "failure_type": "General Electrical Failure",
+      "comment": "",
+      "label_ids": [
+        158906,
+        64822,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003200420042003000310000000000000000000000000000000000000000000000000000000000000001BB9200BA6C020036FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 29,
+      "id": "B12BC-01",
+      "key": 9616385,
+      "name": "RL-Door e-Latch Motor",
+      "failure_type": "General Electrical Failure",
+      "comment": "",
+      "label_ids": [
+        158901,
+        64822,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003200420043003000310000000000000000000000000000000000000000000000000000000000000001BC9200B56C020036FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 30,
+      "id": "B12BD-19",
+      "key": 9616665,
+      "name": "D-Door e-Latch Motor",
+      "failure_type": "Circuit Current Above Threshold",
+      "comment": "",
+      "label_ids": [
+        158643,
+        119155,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003200420044003100390000000000000000000000000000000000000000000000000000000000000019BD9200B36B020073D10100000000000000000001000000"
+    },
+    {
+      "source_row": 31,
+      "id": "B12BE-19",
+      "key": 9616921,
+      "name": "P-Door e-Latch Motor",
+      "failure_type": "Circuit Current Above Threshold",
+      "comment": "",
+      "label_ids": [
+        158834,
+        119155,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003200420045003100390000000000000000000000000000000000000000000000000000000000000019BE9200726C020073D10100000000000000000001000000"
+    },
+    {
+      "source_row": 32,
+      "id": "B12BF-19",
+      "key": 9617177,
+      "name": "RR-Door e-Latch Motor",
+      "failure_type": "Circuit Current Above Threshold",
+      "comment": "",
+      "label_ids": [
+        158906,
+        119155,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003200420046003100390000000000000000000000000000000000000000000000000000000000000019BF9200BA6C020073D10100000000000000000001000000"
+    },
+    {
+      "source_row": 33,
+      "id": "B12C0-19",
+      "key": 9617433,
+      "name": "RL-Door e-Latch Motor",
+      "failure_type": "Circuit Current Above Threshold",
+      "comment": "",
+      "label_ids": [
+        158901,
+        119155,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003200430030003100390000000000000000000000000000000000000000000000000000000000000019C09200B56C020073D10100000000000000000001000000"
+    },
+    {
+      "source_row": 34,
+      "id": "B12C1-19",
+      "key": 9617689,
+      "name": "D-Door Courtesy",
+      "failure_type": "Circuit Current Above Threshold",
+      "comment": "",
+      "label_ids": [
+        157042,
+        119155,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003200430031003100390000000000000000000000000000000000000000000000000000000000000019C192007265020073D10100000000000000000001000000"
+    },
+    {
+      "source_row": 35,
+      "id": "B12C2-19",
+      "key": 9617945,
+      "name": "P-Door Courtesy",
+      "failure_type": "Circuit Current Above Threshold",
+      "comment": "",
+      "label_ids": [
+        157156,
+        119155,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003200430032003100390000000000000000000000000000000000000000000000000000000000000019C29200E465020073D10100000000000000000001000000"
+    },
+    {
+      "source_row": 36,
+      "id": "B12C3-19",
+      "key": 9618201,
+      "name": "RR-Door Courtesy",
+      "failure_type": "Circuit Current Above Threshold",
+      "comment": "",
+      "label_ids": [
+        157177,
+        119155,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003200430033003100390000000000000000000000000000000000000000000000000000000000000019C39200F965020073D10100000000000000000001000000"
+    },
+    {
+      "source_row": 37,
+      "id": "B12C4-19",
+      "key": 9618457,
+      "name": "RL-Door Courtesy",
+      "failure_type": "Circuit Current Above Threshold",
+      "comment": "",
+      "label_ids": [
+        157169,
+        119155,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003200430034003100390000000000000000000000000000000000000000000000000000000000000019C49200F165020073D10100000000000000000001000000"
+    },
+    {
+      "source_row": 38,
+      "id": "B12C5-19",
+      "key": 9618713,
+      "name": "D-Door Inside Door Lock Indicator",
+      "failure_type": "Circuit Current Above Threshold",
+      "comment": "",
+      "label_ids": [
+        157046,
+        119155,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003200430035003100390000000000000000000000000000000000000000000000000000000000000019C592007665020073D10100000000000000000001000000"
+    },
+    {
+      "source_row": 39,
+      "id": "B12C6-19",
+      "key": 9618969,
+      "name": "P-Door Inside Door Lock Indicator",
+      "failure_type": "Circuit Current Above Threshold",
+      "comment": "",
+      "label_ids": [
+        157160,
+        119155,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003200430036003100390000000000000000000000000000000000000000000000000000000000000019C69200E865020073D10100000000000000000001000000"
+    },
+    {
+      "source_row": 40,
+      "id": "B12C7-19",
+      "key": 9619225,
+      "name": "RR-Door Inside Door Lock Indicator",
+      "failure_type": "Circuit Current Above Threshold",
+      "comment": "",
+      "label_ids": [
+        157181,
+        119155,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003200430037003100390000000000000000000000000000000000000000000000000000000000000019C79200FD65020073D10100000000000000000001000000"
+    },
+    {
+      "source_row": 41,
+      "id": "B12C8-19",
+      "key": 9619481,
+      "name": "RL-Door Inside Door Lock Indicator",
+      "failure_type": "Circuit Current Above Threshold",
+      "comment": "",
+      "label_ids": [
+        157173,
+        119155,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003200430038003100390000000000000000000000000000000000000000000000000000000000000019C89200F565020073D10100000000000000000001000000"
+    },
+    {
+      "source_row": 42,
+      "id": "B12C9-19",
+      "key": 9619737,
+      "name": "D-Door Outside Handle Illumination",
+      "failure_type": "Circuit Current Above Threshold",
+      "comment": "",
+      "label_ids": [
+        157047,
+        119155,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003200430039003100390000000000000000000000000000000000000000000000000000000000000019C992007765020073D10100000000000000000001000000"
+    },
+    {
+      "source_row": 43,
+      "id": "B12CA-19",
+      "key": 9619993,
+      "name": "P-Door Outside Handle Illumination",
+      "failure_type": "Circuit Current Above Threshold",
+      "comment": "",
+      "label_ids": [
+        157161,
+        119155,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003200430041003100390000000000000000000000000000000000000000000000000000000000000019CA9200E965020073D10100000000000000000001000000"
+    },
+    {
+      "source_row": 44,
+      "id": "B12CB-19",
+      "key": 9620249,
+      "name": "RR-Door Outside Handle Illumination",
+      "failure_type": "Circuit Current Above Threshold",
+      "comment": "",
+      "label_ids": [
+        157182,
+        119155,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003200430042003100390000000000000000000000000000000000000000000000000000000000000019CB9200FE65020073D10100000000000000000001000000"
+    },
+    {
+      "source_row": 45,
+      "id": "B12CC-19",
+      "key": 9620505,
+      "name": "RL-Door Outside Handle Illumination",
+      "failure_type": "Circuit Current Above Threshold",
+      "comment": "",
+      "label_ids": [
+        157174,
+        119155,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003200430043003100390000000000000000000000000000000000000000000000000000000000000019CC9200F665020073D10100000000000000000001000000"
+    },
+    {
+      "source_row": 46,
+      "id": "B12CD-01",
+      "key": 9620737,
+      "name": "RR-Door Child Protection SW",
+      "failure_type": "General Electrical Failure",
+      "comment": "",
+      "label_ids": [
+        157176,
+        64822,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003200430044003000310000000000000000000000000000000000000000000000000000000000000001CD9200F865020036FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 47,
+      "id": "B12CE-01",
+      "key": 9620993,
+      "name": "RL-Door Child Protection SW",
+      "failure_type": "General Electrical Failure",
+      "comment": "",
+      "label_ids": [
+        157168,
+        64822,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003200430045003000310000000000000000000000000000000000000000000000000000000000000001CE9200F065020036FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 48,
+      "id": "B1353-87",
+      "key": 9655175,
+      "name": "D-Door e-Latch",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        158644,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003300350033003800370000000000000000000000000000000000000000000000000000000000000087539300B46B02003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 49,
+      "id": "B1354-87",
+      "key": 9655431,
+      "name": "P-Door e-Latch",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        158835,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003300350034003800370000000000000000000000000000000000000000000000000000000000000087549300736C02003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 50,
+      "id": "B1355-87",
+      "key": 9655687,
+      "name": "RR-Door e-Latch",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        158907,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003300350035003800370000000000000000000000000000000000000000000000000000000000000087559300BB6C02003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 51,
+      "id": "B1356-87",
+      "key": 9655943,
+      "name": "RL-Door e-Latch",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        158902,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003300350036003800370000000000000000000000000000000000000000000000000000000000000087569300B66C02003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 52,
+      "id": "B1370-96",
+      "key": 9662614,
+      "name": "Wiper Motor ASSY",
+      "failure_type": "Component Internal Failure",
+      "comment": "",
+      "label_ids": [
+        173755,
+        64819,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003300370030003900360000000000000000000000000000000000000000000000000000000000000096709300BBA6020033FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 53,
+      "id": "B1372-62",
+      "key": 9663074,
+      "name": "Wiper SW",
+      "failure_type": "Signal Compare Failure",
+      "comment": "",
+      "label_ids": [
+        173757,
+        119160,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003300370032003600320000000000000000000000000000000000000000000000000000000000000062729300BDA6020078D10100000000000000000001000000"
+    },
+    {
+      "source_row": 54,
+      "id": "B1374-87",
+      "key": 9663623,
+      "name": "Wiper Sub Motor ASSY",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        173756,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003300370034003800370000000000000000000000000000000000000000000000000000000000000087749300BCA602003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 55,
+      "id": "B1374-96",
+      "key": 9663638,
+      "name": "Wiper Sub Motor ASSY",
+      "failure_type": "Component Internal Failure",
+      "comment": "",
+      "label_ids": [
+        173756,
+        64819,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003300370034003900360000000000000000000000000000000000000000000000000000000000000096749300BCA6020033FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 56,
+      "id": "B1400-96",
+      "key": 9699478,
+      "name": "Rain Sensor",
+      "failure_type": "Component Internal Failure",
+      "comment": "",
+      "label_ids": [
+        157165,
+        64819,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400300030003900360000000000000000000000000000000000000000000000000000000000000096009400ED65020033FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 57,
+      "id": "B1425-87",
+      "key": 9708935,
+      "name": "Glass Surroundings Temperature Sensor",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        157092,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400320035003800370000000000000000000000000000000000000000000000000000000000000087259400A46502003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 58,
+      "id": "B14A8-1C",
+      "key": 9742364,
+      "name": "Glass Temperature Sensor",
+      "failure_type": "Circuit Voltage Out of Range",
+      "comment": "",
+      "label_ids": [
+        157093,
+        93869,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100340041003800310043000000000000000000000000000000000000000000000000000000000000001CA89400A5650200AD6E0100000000000000000001000000"
+    },
+    {
+      "source_row": 59,
+      "id": "B1507-18",
+      "key": 9766680,
+      "name": "Turn Signal Light",
+      "failure_type": "Circuit Current Below Threshold",
+      "comment": "",
+      "label_ids": [
+        100327,
+        64806,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003500300037003100380000000000000000000000000000000000000000000000000000000000000018079500E787010026FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 60,
+      "id": "B1508-19",
+      "key": 9766937,
+      "name": "Turn Signal/Hazard Flasher",
+      "failure_type": "Circuit Current Above Threshold",
+      "comment": "",
+      "label_ids": [
+        100328,
+        91720,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003500300038003100390000000000000000000000000000000000000000000000000000000000000019089500E887010048660100000000000000000001000000"
+    },
+    {
+      "source_row": 61,
+      "id": "B2100-96",
+      "key": 10551446,
+      "name": "Left PRB Motor",
+      "failure_type": "Component Internal Failure",
+      "comment": "",
+      "label_ids": [
+        167430,
+        64819,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200310030003000390036000000000000000000000000000000000000000000000000000000000000009600A100068E020033FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 62,
+      "id": "B2101-96",
+      "key": 10551702,
+      "name": "Right PRB Motor",
+      "failure_type": "Component Internal Failure",
+      "comment": "",
+      "label_ids": [
+        167470,
+        64819,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200310030003100390036000000000000000000000000000000000000000000000000000000000000009601A1002E8E020033FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 63,
+      "id": "B2102-96",
+      "key": 10551958,
+      "name": "PBS Motor",
+      "failure_type": "Component Internal Failure",
+      "comment": "",
+      "label_ids": [
+        167460,
+        64819,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200310030003200390036000000000000000000000000000000000000000000000000000000000000009602A100248E020033FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 64,
+      "id": "B2104-04",
+      "key": 10552324,
+      "name": "PRB System",
+      "failure_type": "System Internal Failure",
+      "comment": "",
+      "label_ids": [
+        167462,
+        64848,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200310030003400300034000000000000000000000000000000000000000000000000000000000000000404A100268E020050FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 65,
+      "id": "B2105-62",
+      "key": 10552674,
+      "name": "PRB SW",
+      "failure_type": "Signal Compare Failure",
+      "comment": "",
+      "label_ids": [
+        167461,
+        119160,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200310030003500360032000000000000000000000000000000000000000000000000000000000000006205A100258E020078D10100000000000000000001000000"
+    },
+    {
+      "source_row": 66,
+      "id": "B2106-87",
+      "key": 10552967,
+      "name": "PRB System",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        167462,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200310030003600380037000000000000000000000000000000000000000000000000000000000000008706A100268E02003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 67,
+      "id": "B2312-00",
+      "key": 10686976,
+      "name": "Master SW Malfunction",
+      "failure_type": "",
+      "comment": "",
+      "label_ids": [
+        175558,
+        0,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200330031003200300030000000000000000000000000000000000000000000000000000000000000000012A300C6AD020000000000000000000000000001000000"
+    },
+    {
+      "source_row": 68,
+      "id": "B231D-96",
+      "key": 10689942,
+      "name": "D-Door P/W Motor",
+      "failure_type": "Component Internal Failure",
+      "comment": "",
+      "label_ids": [
+        157048,
+        64819,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200320033003100440039003600000000000000000000000000000000000000000000000000000000000000961DA3007865020033FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 69,
+      "id": "B231E-96",
+      "key": 10690198,
+      "name": "P-Door P/W Motor",
+      "failure_type": "Component Internal Failure",
+      "comment": "",
+      "label_ids": [
+        157162,
+        64819,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200320033003100450039003600000000000000000000000000000000000000000000000000000000000000961EA300EA65020033FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 70,
+      "id": "B231F-96",
+      "key": 10690454,
+      "name": "RR-Door P/W Motor",
+      "failure_type": "Component Internal Failure",
+      "comment": "",
+      "label_ids": [
+        157183,
+        64819,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200320033003100460039003600000000000000000000000000000000000000000000000000000000000000961FA300FF65020033FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 71,
+      "id": "B2320-96",
+      "key": 10690710,
+      "name": "RL-Door P/W Motor",
+      "failure_type": "Component Internal Failure",
+      "comment": "",
+      "label_ids": [
+        157175,
+        64819,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200330032003000390036000000000000000000000000000000000000000000000000000000000000009620A300F765020033FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 72,
+      "id": "B2321-87",
+      "key": 10690951,
+      "name": "D-Door P/W System",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        135089,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200330032003100380037000000000000000000000000000000000000000000000000000000000000008721A300B10F02003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 73,
+      "id": "B2322-87",
+      "key": 10691207,
+      "name": "P-Door P/W System",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        135145,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200330032003200380037000000000000000000000000000000000000000000000000000000000000008722A300E90F02003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 74,
+      "id": "B2323-87",
+      "key": 10691463,
+      "name": "RR-Door P/W System",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        135161,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200330032003300380037000000000000000000000000000000000000000000000000000000000000008723A300F90F02003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 75,
+      "id": "B2324-87",
+      "key": 10691719,
+      "name": "RL-Door P/W System",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        135160,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200330032003400380037000000000000000000000000000000000000000000000000000000000000008724A300F80F02003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 76,
+      "id": "B2325-88",
+      "key": 10691976,
+      "name": "Door LIN",
+      "failure_type": "Bus off",
+      "comment": "",
+      "label_ids": [
+        135090,
+        100338,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200330032003500380038000000000000000000000000000000000000000000000000000000000000008825A300B20F0200F2870100000000000000000001000000"
+    },
+    {
+      "source_row": 77,
+      "id": "B2329-87",
+      "key": 10692999,
+      "name": "Sunshade System",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        135168,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200330032003900380037000000000000000000000000000000000000000000000000000000000000008729A300001002003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 78,
+      "id": "B2341-49",
+      "key": 10699081,
+      "name": "Sliding Roof Motor",
+      "failure_type": "Internal Electronic Failure",
+      "comment": "",
+      "label_ids": [
+        175616,
+        120756,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200330034003100340039000000000000000000000000000000000000000000000000000000000000004941A30000AE0200B4D70100000000000000000001000000"
+    },
+    {
+      "source_row": 79,
+      "id": "B2344-07",
+      "key": 10699783,
+      "name": "Sliding Roof Position",
+      "failure_type": "Mechanical Failure",
+      "comment": "",
+      "label_ids": [
+        175617,
+        64828,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200330034003400300037000000000000000000000000000000000000000000000000000000000000000744A30001AE02003CFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 80,
+      "id": "B2345-7E",
+      "key": 10700158,
+      "name": "Sliding Roof Motor Control",
+      "failure_type": "Actuator Stuck On",
+      "comment": "",
+      "label_ids": [
+        175615,
+        64803,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200330034003500370045000000000000000000000000000000000000000000000000000000000000007E45A300FFAD020023FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 81,
+      "id": "B2346-87",
+      "key": 10700423,
+      "name": "Sliding Roof Local Communication",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        175614,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200330034003600380037000000000000000000000000000000000000000000000000000000000000008746A300FEAD02003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 82,
+      "id": "B2347-49",
+      "key": 10700617,
+      "name": "Front Shade Motor",
+      "failure_type": "Internal Electronic Failure",
+      "comment": "",
+      "label_ids": [
+        175522,
+        120756,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200330034003700340039000000000000000000000000000000000000000000000000000000000000004947A300A2AD0200B4D70100000000000000000001000000"
+    },
+    {
+      "source_row": 83,
+      "id": "B2349-07",
+      "key": 10701063,
+      "name": "Front Shade Position",
+      "failure_type": "Mechanical Failure",
+      "comment": "",
+      "label_ids": [
+        175523,
+        64828,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200330034003900300037000000000000000000000000000000000000000000000000000000000000000749A300A3AD02003CFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 84,
+      "id": "B234A-7E",
+      "key": 10701438,
+      "name": "Front Shade Motor Control",
+      "failure_type": "Actuator Stuck On",
+      "comment": "",
+      "label_ids": [
+        175521,
+        64803,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200330034004100370045000000000000000000000000000000000000000000000000000000000000007E4AA300A1AD020023FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 85,
+      "id": "B234B-49",
+      "key": 10701641,
+      "name": "Shade Motor",
+      "failure_type": "Internal Electronic Failure",
+      "comment": "",
+      "label_ids": [
+        175606,
+        120756,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200320033003400420034003900000000000000000000000000000000000000000000000000000000000000494BA300F6AD0200B4D70100000000000000000001000000"
+    },
+    {
+      "source_row": 86,
+      "id": "B234E-07",
+      "key": 10702343,
+      "name": "Shade Position",
+      "failure_type": "Mechanical Failure",
+      "comment": "",
+      "label_ids": [
+        175607,
+        64828,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200320033003400450030003700000000000000000000000000000000000000000000000000000000000000074EA300F7AD02003CFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 87,
+      "id": "B234F-7E",
+      "key": 10702718,
+      "name": "Shade Motor Control",
+      "failure_type": "Actuator Stuck On",
+      "comment": "",
+      "label_ids": [
+        175605,
+        64803,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200330034004600370045000000000000000000000000000000000000000000000000000000000000007E4FA300F5AD020023FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 88,
+      "id": "B2352-87",
+      "key": 10703495,
+      "name": "Power Integration No.1 System",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        135146,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200330035003200380037000000000000000000000000000000000000000000000000000000000000008752A300EA0F02003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 89,
+      "id": "B2353-87",
+      "key": 10703751,
+      "name": "Power Integration No.2 System",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        135147,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200330035003300380037000000000000000000000000000000000000000000000000000000000000008753A300EB0F02003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 90,
+      "id": "B2354-87",
+      "key": 10704007,
+      "name": "Power Integration No.3 System",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        135148,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200330035003400380037000000000000000000000000000000000000000000000000000000000000008754A300EC0F02003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 91,
+      "id": "B2355-87",
+      "key": 10704263,
+      "name": "Power Distribution Box",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        133001,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200330035003500380037000000000000000000000000000000000000000000000000000000000000008755A300890702003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 92,
+      "id": "B2357-87",
+      "key": 10704775,
+      "name": "Wiper Module",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        135177,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200330035003700380037000000000000000000000000000000000000000000000000000000000000008757A300091002003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 93,
+      "id": "B2358-87",
+      "key": 10705031,
+      "name": "Smart LDM Left",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        135163,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200330035003800380037000000000000000000000000000000000000000000000000000000000000008758A300FB0F02003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 94,
+      "id": "B2359-87",
+      "key": 10705287,
+      "name": "Smart LDM Right",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        135164,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200330035003900380037000000000000000000000000000000000000000000000000000000000000008759A300FC0F02003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 95,
+      "id": "B2390-87",
+      "key": 10719367,
+      "name": "RH Roof Sunshade System",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        180511,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200330039003000380037000000000000000000000000000000000000000000000000000000000000008790A3001FC102003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 96,
+      "id": "B2391-49",
+      "key": 10719561,
+      "name": "RH Roof Sunshade Motor",
+      "failure_type": "Internal Electronic Failure",
+      "comment": "",
+      "label_ids": [
+        180509,
+        120756,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200330039003100340039000000000000000000000000000000000000000000000000000000000000004991A3001DC10200B4D70100000000000000000001000000"
+    },
+    {
+      "source_row": 97,
+      "id": "B2392-07",
+      "key": 10719751,
+      "name": "RH Roof Sunshade Position",
+      "failure_type": "Mechanical Failure",
+      "comment": "",
+      "label_ids": [
+        180510,
+        64828,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200330039003200300037000000000000000000000000000000000000000000000000000000000000000792A3001EC102003CFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 98,
+      "id": "B2393-7E",
+      "key": 10720126,
+      "name": "RH Roof Sunshade Motor Control",
+      "failure_type": "Actuator Stuck On",
+      "comment": "",
+      "label_ids": [
+        180508,
+        64803,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200330039003300370045000000000000000000000000000000000000000000000000000000000000007E93A3001CC1020023FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 99,
+      "id": "B2394-87",
+      "key": 10720391,
+      "name": "LH Roof Sunshade System",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        180445,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200330039003400380037000000000000000000000000000000000000000000000000000000000000008794A300DDC002003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 100,
+      "id": "B2395-49",
+      "key": 10720585,
+      "name": "LH Roof Sunshade Motor",
+      "failure_type": "Internal Electronic Failure",
+      "comment": "",
+      "label_ids": [
+        180443,
+        120756,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200330039003500340039000000000000000000000000000000000000000000000000000000000000004995A300DBC00200B4D70100000000000000000001000000"
+    },
+    {
+      "source_row": 101,
+      "id": "B2396-07",
+      "key": 10720775,
+      "name": "LH Roof Sunshade Position",
+      "failure_type": "Mechanical Failure",
+      "comment": "",
+      "label_ids": [
+        180444,
+        64828,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200330039003600300037000000000000000000000000000000000000000000000000000000000000000796A300DCC002003CFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 102,
+      "id": "B2397-7E",
+      "key": 10721150,
+      "name": "LH Roof Sunshade Motor Control",
+      "failure_type": "Actuator Stuck On",
+      "comment": "",
+      "label_ids": [
+        180442,
+        64803,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200330039003700370045000000000000000000000000000000000000000000000000000000000000007E97A300DAC0020023FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 103,
+      "id": "B2398-87",
+      "key": 10721415,
+      "name": "Rear 1 RH Side Sunshade System",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        180493,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200330039003800380037000000000000000000000000000000000000000000000000000000000000008798A3000DC102003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 104,
+      "id": "B2399-49",
+      "key": 10721609,
+      "name": "Rear 1 RH Side Sunshade Motor",
+      "failure_type": "Internal Electronic Failure",
+      "comment": "",
+      "label_ids": [
+        180492,
+        120756,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200330039003900340039000000000000000000000000000000000000000000000000000000000000004999A3000CC10200B4D70100000000000000000001000000"
+    },
+    {
+      "source_row": 105,
+      "id": "B239A-87",
+      "key": 10721927,
+      "name": "Rear 1 LH Side Sunshade System",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        180491,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200320033003900410038003700000000000000000000000000000000000000000000000000000000000000879AA3000BC102003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 106,
+      "id": "B239B-49",
+      "key": 10722121,
+      "name": "Rear 1 LH Side Sunshade Motor",
+      "failure_type": "Internal Electronic Failure",
+      "comment": "",
+      "label_ids": [
+        180490,
+        120756,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200320033003900420034003900000000000000000000000000000000000000000000000000000000000000499BA3000AC10200B4D70100000000000000000001000000"
+    },
+    {
+      "source_row": 107,
+      "id": "B239C-87",
+      "key": 10722439,
+      "name": "Rear 2 RH Side Sunshade System",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        180497,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200320033003900430038003700000000000000000000000000000000000000000000000000000000000000879CA30011C102003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 108,
+      "id": "B239D-49",
+      "key": 10722633,
+      "name": "Rear 2 RH Side Sunshade Motor",
+      "failure_type": "Internal Electronic Failure",
+      "comment": "",
+      "label_ids": [
+        180496,
+        120756,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200320033003900440034003900000000000000000000000000000000000000000000000000000000000000499DA30010C10200B4D70100000000000000000001000000"
+    },
+    {
+      "source_row": 109,
+      "id": "B239E-87",
+      "key": 10722951,
+      "name": "Rear 2 LH Side Sunshade System",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        180495,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200320033003900450038003700000000000000000000000000000000000000000000000000000000000000879EA3000FC102003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 110,
+      "id": "B239F-49",
+      "key": 10723145,
+      "name": "Rear 2 LH Side Sunshade Motor",
+      "failure_type": "Internal Electronic Failure",
+      "comment": "",
+      "label_ids": [
+        180494,
+        120756,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200320033003900460034003900000000000000000000000000000000000000000000000000000000000000499FA3000EC10200B4D70100000000000000000001000000"
+    },
+    {
+      "source_row": 111,
+      "id": "B2439-00",
+      "key": 10762496,
+      "name": "Headlight LH Circuit",
+      "failure_type": "",
+      "comment": "",
+      "label_ids": [
+        63723,
+        0,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200340033003900300030000000000000000000000000000000000000000000000000000000000000000039A400EBF8000000000000000000000000000001000000"
+    },
+    {
+      "source_row": 112,
+      "id": "B2439-49",
+      "key": 10762569,
+      "name": "Headlight LH Circuit",
+      "failure_type": "Internal Electronic Failure",
+      "comment": "",
+      "label_ids": [
+        63723,
+        120756,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200340033003900340039000000000000000000000000000000000000000000000000000000000000004939A400EBF80000B4D70100000000000000000001000000"
+    },
+    {
+      "source_row": 113,
+      "id": "B243A-00",
+      "key": 10762752,
+      "name": "Headlight RH Circuit",
+      "failure_type": "",
+      "comment": "",
+      "label_ids": [
+        63724,
+        0,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200320034003300410030003000000000000000000000000000000000000000000000000000000000000000003AA400ECF8000000000000000000000000000001000000"
+    },
+    {
+      "source_row": 114,
+      "id": "B243A-49",
+      "key": 10762825,
+      "name": "Headlight RH Circuit",
+      "failure_type": "Internal Electronic Failure",
+      "comment": "",
+      "label_ids": [
+        63724,
+        120756,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200320034003300410034003900000000000000000000000000000000000000000000000000000000000000493AA400ECF80000B4D70100000000000000000001000000"
+    },
+    {
+      "source_row": 115,
+      "id": "B2444-1C",
+      "key": 10765340,
+      "name": "Low Beam LH",
+      "failure_type": "Circuit Voltage Out of Range",
+      "comment": "",
+      "label_ids": [
+        129044,
+        93869,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200340034003400310043000000000000000000000000000000000000000000000000000000000000001C44A40014F80100AD6E0100000000000000000001000000"
+    },
+    {
+      "source_row": 116,
+      "id": "B2445-1C",
+      "key": 10765596,
+      "name": "Low Beam RH",
+      "failure_type": "Circuit Voltage Out of Range",
+      "comment": "",
+      "label_ids": [
+        129045,
+        93869,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200340034003500310043000000000000000000000000000000000000000000000000000000000000001C45A40015F80100AD6E0100000000000000000001000000"
+    },
+    {
+      "source_row": 117,
+      "id": "B2751-4B",
+      "key": 10965323,
+      "name": "Light Control Glass Noise Filter",
+      "failure_type": "Over Temperature",
+      "comment": "",
+      "label_ids": [
+        145831,
+        91747,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200370035003100340042000000000000000000000000000000000000000000000000000000000000004B51A700A739020063660100000000000000000001000000"
+    },
+    {
+      "source_row": 118,
+      "id": "B276C-88",
+      "key": 10972296,
+      "name": "Alarm / Wiper LIN",
+      "failure_type": "Bus off",
+      "comment": "",
+      "label_ids": [
+        135035,
+        100338,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200320037003600430038003800000000000000000000000000000000000000000000000000000000000000886CA7007B0F0200F2870100000000000000000001000000"
+    },
+    {
+      "source_row": 119,
+      "id": "B276F-87",
+      "key": 10973063,
+      "name": "Intrusion Sensor 1",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        135112,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200320037003600460038003700000000000000000000000000000000000000000000000000000000000000876FA700C80F02003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 120,
+      "id": "B2770-87",
+      "key": 10973319,
+      "name": "Intrusion Sensor 2",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        135113,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200370037003000380037000000000000000000000000000000000000000000000000000000000000008770A700C90F02003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 121,
+      "id": "B2771-87",
+      "key": 10973575,
+      "name": "Inclination Sensor",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        135110,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200370037003100380037000000000000000000000000000000000000000000000000000000000000008771A700C60F02003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 122,
+      "id": "U0100-87",
+      "key": 12648583,
+      "name": "Lost Communication with ECM/PCM \"A\"",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        66493,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000310030003000380037000000000000000000000000000000000000000000000000000000000000008700C100BD0301003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 123,
+      "id": "U0101-87",
+      "key": 12648839,
+      "name": "Lost Communication with TCM",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        66495,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000310030003100380037000000000000000000000000000000000000000000000000000000000000008701C100BF0301003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 124,
+      "id": "U0111-87",
+      "key": 12652935,
+      "name": "Lost Communication with Battery Energy Control Module \"A\"",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        129017,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000310031003100380037000000000000000000000000000000000000000000000000000000000000008711C100F9F701003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 125,
+      "id": "U0120-87",
+      "key": 12656775,
+      "name": "Lost Communication with Starter / Generator Control Module",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        135128,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000310032003000380037000000000000000000000000000000000000000000000000000000000000008720C100D80F02003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 126,
+      "id": "U0126-87",
+      "key": 12658311,
+      "name": "Lost Communication with Steering Angle Sensor Module",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        100175,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000310032003600380037000000000000000000000000000000000000000000000000000000000000008726C1004F8701003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 127,
+      "id": "U0129-87",
+      "key": 12659079,
+      "name": "Lost Communication with Brake System Control Module \"A\"",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        132997,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000310032003900380037000000000000000000000000000000000000000000000000000000000000008729C100850702003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 128,
+      "id": "U0151-87",
+      "key": 12669319,
+      "name": "Lost Communication with Restraints Control Module",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        91677,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000310035003100380037000000000000000000000000000000000000000000000000000000000000008751C1001D6601003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 129,
+      "id": "U0155-87",
+      "key": 12670343,
+      "name": "Lost Communication with Instrument Panel Cluster (IPC) Control Module",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        100160,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000310035003500380037000000000000000000000000000000000000000000000000000000000000008755C100408701003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 130,
+      "id": "U0163-87",
+      "key": 12673927,
+      "name": "Lost Communication with Navigation Control Module",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        100167,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000310036003300380037000000000000000000000000000000000000000000000000000000000000008763C100478701003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 131,
+      "id": "U0164-87",
+      "key": 12674183,
+      "name": "Lost Communication with HVAC Control Module",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        91670,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000310036003400380037000000000000000000000000000000000000000000000000000000000000008764C100166601003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 132,
+      "id": "U0168-87",
+      "key": 12675207,
+      "name": "Lost Communication with Vehicle Security Control Module",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        118522,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000310036003800380037000000000000000000000000000000000000000000000000000000000000008768C100FACE01003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 133,
+      "id": "U0199-87",
+      "key": 12687751,
+      "name": "Lost Communication with \"Door Control Module A\"",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        135115,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000310039003900380037000000000000000000000000000000000000000000000000000000000000008799C100CB0F02003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 134,
+      "id": "U019B-87",
+      "key": 12688263,
+      "name": "Lost Communication with Battery Charger Control Module \"A\"",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        132996,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "5500300031003900420038003700000000000000000000000000000000000000000000000000000000000000879BC100840702003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 135,
+      "id": "U0200-87",
+      "key": 12714119,
+      "name": "Lost Communication with \"Door Control Module B\"",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        135116,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000320030003000380037000000000000000000000000000000000000000000000000000000000000008700C200CC0F02003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 136,
+      "id": "U0201-87",
+      "key": 12714375,
+      "name": "Lost Communication with \"Door Control Module C\"",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        127273,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000320030003100380037000000000000000000000000000000000000000000000000000000000000008701C20029F101003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 137,
+      "id": "U0202-87",
+      "key": 12714631,
+      "name": "Lost Communication with \"Door Control Module D\"",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        127274,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000320030003200380037000000000000000000000000000000000000000000000000000000000000008702C2002AF101003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 138,
+      "id": "U0208-87",
+      "key": 12716167,
+      "name": "Lost Communication with \"Seat Control Module A\"",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        118519,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000320030003800380037000000000000000000000000000000000000000000000000000000000000008708C200F7CE01003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 139,
+      "id": "U0210-87",
+      "key": 12718215,
+      "name": "Lost Communication with \"Seat Control Module C\"",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        129016,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000320031003000380037000000000000000000000000000000000000000000000000000000000000008710C200F8F701003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 140,
+      "id": "U0230-87",
+      "key": 12726407,
+      "name": "Lost Communication with Rear Gate Module",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        100173,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000320033003000380037000000000000000000000000000000000000000000000000000000000000008730C2004D8701003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 141,
+      "id": "U0233-87",
+      "key": 12727175,
+      "name": "Lost Communication with Side Obstacle Detection Control Module \"B\"",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        167444,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000320033003300380037000000000000000000000000000000000000000000000000000000000000008733C200148E02003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 142,
+      "id": "U023A-87",
+      "key": 12728967,
+      "name": "Lost Communication with Image Processing Module \"A\"",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        120724,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "5500300032003300410038003700000000000000000000000000000000000000000000000000000000000000873AC20094D701003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 143,
+      "id": "U023B-87",
+      "key": 12729223,
+      "name": "Lost Communication with Image Processing Module \"B\"",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        126342,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "5500300032003300420038003700000000000000000000000000000000000000000000000000000000000000873BC20086ED01003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 144,
+      "id": "U0241-87",
+      "key": 12730759,
+      "name": "Lost Communication with Headlamp Control Module \"A\"",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        135841,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000320034003100380037000000000000000000000000000000000000000000000000000000000000008741C200A11202003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 145,
+      "id": "U0265-87",
+      "key": 12739975,
+      "name": "Lost Communication with Image Processing Sensor A",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        126343,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000320036003500380037000000000000000000000000000000000000000000000000000000000000008765C20087ED01003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 146,
+      "id": "U0269-87",
+      "key": 12740999,
+      "name": "Lost Communication with Image Processing Sensor E",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        160611,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000320036003900380037000000000000000000000000000000000000000000000000000000000000008769C200637302003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 147,
+      "id": "U0293-87",
+      "key": 12751751,
+      "name": "Lost Communication with Hybrid/EV Powertrain Control Module",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        93842,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000320039003300380037000000000000000000000000000000000000000000000000000000000000008793C200926E01003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 148,
+      "id": "U1104-87",
+      "key": 13698183,
+      "name": "Lost Communication with Driving Support ECU",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        66492,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003100310030003400380037000000000000000000000000000000000000000000000000000000000000008704D100BC0301003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 149,
+      "id": "U1106-87",
+      "key": 13698695,
+      "name": "Lost Communication with Electric Parking Brake Module",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        100148,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003100310030003600380037000000000000000000000000000000000000000000000000000000000000008706D100348701003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 150,
+      "id": "U1107-87",
+      "key": 13698951,
+      "name": "Lost Communication with Power Management Module",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        93843,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003100310030003700380037000000000000000000000000000000000000000000000000000000000000008707D100936E01003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 151,
+      "id": "U1110-87",
+      "key": 13701255,
+      "name": "Lost Communication with Clearance Sonar Module",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        100141,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003100310031003000380037000000000000000000000000000000000000000000000000000000000000008710D1002D8701003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 152,
+      "id": "U1115-87",
+      "key": 13702535,
+      "name": "Lost Communication with Tilt & Telescopic Module",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        135130,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003100310031003500380037000000000000000000000000000000000000000000000000000000000000008715D100DA0F02003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 153,
+      "id": "U1117-87",
+      "key": 13703047,
+      "name": "Lost Communication with Accessory Gateway",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        100137,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003100310031003700380037000000000000000000000000000000000000000000000000000000000000008717D100298701003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 154,
+      "id": "U1188-87",
+      "key": 13731975,
+      "name": "Lost Communication with Electric Mirror ECU",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        136650,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003100310038003800380037000000000000000000000000000000000000000000000000000000000000008788D100CA1502003DFD0000000000000000000001000000"
+    }
+  ],
+  "status_masks": [
+    {
+      "source_row": 0,
+      "key": 1,
+      "secondary_key": 1,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "match_mask": 1,
+      "match_value": 1,
+      "raw_record": "010000000100000001010000"
+    },
+    {
+      "source_row": 1,
+      "key": 2,
+      "secondary_key": 1,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "match_mask": 8,
+      "match_value": 8,
+      "raw_record": "020000000100000008080000"
+    },
+    {
+      "source_row": 2,
+      "key": 16,
+      "secondary_key": 1,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "match_mask": 16,
+      "match_value": 16,
+      "raw_record": "100000000100000010100000"
+    }
+  ]
+}

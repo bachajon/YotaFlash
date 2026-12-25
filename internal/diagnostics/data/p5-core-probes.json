@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "scope": "Toyota P5 engine and transmission only; not a whole-vehicle health check",
+  "modules": [
+    {
+      "id": "engine",
+      "name": "Engine",
+      "request_id": "700",
+      "response_id": "708",
+      "request": "3E00",
+      "response": "7E00",
+      "evidence": "Native Techstream 18.00.008 discovery capture, 2026-12-24: 700/708 TesterPresent; existing YotaFlash P5 engine transport"
+    },
+    {
+      "id": "transmission",
+      "name": "Transmission",
+      "request_id": "701",
+      "response_id": "709",
+      "request": "3E00",
+      "response": "7E00",
+      "evidence": "Existing YotaFlash bench-validated P5 transmission diagnostic transport; separate whole-vehicle Techstream discovery validation remains pending"
+    }
+  ]
+}

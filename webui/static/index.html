@@ -378,6 +378,231 @@
   <section class="card card-border mt-6 border-base-content/10 bg-base-100">
     <div class="card-body gap-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="card-title">ECU communication</h2>
+        <button id="diagscan" class="btn btn-primary btn-sm">Check engine and TCM</button>
+      </div>
+      <p class="text-sm text-base-content/60">Checks the Toyota P5 engine and transmission diagnostic connections. This is not a whole-vehicle health check. A reply confirms communication; no response does not prove an ECU is absent.</p>
+      <p id="diagsummary" class="text-sm" role="status">Not checked.</p>
+      <div class="overflow-x-auto">
+        <table class="table table-sm">
+          <thead><tr><th>ECU</th><th>CAN addresses</th><th>Result</th><th>Time</th><th>Details</th></tr></thead>
+          <tbody id="diagrows"></tbody>
+        </table>
+      </div>
+      <details>
+        <summary class="cursor-pointer">Techstream parity capability matrix</summary>
+        <div class="mt-4">
+          <p class="text-sm text-base-content/60">This matrix separates reviewed executable paths from reference data and unverified capabilities. A database entry alone never enables a request.</p>
+          <p class="mt-2 text-sm text-base-content/60">To contribute evidence for a reference-only path, capture all six lifecycle phases and validate the trace with <code>go run ./tools/diagnostictrace -trace path/to/trace.json</code>. The capture requirements are documented in <code>docs/diagnostics/techstream-capture-playbook.md</code>.</p>
+          <div class="mt-3 max-h-96 overflow-auto"><table class="table table-sm"><thead><tr><th>Capability</th><th>Scope</th><th>Status</th><th>Executable</th><th>Evidence</th></tr></thead><tbody id="diagcapabilityrows"></tbody></table></div>
+        </div>
+      </details>
+      <details>
+        <summary class="cursor-pointer">Diagnostic database reference</summary>
+        <div class="mt-4 flex flex-col gap-3">
+          <p id="diagsource" class="text-sm text-base-content/60"></p>
+          <p class="text-sm text-base-content/60">These settings are reference records. Their meanings and timing units are still being resolved; they cannot be executed here.</p>
+          <div class="flex flex-wrap gap-3">
+            <label>ECU <select id="diagecu" class="select select-sm" aria-label="Filter database ECU"><option value="">All ECUs</option></select></label>
+            <label>Search <input id="diagsearch" class="input input-sm" type="search" placeholder="Setting, address bytes or VIN pattern"></label>
+          </div>
+          <p id="diagcount" class="text-sm" role="status">Loading catalog…</p>
+          <div class="max-h-96 overflow-auto">
+            <table class="table table-sm">
+              <thead><tr><th>ECU number</th><th>Address</th><th>Setting</th><th>VIN pattern</th><th>Connection type</th><th>Raw value</th></tr></thead>
+              <tbody id="diagsettings"></tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+      <details>
+        <summary class="cursor-pointer">Reference data-list catalog</summary>
+        <div class="mt-4">
+          <p class="text-sm text-base-content/60">Human-readable database rows extracted from the reviewed Techstream P5 catalogs. These rows are reference-only and do not create polling commands or claim vehicle support.</p>
+          <div class="mt-3 flex flex-wrap items-center gap-2">
+            <select id="diagmonitorcore" class="select select-sm" aria-label="Data-list catalog"><option value="engine">Engine</option><option value="transmission">Transmission</option></select>
+            <input id="diagmonitorsearch" class="input input-sm" type="search" placeholder="Search signal name or data ID" aria-label="Search data-list catalog">
+            <span id="diagmonitorcount" class="text-sm text-base-content/60" role="status">Loading…</span>
+          </div>
+          <div class="mt-3 max-h-96 overflow-auto">
+            <table class="table table-sm"><thead><tr><th>Signal</th><th>Name</th><th>Data ID</th><th>Bits</th><th>Scaling</th><th>Status</th></tr></thead><tbody id="diagmonitorrows"></tbody></table>
+          </div>
+        </div>
+      </details>
+      <details>
+        <summary class="cursor-pointer">Powertrain live data — preview</summary>
+        <div class="mt-4 flex flex-col gap-3">
+          <p class="text-sm text-base-content/60">Executable live-data preview: 27 engine measurements or 8 transmission measurements. Availability is checked before displaying values. The catalog also contains nine body-module reference sets, but they are not offered as live polling until their native routes and cleanup sequences are traced.</p>
+          <label>ECU <select id="diaglivetarget" class="select select-sm" aria-label="Live data ECU"><option value="engine">Engine</option><option value="transmission">Transmission</option></select></label>
+          <div class="flex gap-3">
+            <button id="diaglivestart" class="btn btn-primary btn-sm">Read live data for 30 seconds</button>
+            <button id="diaglivestop" class="btn btn-ghost btn-sm" hidden>Stop live data</button>
+            <button id="diagliveexport" class="btn btn-sm" disabled>Save recording (JSON)</button>
+          </div>
+          <p id="diagrecording" class="text-sm text-base-content/60">Each read records all measurements in memory. Save before starting another read or changing ECU.</p>
+          <details id="diagreview" hidden>
+            <summary class="cursor-pointer">Review recording</summary>
+            <select id="diagseries" aria-label="Recorded measurement" class="select select-sm my-2"></select>
+            <div class="overflow-auto" style="max-height:18rem">
+              <table class="table table-sm">
+                <thead><tr><th>Elapsed (s)</th><th>Value</th><th>Unit</th><th>Status</th></tr></thead>
+                <tbody id="diagseriesbody"></tbody>
+              </table>
+            </div>
+          </details>
+          <p id="diaglivestatus" class="text-sm" role="status">Not sampled.</p>
+          <div class="flex flex-wrap items-center gap-3">
+            <input id="diaglivefilter" class="input input-bordered input-sm" type="search" aria-label="Filter live measurements" placeholder="Filter measurements">
+            <label class="flex items-center gap-2 text-sm"><input id="diagliveavailable" type="checkbox" class="checkbox checkbox-sm">Available measurements only</label>
+            <span id="diaglivecount" class="text-sm text-base-content/60">0 measurements</span>
+          </div>
+          <div class="overflow-auto"><table class="table table-sm">
+            <thead><tr><th>Parameter</th><th>Value</th><th>Unit</th><th>Status</th><th>Sample time</th></tr></thead>
+            <tbody id="diaglivebody"></tbody>
+          </table></div>
+        </div>
+      </details>
+      <details>
+        <summary class="cursor-pointer">Vehicle configurations and CUW links</summary>
+        <div class="mt-4 flex flex-col gap-3">
+          <label>Vehicle configuration <select id="diagconfiguration" class="select select-sm w-full" aria-label="Vehicle configuration reference"><option value="">All configurations</option></select></label>
+          <p id="diagconfigsummary" class="text-sm text-base-content/60">Select a database configuration to view its candidate modules. This does not change the connected vehicle or run a scan.</p>
+          <div class="flex flex-wrap gap-3">
+            <button id="diagconfigscan" class="btn btn-primary btn-sm" disabled>Check configuration routes</button>
+            <button id="diagconfigcancel" class="btn btn-ghost btn-sm" hidden>Cancel check</button>
+          </div>
+          <p class="text-sm text-base-content/60">Checks each reviewed CAN route once, with a one-second reply window. Does not switch sessions or read trouble codes. Legacy routes are skipped. A responding route does not confirm every function that shares it.</p>
+          <p id="diagscansummary" class="text-sm" role="status">Configuration routes not checked.</p>
+          <progress id="diagscanprogress" class="progress progress-info w-full" max="1" value="0" aria-label="Configuration routes checked" hidden></progress>
+          <div class="max-h-96 overflow-auto">
+            <table class="table table-sm">
+              <thead><tr><th>Candidate modules</th><th>Route</th><th>Result</th><th>Time</th><th>Details</th></tr></thead>
+              <tbody id="diagscanrows"></tbody>
+            </table>
+          </div>
+          <div class="max-h-96 overflow-auto">
+            <table class="table table-sm">
+              <thead><tr><th>Group</th><th>Candidate module</th><th>ECU number</th><th>Database</th><th>Route reference</th><th>Discovery reference</th></tr></thead>
+              <tbody id="diagconfigrows"></tbody>
+            </table>
+          </div>
+          <p class="text-sm text-base-content/60">Stock package metadata links engine and transmission calibrations to a model, year range and vehicle type. It does not identify optional equipment or confirm that a package can be written to the connected vehicle.</p>
+          <p class="text-sm text-base-content/60">Configuration filtering uses model, year and engine overlap only. Vehicle type and the installed calibration IDs still need to be checked.</p>
+          <label>Calibration ID <input id="diagcuwcid" class="input input-sm font-mono" type="search" placeholder="Exact 12-character ID, or leave blank"></label>
+          <p id="diagcuwcount" class="text-sm" role="status">Loading package references…</p>
+          <div class="max-h-96 overflow-auto">
+            <table class="table table-sm">
+              <thead><tr><th>Package</th><th>Model / years</th><th>Engine / vehicle type</th><th>Source calibrations</th><th>Target calibration</th></tr></thead>
+              <tbody id="diagcuwrows"></tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+      <details>
+        <summary class="cursor-pointer">Techstream ECU management reference</summary>
+        <div class="mt-4">
+          <p class="mb-3 text-sm text-base-content/60">All 366 P5 ECU-category records from the manufacturer database, out of 2,002 total categories. These identify database families only and do not claim that a module is fitted or authorize communication.</p>
+          <div class="mb-3 flex flex-wrap items-center gap-2"><input id="diagmanagementsearch" class="input input-sm" type="search" placeholder="Search ECU name, number, or database" aria-label="Search ECU management references"><span id="diagmanagementcount" class="text-sm text-base-content/60" role="status"></span></div>
+          <div class="max-h-80 overflow-auto"><table class="table table-sm"><thead><tr><th>ECU number</th><th>Name</th><th>Database</th><th>Protocol family</th></tr></thead><tbody id="diagmanagementrows"></tbody></table></div>
+          <details class="mt-4 rounded-box border border-base-content/10 p-3">
+            <summary class="cursor-pointer">Installed P5 database files</summary>
+            <div class="mt-3 flex flex-wrap items-center gap-2"><input id="diagddbsearch" class="input input-sm" type="search" placeholder="Search database filename" aria-label="Search Techstream database files"><span id="diagddbcount" class="text-sm text-base-content/60" role="status"></span></div>
+            <div class="mt-2 max-h-64 overflow-auto"><table class="table table-xs"><thead><tr><th>Database</th><th>Size</th><th>SHA-256</th></tr></thead><tbody id="diagddBrows"></tbody></table></div>
+          </details>
+          <details class="mt-4 rounded-box border border-base-content/10 p-3">
+            <summary class="cursor-pointer">P5 trouble-code reference catalogs</summary>
+            <p class="mt-2 text-sm text-base-content/60">Exact three-byte descriptions extracted from reviewed Techstream P5 databases. These are vocabulary references only: they do not prove a module is fitted, a fault is present, or a clear operation is safe.</p>
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+              <select id="diagdtcrefmodule" class="select select-sm" aria-label="DTC reference module"><option value="engine">Engine</option><option value="transmission">Transmission</option><option value="abs">ABS</option><option value="a_b_can">A/B CAN</option><option value="a_c">A/C</option><option value="brk_bst">Brake booster</option><option value="centralgw">Central gateway</option><option value="epb">Electronic parking brake</option><option value="jbunity">J/B unity</option><option value="meter">Meter</option><option value="psc">Power source control</option></select>
+              <input id="diagdtcrefid" class="input input-sm" placeholder="P0555-12" aria-label="Exact DTC reference identifier">
+              <button id="diagdtcreflookup" class="btn btn-soft btn-sm">Look up exact reference</button>
+            </div>
+            <p id="diagdtcrefresult" class="mt-2 text-sm" role="status">Reference lookup is read-only and requires the full identifier, including failure type.</p>
+            <p id="diagtcreferencecount" class="mt-2 text-sm text-base-content/60" role="status"></p>
+            <div class="mt-2 max-h-72 overflow-auto"><table class="table table-xs"><thead><tr><th>Module</th><th>Rows</th><th>Distinct codes</th><th>Scope</th><th>Source SHA-256</th></tr></thead><tbody id="diagtcreferencerows"></tbody></table></div>
+          </details>
+        </div>
+      </details>
+      <details>
+        <summary class="cursor-pointer">Diagnostic operation registry</summary>
+        <div class="mt-4 overflow-x-auto">
+          <p class="mb-3 text-sm text-base-content/60">Reference operations are shown with their evidence and missing validation. Entries remain disabled until their complete request, reply, side effects and cleanup sequence are verified.</p>
+          <p id="diagactivecount" class="mb-3 text-sm text-base-content/60">Active-test database inventory loading…</p>
+          <div class="mb-3 flex flex-wrap items-center gap-2">
+            <select id="diagactivecore" class="select select-sm" aria-label="Active-test reference module"><option value="engine">Engine</option><option value="transmission">Transmission</option></select>
+            <select id="diagactivetable" class="select select-sm" aria-label="Active-test reference table"></select>
+            <input id="diagactivesearch" class="input input-sm" type="search" placeholder="Search row or raw hex" aria-label="Search active-test records">
+            <span id="diagactiverowscount" class="text-sm text-base-content/60" role="status"></span>
+          </div>
+          <div class="mb-4 max-h-72 overflow-auto">
+            <table class="table table-xs"><thead><tr><th>Row</th><th>Width</th><th>Little-endian words</th><th>Raw record</th></tr></thead><tbody id="diagactiverows"></tbody></table>
+          </div>
+          <details class="mb-4 rounded-box border border-base-content/10 p-3">
+            <summary class="cursor-pointer">Unassigned native label inventory</summary>
+            <p class="mt-2 text-sm text-base-content/60">These strings come from the installed language table. They are not linked to routine rows and do not authorize any request.</p>
+            <input id="diagactivelabelsearch" class="input input-sm mt-2" type="search" placeholder="Search native labels" aria-label="Search native labels">
+            <div id="diagactivelabels" class="mt-2 grid max-h-48 grid-cols-1 gap-1 overflow-auto text-sm sm:grid-cols-2"></div>
+          </details>
+          <details class="mb-4 rounded-box border border-base-content/10 p-3">
+            <summary class="cursor-pointer">Native active-test signal provenance</summary>
+            <p class="mt-2 text-sm text-base-content/60">Static evidence recovered from Techstream’s active-test DLL imports. It documents discovery dependencies only and never enables a request.</p>
+            <div id="diagactivesignalrefs" class="mt-3 grid gap-2"></div>
+          </details>
+          <table class="table table-sm">
+            <thead><tr><th>Operation</th><th>Module</th><th>Kind</th><th>Status</th><th>Executable</th><th>Source</th><th>Evidence</th><th>Missing validation</th></tr></thead>
+            <tbody id="diagoperations"></tbody>
+          </table>
+          <div class="mt-4 rounded-box border border-base-content/10 p-4">
+            <h3 class="font-semibold">Review a captured operation trace</h3>
+            <p class="mt-1 text-sm text-base-content/60">Load a JSON trace captured from a native diagnostic session. YotaFlash validates its lifecycle and provenance only. It never executes the trace.</p>
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+              <input id="diagtracefile" class="file-input file-input-bordered file-input-sm" type="file" accept="application/json,.json">
+              <button id="diagtracereview" class="btn btn-secondary btn-sm" disabled>Review trace</button>
+            </div>
+            <p id="diagtracestatus" class="mt-2 text-sm" role="status">No trace selected.</p>
+          </div>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="card card-border mt-6 border-base-content/10 bg-base-100">
+    <div class="card-body gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="card-title">Powertrain fault report</h2>
+        <div class="flex gap-2">
+          <button id="healthread" class="btn btn-primary btn-sm">Read engine and transmission faults</button>
+          <button id="healthexport" class="btn btn-ghost btn-sm" disabled>Save report</button>
+        </div>
+      </div>
+      <p class="text-sm text-base-content/60">Reads Toyota P5 engine and transmission faults separately, using Techstream's failed, pending and confirmed status selection. Each module retains its own result. This does not check other vehicle modules, OBD codes, readiness or freeze frames.</p>
+      <p id="healthsummary" class="text-sm" role="status">Not read yet.</p>
+      <div id="healthmodules" class="flex flex-col gap-4"></div>
+      <div class="mt-4 border-t border-base-content/10 pt-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h3 class="text-lg font-semibold">Vehicle diagnostic snapshot</h3>
+          <button id="diagsnapshot" class="btn btn-secondary btn-sm">Capture discovery and health</button>
+        </div>
+        <p class="mt-2 text-sm text-base-content/60">Runs reviewed route discovery and engine/TCM fault paths together. Silent or unsupported modules remain explicit.</p>
+        <p id="diagsnapshotsummary" class="mt-2 text-sm" role="status">Not captured yet.</p>
+        <button id="diagsnapshotdownload" class="btn btn-ghost btn-sm mt-2" disabled>Save snapshot JSON</button>
+        <div class="mt-4 border-t border-base-content/10 pt-4">
+          <h4 class="font-semibold">Compare saved snapshots</h4>
+          <p class="mt-1 text-sm text-base-content/60">Offline comparison only. It reports changed observed states and DTC identifiers; it never treats a missing observation as proof that a module disappeared.</p>
+          <div class="mt-2 flex flex-wrap items-center gap-2">
+            <label class="text-sm">Before <input id="diagsnapshotbefore" class="file-input file-input-bordered file-input-xs" type="file" accept="application/json,.json"></label>
+            <label class="text-sm">After <input id="diagsnapshotafter" class="file-input file-input-bordered file-input-xs" type="file" accept="application/json,.json"></label>
+            <button id="diagsnapshotcompare" class="btn btn-ghost btn-sm" disabled>Compare</button>
+          </div>
+          <p id="diagsnapshotcomparison" class="mt-2 text-sm" role="status">No snapshots selected.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card card-border mt-6 border-base-content/10 bg-base-100">
+    <div class="card-body gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
         <h2 class="card-title">
           <svg class="size-5 text-primary" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/></svg>
           Trouble codes
@@ -407,6 +632,15 @@
         </table>
       </div>
       <p class="text-xs leading-relaxed text-base-content/50">Clear all does what Techstream does: the default session (<code class="font-mono">10 01</code>) on the engine, then OBD mode <code class="font-mono">04</code> on the functional address, then the same for the transmission. The ECM refuses UDS <code class="font-mono">14</code>, so it cannot clear individual codes. Permanent codes stay until their monitor passes.</p>
+      <div class="border-t border-base-content/10 pt-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h3 class="text-lg font-semibold">Freeze frames</h3>
+          <button id="freezeread" class="btn btn-primary btn-sm">Read freeze frames</button>
+        </div>
+        <p class="mt-2 text-sm text-base-content/60">Stored engine measurements from when a fault was recorded. This P5 preview decodes 27 reviewed measurements and their snapshot availability flags; other captured fields are shown as raw data. It does not read OBD or other snapshot formats.</p>
+        <p id="freezesummary" class="mt-3 text-sm" role="status">Not read yet.</p>
+        <div id="freezerecords" class="mt-3"></div>
+      </div>
     </div>
   </section>
 
@@ -940,6 +1174,9 @@
 <script src="/static/console.js"></script>
 <script src="/static/vecu.js"></script>
 <script src="/static/dtc.js"></script>
+<script src="/static/diagnostics.js"></script>
+<script src="/static/freeze.js"></script>
+<script src="/static/health.js"></script>
 <script src="/static/tune-host.js"></script>
 <script src="/static/registry.js"></script>
 </body>

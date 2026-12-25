@@ -15,12 +15,14 @@ import (
 
 // BenchConfig is the vehicle a VirtualBench presents.
 type BenchConfig struct {
-	Engine   []byte                 // engine flash, 1.5 or 2 MiB
-	Identity VirtualIdentity        // VIN, hardware and the transmission core (its flash in Identity.Gearbox)
-	Gateway  bool                   // a central gateway answers on 0x750/0x758 with extended addressing (AE 5F)
-	Ignition *VirtualIgnitionConfig // optional E9 ignition-off cancellation responder
-	Write    bool                   // the arm routine starts the native loader, so a write plays along in memory
-	Faults   *VirtualFaults         // trouble codes, shared with whoever else reports them; nil starts from the bench capture
+	EngineFreezeFrames, TransmissionFreezeFrames *VirtualFreezeFrames   // optional synthetic stored snapshots
+	EngineDataList, TransmissionDataList         *VirtualDataList       // optional synthetic measurement fixtures
+	Engine                                       []byte                 // engine flash, 1.5 or 2 MiB
+	Identity                                     VirtualIdentity        // VIN, hardware and the transmission core (its flash in Identity.Gearbox)
+	Gateway                                      bool                   // a central gateway answers on 0x750/0x758 with extended addressing (AE 5F)
+	Ignition                                     *VirtualIgnitionConfig // optional E9 ignition-off cancellation responder
+	Write                                        bool                   // the arm routine starts the native loader, so a write plays along in memory
+	Faults                                       *VirtualFaults         // trouble codes, shared with whoever else reports them; nil starts from the bench capture
 	// StartErased cold-boots one core after full code erase, before its first
 	// data record. The source image supplies geometry and the retained header
 	// password. This does not model a partly rewritten reset vector.
@@ -129,6 +131,8 @@ func NewVirtualBench(cfg BenchConfig) (*VirtualBench, error) {
 	}
 	app := NewVirtual(cfg.Engine)
 	app.SetIdentity(cfg.Identity)
+	app.EngineDataList, app.TransmissionDataList = cfg.EngineDataList, cfg.TransmissionDataList
+	app.EngineFreezeFrames, app.TransmissionFreezeFrames = cfg.EngineFreezeFrames, cfg.TransmissionFreezeFrames
 	if cfg.Faults != nil {
 		app.Faults = cfg.Faults
 	}
@@ -327,6 +331,14 @@ func (c *benchCore) reply(data ...byte) []benchReply {
 func (b *VirtualBench) diagnostic(p *BenchPort, c *benchCore, req []byte) (string, []benchReply) {
 	if c.loader != nil {
 		return fmt.Sprintf("no reply: the %s application is halted while its native loader runs", c.name), nil
+	}
+	// The explicit P5 fixture supports the standard active-session DID used
+	// by Techstream's live monitor. Report actual core state, not a fixed
+	// success value. Default bench profiles retain their captured behavior.
+	if bytes.Equal(req, []byte{0x22, 0xf1, 0x86}) &&
+		((c.name == "engine" && b.app.EngineDataList != nil) ||
+			(c.name == "transmission" && b.app.TransmissionDataList != nil)) {
+		return "", c.reply(0x62, 0xf1, 0x86, c.session)
 	}
 	switch req[0] {
 	case 0x10:

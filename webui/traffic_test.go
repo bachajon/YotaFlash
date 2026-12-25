@@ -127,3 +127,18 @@ func TestTrafficAdapterPDUIsNotParsedAsRawPCI(t *testing.T) {
 		t.Fatal("missing native payload in downloadable log")
 	}
 }
+
+func TestTrafficPreservesExtendedAddressesThatResemblePCI(t *testing.T) {
+	tr := &traffic{}
+	for _, ae := range []byte{0x10, 0x21, 0x30, 0x5f, 0xe9} {
+		tr.frame(true, ecu.Frame{ID: 0x750, Data: []byte{ae, 1, 0x3e, 0, 0, 0, 0, 0}})
+		tr.frame(false, ecu.Frame{ID: 0x758, Data: []byte{ae, 1, 0x7e, 0, 0, 0, 0, 0}})
+	}
+	lines, _, _ := tr.since(0)
+	if len(lines) != 10 {
+		t.Fatalf("extended frames lost: %+v", lines)
+	}
+	if lines[4].Hex != "30013e0000000000" || lines[5].Hex != "30017e0000000000" {
+		t.Fatal("extended address parsed as flow control")
+	}
+}

@@ -1,0 +1,723 @@
+{
+  "schema_version": 1,
+  "executable": false,
+  "source": "Techstream 18.00.008 Windows host",
+  "scope": "Inventory of installed P5 database files; filenames, sizes, and hashes only.",
+  "files": [
+    {
+      "file": "4WDS_P5.ddb",
+      "size": 25974,
+      "sha256": "a87beaeaea2245d8f83e813ee62e5f2297457afd6e9a14bed646388f2b17ba50"
+    },
+    {
+      "file": "4WD_P5.ddb",
+      "size": 26760,
+      "sha256": "4d8e965cb1a9abdcfa16ae8c1f1e5e413fa557a4a967f4360c4548775eab1e2e"
+    },
+    {
+      "file": "ABS_P5.ddb",
+      "size": 115150,
+      "sha256": "5988f41c51faaf983df11fd749bbd71aaf449e2dad4f49389433e4d171ebe86a"
+    },
+    {
+      "file": "ActNoiseCtrl_P5.ddb",
+      "size": 7444,
+      "sha256": "2cd846ff11393688fc37f8b7f00f8bd35ea8812962c400da8186b3ffaf8bfdbc"
+    },
+    {
+      "file": "ActSudCnt_P5FHI.ddb",
+      "size": 6888,
+      "sha256": "f8cafdf2ce55cd691f52c26aec8261203e716c64813f1945039c04eaa24e791a"
+    },
+    {
+      "file": "ADeU_Eth_P5.ddb",
+      "size": 11678,
+      "sha256": "179648a184ff2061ae53361272e0c3448cd72110ec75ae09fcdd8a9aa6a85178"
+    },
+    {
+      "file": "ADS_Eth_P5.ddb",
+      "size": 94656,
+      "sha256": "8a7b0d519f6c032f47022fdae2fca259519719cc7ae968c98316c7900725bd51"
+    },
+    {
+      "file": "AHB_P5.ddb",
+      "size": 10762,
+      "sha256": "058a2c8b135339f3373bec60043e74bc2315ac7697b77659f12e1f6e7c766b17"
+    },
+    {
+      "file": "AHLS_P5FHI.ddb",
+      "size": 8968,
+      "sha256": "c94315037c0b761df27d4e3659434d11fdf91b4b464f32cb5bd70d0b883a5387"
+    },
+    {
+      "file": "Airbag_P5FHI.ddb",
+      "size": 18224,
+      "sha256": "715c074fed4aa3634bbfd388831f95aa224ff99cb971f89e64f16119c306f002"
+    },
+    {
+      "file": "AirSus_P5.ddb",
+      "size": 47992,
+      "sha256": "a9b3307870376880ff3574422bfd5e07404e734520c77ea92258e8e1701204e8"
+    },
+    {
+      "file": "ALM_P5MMC.ddb",
+      "size": 4240,
+      "sha256": "cdb117a9c79160d1fdb2a1457da7f3496385208b911a8bb6433b2f573785be5d"
+    },
+    {
+      "file": "ASCtrl_P5.ddb",
+      "size": 5424,
+      "sha256": "ed37081b873e80b89fb13c8a8f03421ba0a875cd56308509dba6316106a6cf6a"
+    },
+    {
+      "file": "AVS_P5.ddb",
+      "size": 18316,
+      "sha256": "17d27dca914910e257049fce02f8e431cd347cd47986132350b509dbd5c15aa1"
+    },
+    {
+      "file": "A_B_CAN_P5.ddb",
+      "size": 500138,
+      "sha256": "b0d4c8ebc06d455e7dd5c59d1e0dea0a5152dc9b0867fe13dba520a55595a705"
+    },
+    {
+      "file": "A_C_P5.ddb",
+      "size": 65772,
+      "sha256": "e0fa426f87c3ad9c7cbf0f000d10f0e3ae339f1e4ddeb48209decd314f16221f"
+    },
+    {
+      "file": "A_C_P5FHI.ddb",
+      "size": 11192,
+      "sha256": "1fe9bba81ef6d00de8db0f9dc44c2198c104fd38c2ad675382c7c95646cce905"
+    },
+    {
+      "file": "BCM_P5MMC.ddb",
+      "size": 16962,
+      "sha256": "0a59743e62bf91481ca974b40a1eda63dad38431bf51d7a417adca52af77b095"
+    },
+    {
+      "file": "BodyItUni_P5FHI.ddb",
+      "size": 19896,
+      "sha256": "16fdfd73cb7d4acb6ba8f431e995d68c7a6e412685601325097c46c5c4c07d1e"
+    },
+    {
+      "file": "Brk_Bst_P5.ddb",
+      "size": 114350,
+      "sha256": "4ba78c6a709befc266dd1bb495fef529cf1628178fa97d28d75f74ad854e4de4"
+    },
+    {
+      "file": "BSMM_P5.ddb",
+      "size": 24502,
+      "sha256": "89c9d7aaa1c3882faeeaa3af7a4944470fdd9fb46df52535108e2c843b63a479"
+    },
+    {
+      "file": "BSMS_P5.ddb",
+      "size": 17254,
+      "sha256": "325ed1b97e4dd11690321365a9016da9f246a72c1d5e42c2425c77c7fef5b530"
+    },
+    {
+      "file": "BSR_LH_P5FHI.ddb",
+      "size": 7256,
+      "sha256": "4dc21b9c0360b0df04c8e0908441a49832c3ab4f0742a9300b665b6f8ec9bf44"
+    },
+    {
+      "file": "BSR_RH_P5FHI.ddb",
+      "size": 6828,
+      "sha256": "d79f435d6969b11d86869558178eccdbd141247d1fe0337cb9f05bf6827f05b3"
+    },
+    {
+      "file": "CCS_P5.ddb",
+      "size": 131208,
+      "sha256": "455bccfb820ad2d910bc656a460ba12a5127a1e1c54a00a0a65fd9fb99db18b6"
+    },
+    {
+      "file": "CCS_RCS1_P5_Law.ddb",
+      "size": 30918,
+      "sha256": "8dd5bf97cb7dc02fc542d25d208cb6b42fab3168efaac4e7e38e8d06be2ddaa4"
+    },
+    {
+      "file": "CentralGW_P5.ddb",
+      "size": 6246,
+      "sha256": "d99083cef83ff8e1c7bc7c17fec38dc0e9a9b1b371a75565adffb8be391898e3"
+    },
+    {
+      "file": "CentralGW_P5FHI.ddb",
+      "size": 10892,
+      "sha256": "0cd3f446e87dd1c733a6472d01bb56a509689eac2f179a27786277c54b6aa84f"
+    },
+    {
+      "file": "CMCCM_P5.ddb",
+      "size": 30866,
+      "sha256": "900f00ed20eb48693b2655ef92a44610dcf0a8044744bb7cf9c85f3aee803094"
+    },
+    {
+      "file": "CMU_P5MMC.ddb",
+      "size": 4118,
+      "sha256": "49c7f68888e82bddb68b572af5c23d41fee931b72ce73dd873fc47f626d1bd6d"
+    },
+    {
+      "file": "DMC_P5.ddb",
+      "size": 14914,
+      "sha256": "8d1341dbea9ddca86e1d8a3da7c91e01f0f2a70e8b228da25539b19794134923"
+    },
+    {
+      "file": "DRS_P5.ddb",
+      "size": 14926,
+      "sha256": "aec144da64746f498b60acf745711387d8886f20de47653e3e8203b372d3120a"
+    },
+    {
+      "file": "DSC_P5MMC.ddb",
+      "size": 14466,
+      "sha256": "6b0d387acfb1185fdae666d40de7ad7afc9133d9cf4fbabb3335ede1d28ae7ed"
+    },
+    {
+      "file": "DSSystem_P5.ddb",
+      "size": 6652,
+      "sha256": "c2de7fb541b1df8a43813a508388ab25a383098c74a1e654ccf1de9e98bff427"
+    },
+    {
+      "file": "DSVM_P5.ddb",
+      "size": 20330,
+      "sha256": "439e96ff8f06b89400a5dea336681eb7d75364e799a6825fa420452c37fcd3f6"
+    },
+    {
+      "file": "D_Seat_P5.ddb",
+      "size": 31666,
+      "sha256": "65202f699a1e3ea83d3a6c25cb0048d435263175453b71db27a855158e406900"
+    },
+    {
+      "file": "D_SeetSW_P5.ddb",
+      "size": 7368,
+      "sha256": "a96553f4efafee4f6c70322348eec1b56b17b9acc41cb4458e654e9a0fa2c095"
+    },
+    {
+      "file": "EATC_P5MMC.ddb",
+      "size": 4440,
+      "sha256": "bb4bfc225da74dceb0c8628ef9a63d9f1b143d1329b9af65e9955c848dd7e33c"
+    },
+    {
+      "file": "ECT_P5.ddb",
+      "size": 375366,
+      "sha256": "bf5d1d427bee59187a3f06d2372ac98f1dc699a3fd2fc6c64243561b79225ede"
+    },
+    {
+      "file": "EMPS2_P5.ddb",
+      "size": 44858,
+      "sha256": "ce4b73781ea4dbd4cfaa0277c0ac5a3f8e50576cb4c21cfe1f2e496a37184438"
+    },
+    {
+      "file": "EMPS_P5.ddb",
+      "size": 49554,
+      "sha256": "7bcac199a8faac0126175e3037309cc44d7957d425c7aafd17c1d45bc9228564"
+    },
+    {
+      "file": "Engine_P5.ddb",
+      "size": 399740,
+      "sha256": "967653fdbb377ebd68477d00113fc9ec4e5be1f5694e3557a0f1801408b2661d"
+    },
+    {
+      "file": "Engine_P5FHI.ddb",
+      "size": 159586,
+      "sha256": "c2b5196adf99af23d38d6cff2b442e2ef761e396bc9cd828c763300e65e4aa22"
+    },
+    {
+      "file": "Engine_P5_Law.ddb",
+      "size": 86786,
+      "sha256": "c58648d37be337239ed7073a45247d234cf6d98e59ec1fef1119bc3250904ca5"
+    },
+    {
+      "file": "EPAS_P5MMC.ddb",
+      "size": 6512,
+      "sha256": "c1076abc80c842ec2f9379e544af4ae0227fce90db94b09ee09040c3cbf01944"
+    },
+    {
+      "file": "EPB_P5.ddb",
+      "size": 111980,
+      "sha256": "d56290989a729cde8d5f4914de803b4c3f463ad6b93875b11fe15392bd1df462"
+    },
+    {
+      "file": "ESU_P5MMC.ddb",
+      "size": 3234,
+      "sha256": "9448cccbe8877ddd2914dbe15360d698dbe6a0662eeb514679a0a90d1398f95b"
+    },
+    {
+      "file": "ETC_P5.ddb",
+      "size": 8208,
+      "sha256": "9f156bacaef26ebf227b788eb2a0605721179b0a53b0b6501004fc54e596b32c"
+    },
+    {
+      "file": "Eth_Sw1_Eth_P5.ddb",
+      "size": 7062,
+      "sha256": "cdd2893b6991b44e9a91879899c06793f00196e5ffa98077b63d0ca335c9a7c4"
+    },
+    {
+      "file": "Eth_Sw2_Eth_P5.ddb",
+      "size": 7118,
+      "sha256": "a84837f2328ce95cb69b81acd06d1574e819dfd673762aa2daab94ae02d40226"
+    },
+    {
+      "file": "EyeSight_P5FHI.ddb",
+      "size": 43360,
+      "sha256": "3703454bec9625941600e812b15aa095eb71fde41c2bd510a5ca86109cce2074"
+    },
+    {
+      "file": "EyeStScGW_P5FHI.ddb",
+      "size": 5904,
+      "sha256": "387ada5b84ae3f45ba734cf75fb240176a6b1b77de6efe22822b2b5f748a93c5"
+    },
+    {
+      "file": "E_KDSS_P5.ddb",
+      "size": 33538,
+      "sha256": "be82dc27ecd8920797891f329ff05b15f336c3bb2d7992eb8e2a645656817761"
+    },
+    {
+      "file": "FAS_P5.ddb",
+      "size": 14014,
+      "sha256": "b4e502e320d7b4598ee921c7d811014af1893e65a0448f30378e6b46000b47b7"
+    },
+    {
+      "file": "FC2_P5.ddb",
+      "size": 11180,
+      "sha256": "b38d74bccc417942f010fe43cea92ac4568d3fc16aa26bbb1dd60b96b18eddaf"
+    },
+    {
+      "file": "FCDC2_P5.ddb",
+      "size": 16234,
+      "sha256": "741e85919a14d305e437daf91df34ef4ec297d8517b73401689f04b97a4a2ef5"
+    },
+    {
+      "file": "FCDC_P5.ddb",
+      "size": 16294,
+      "sha256": "c6be8da3da347df5afe0276f86774790083ce1260784d2ab42a2f5b886e10891"
+    },
+    {
+      "file": "FCHV_P5.ddb",
+      "size": 93434,
+      "sha256": "9664b744a81e351a5a24c6ff4b460eeb3de48d9ccfdd56a95c95f1a2d1d1f7e8"
+    },
+    {
+      "file": "FC_P5.ddb",
+      "size": 13068,
+      "sha256": "ee4316fed0af5e4db7f2e467dbad7d91b72260809358d37f9afe58accab65452"
+    },
+    {
+      "file": "FRC_P5.ddb",
+      "size": 49662,
+      "sha256": "b35ca0ac6a0c12364b670e10baffeb81c6c73f5c4d0b7d47b962c21a5384e1cc"
+    },
+    {
+      "file": "Fr_Camera_P5.ddb",
+      "size": 14590,
+      "sha256": "344ffe456719a3aafebd537af0b39a8ce7de68282e1c02ef5194f6e4b4a1a130"
+    },
+    {
+      "file": "Fr_RadSen_P5.ddb",
+      "size": 17288,
+      "sha256": "32dc3a77b57c632d071db4b3074e6d7aa1f2fa2a372bf6a2bc44091cd3c10a5a"
+    },
+    {
+      "file": "FSR_A_P5.ddb",
+      "size": 7922,
+      "sha256": "c792cfb5e1a370686d195478c911c58b0bb53f24ced9c5c472a7b0733f04bdc0"
+    },
+    {
+      "file": "FSR_B_P5.ddb",
+      "size": 7258,
+      "sha256": "4448453c77360dff1ed1b08d16afab6d31df5d1e25301d8312e862dc693e68d9"
+    },
+    {
+      "file": "HeadUpDisp_P5.ddb",
+      "size": 13880,
+      "sha256": "593b8f8b55476d42997405ae298201511fbe92d0ef8bcf36ea45a379309fedb5"
+    },
+    {
+      "file": "HF_P5.ddb",
+      "size": 7850,
+      "sha256": "44ee27a1da14a91efd791b9e8704bed6815dda3086323b88010e5831c1e04a0b"
+    },
+    {
+      "file": "HLC_P5.ddb",
+      "size": 4730,
+      "sha256": "d1cb8b7a15da206d0c79a0b422a594cd5432c36365ab96bc36135526fb38ea50"
+    },
+    {
+      "file": "HV_Battery_P5.ddb",
+      "size": 153588,
+      "sha256": "a252b534de842e6e8e1138a9b060dcc9622489b017df0150c7ccadeb44c78ee6"
+    },
+    {
+      "file": "HV_CCS_P5.ddb",
+      "size": 71236,
+      "sha256": "56d56505008dd01952f7e290a2ffad182909810d953814457159382be35e98c3"
+    },
+    {
+      "file": "HV_P5.ddb",
+      "size": 268560,
+      "sha256": "ad706db5852f273f5fce000a1b0304f64eba5923e94754ecb38b134b1b5a67a3"
+    },
+    {
+      "file": "IC_P5MMC.ddb",
+      "size": 8238,
+      "sha256": "bac47ef3b639f76f9c599f5cd044e62bc12d3766fd7a68e48f4aff9af6c9f916"
+    },
+    {
+      "file": "IFBox_Eth_P5.ddb",
+      "size": 24630,
+      "sha256": "fd6d568be3ed34d5f67717f877ef99e31606be52308535e037e4a49ef79b81c3"
+    },
+    {
+      "file": "InfoSys_P5FHI.ddb",
+      "size": 12242,
+      "sha256": "b872206b72ae74be90da39d45b4d3308f1f178a79204031eccecbad2b5457904"
+    },
+    {
+      "file": "IPA_P5.ddb",
+      "size": 94854,
+      "sha256": "63c7469f8d15ba9c901aa5d413180b798ea26b342869b6f9f4b90a0f9c7e8a3d"
+    },
+    {
+      "file": "IRVM_P5.ddb",
+      "size": 4696,
+      "sha256": "ffffbc536cf92606d61ce818aa65ee0c70a08ea2d2d575952725b90672acef12"
+    },
+    {
+      "file": "IVM_P5.ddb",
+      "size": 29316,
+      "sha256": "a427b4f42bb618a02cee0b851578e6853d57c1733a09ed481a0eed98160d758f"
+    },
+    {
+      "file": "JBUnity_P5.ddb",
+      "size": 120612,
+      "sha256": "ed55b968e00e6e499f6176ccc23d8719b4637c4986b89a4b0d5dcf83c36af6b1"
+    },
+    {
+      "file": "KAPBS_Co__P5FHI.ddb",
+      "size": 14928,
+      "sha256": "bd19f585715deb17abf74ebab768a5af13e2289d3b2ac6468a4e68198d7ef686"
+    },
+    {
+      "file": "KAPBS_PS__P5FHI.ddb",
+      "size": 8092,
+      "sha256": "33d282c67c33dbe4e58c772cf5457099aa4ef28db40f7da2ae99ca2a3ffb1597"
+    },
+    {
+      "file": "LAMP_Main_P5.ddb",
+      "size": 18502,
+      "sha256": "e5ef8f93d0c7d2e7f0c20fe78100a32d65577070514f318c4e962ef301c8bf96"
+    },
+    {
+      "file": "LAMP_Sub_P5.ddb",
+      "size": 12430,
+      "sha256": "148c0f9e250b2fd39c01ee56ebd8e26b7127c7a81df11ba23f9f40ba56033aa0"
+    },
+    {
+      "file": "LDA_P5.ddb",
+      "size": 11268,
+      "sha256": "445420a807ad66b638605c5f14c817870e8753658b56314541034f56c00de976"
+    },
+    {
+      "file": "LiD_Fro_Eth_P5.ddb",
+      "size": 16502,
+      "sha256": "1483b687b2b9aa8d25f3a2b6f1315557f964ce0949dba528df91445d9390c191"
+    },
+    {
+      "file": "LiD_Lef_Eth_P5.ddb",
+      "size": 17912,
+      "sha256": "1b0f5ab79e83c5820bebe723989d5328166f2f46e96a1ece3afac126dfdf1c7d"
+    },
+    {
+      "file": "LiD_Rea_Eth_P5.ddb",
+      "size": 17940,
+      "sha256": "9b7c90e0d2b22fdacc2018175d0e8087fa77791601ce797a29eb87f20d768bab"
+    },
+    {
+      "file": "LiD_Rig_Eth_P5.ddb",
+      "size": 17912,
+      "sha256": "50d37c9d0ddd8027ce71fa72063e9245a01c5d16e428bd08e180802c26fca784"
+    },
+    {
+      "file": "Meter_P5.ddb",
+      "size": 107016,
+      "sha256": "b04c0d27002580e6ddbc38342029abf64bf5305349008354f0c84ea51ad89531"
+    },
+    {
+      "file": "Meter__P5FHI.ddb",
+      "size": 23442,
+      "sha256": "1e6afaf09b27f2ca0cc891d02159c4f9049490e415c8531e69fc46946bd0165f"
+    },
+    {
+      "file": "MG_P5.ddb",
+      "size": 61068,
+      "sha256": "a873efe890ce6904eb9eeb44175ec38aa6ee54d7c80a6084138b8b90dab4a79e"
+    },
+    {
+      "file": "ML_FLD_P5.ddb",
+      "size": 15228,
+      "sha256": "e8b88e3e175aa630364d00145693fbaeb0022c968a6245d6bed3bf5907482ef8"
+    },
+    {
+      "file": "MR_FRD_P5.ddb",
+      "size": 15228,
+      "sha256": "1e53ad0d199c19c757c853516ca4cf984f89a2f1e0e9d74aea54c153cf51bab2"
+    },
+    {
+      "file": "NaviSystem_P5.ddb",
+      "size": 20370,
+      "sha256": "b1e7c212ce7107708a12a297e9590a3a76a2a9b8368ae6722ad08d76f698e6b7"
+    },
+    {
+      "file": "PBD_P5.ddb",
+      "size": 22046,
+      "sha256": "0b19e2f646d0d39ac03836d256041fe3c9f00a15da53236d0d76d15009078876"
+    },
+    {
+      "file": "PCM_P5MMC.ddb",
+      "size": 37210,
+      "sha256": "49af1b5d8e17feef7db4b952fd0ae7b6b02430003d281a57a8d697b20a14ddf5"
+    },
+    {
+      "file": "PCS1_P5.ddb",
+      "size": 12100,
+      "sha256": "ce48d432ff864c74fb026b0f84e94e2c76f9feab42fb4708b37f62230e096b2f"
+    },
+    {
+      "file": "PCS2_P5.ddb",
+      "size": 14304,
+      "sha256": "a466d5fdce7d62f99b271c1799ee34ff8eff62793e9754ea7b610ea9e2fa8e6d"
+    },
+    {
+      "file": "PluginCtrlAC_P5.ddb",
+      "size": 116422,
+      "sha256": "e6215833c1e543ae2e7066bd6498ca10a664924346863cb2e830dd9699ca9469"
+    },
+    {
+      "file": "PluginCtrlDC_P5.ddb",
+      "size": 34896,
+      "sha256": "dcb7307f53b6d0c791a327c11df5567b2981521337b08eb69371575fd52dcf6c"
+    },
+    {
+      "file": "PowIntegr_1_P5.ddb",
+      "size": 11918,
+      "sha256": "e9615318d395618dceb91cfca7b4720077b5f5a481d19514668f9c1a53ff8a78"
+    },
+    {
+      "file": "PowIntegr_2_P5.ddb",
+      "size": 6486,
+      "sha256": "7d0331aabb9e39d498cc931a61d92b5d4afe28706fb27c0ac0ecafe954b70192"
+    },
+    {
+      "file": "PowIntegr_4_P5.ddb",
+      "size": 16690,
+      "sha256": "9dae52f05804e6799a4fa8ec1d8f65e4b9daca5c14553105df4d88e91a82cc40"
+    },
+    {
+      "file": "PowStrSys_P5FHI.ddb",
+      "size": 8344,
+      "sha256": "f35657386342f808aa13ca4f27b8d01658aca7f84594e2983b5f10972d18266c"
+    },
+    {
+      "file": "PowWin_Dr_P5FHI.ddb",
+      "size": 12878,
+      "sha256": "83404b5402a6d3710a6427684de199e9a31bc3c506ad2b6674ef2f0aaf1e10b6"
+    },
+    {
+      "file": "PowWin_Pa_P5FHI.ddb",
+      "size": 12878,
+      "sha256": "83404b5402a6d3710a6427684de199e9a31bc3c506ad2b6674ef2f0aaf1e10b6"
+    },
+    {
+      "file": "PSC_P5.ddb",
+      "size": 23300,
+      "sha256": "f53c9184adde2096ea180c61daf81a5e9dfe3ad49338435b1a13df9c3c267099"
+    },
+    {
+      "file": "PWMainSW_P5FHI.ddb",
+      "size": 4832,
+      "sha256": "72a2b544cc726ea19ad77a6497681f749cdc49092579de477b665e009333a318"
+    },
+    {
+      "file": "P_Seat_P5.ddb",
+      "size": 13986,
+      "sha256": "8cf60535b504634cb6bcc962a73a7261b3b8c1ffd84d1393c5909517d3c8acde"
+    },
+    {
+      "file": "RCM_P5MMC.ddb",
+      "size": 15176,
+      "sha256": "c7ff8877ea339920623f567cf03c295f786f6e755d302bb31d0292f0060f849a"
+    },
+    {
+      "file": "RCS2_P5.ddb",
+      "size": 11686,
+      "sha256": "a3ca133bcfcd0c86d91f78014d8c2405c4ce6b24a4ab541e064941a59efcd91b"
+    },
+    {
+      "file": "RC_P5.ddb",
+      "size": 18870,
+      "sha256": "be6db8f53640685f817ffc55517cca45ae04aa1236c5028ea7b2f3ee91eb1852"
+    },
+    {
+      "file": "RearMG_P5.ddb",
+      "size": 27610,
+      "sha256": "45ba46653f710fecd70bf2e03b706322bf9dc6fddcbbebe89287822e58ec5cd5"
+    },
+    {
+      "file": "RemotStat_P5.ddb",
+      "size": 11348,
+      "sha256": "a8d366299df42a568bc40b9bef6f3faf26eae464f62eaae607b22066aad478d1"
+    },
+    {
+      "file": "RevAutBrk_P5FHI.ddb",
+      "size": 15444,
+      "sha256": "6d73443a10fd783555fbdc3aa2cf63987a9bbdf0f2446f53228457c0872366fd"
+    },
+    {
+      "file": "RLD_LH_PSD_P5.ddb",
+      "size": 31028,
+      "sha256": "0b52c5698cb973f4c995a686bca4c2381587b59adde65dcd8ee698ffb6b23e03"
+    },
+    {
+      "file": "RoadSign_P5.ddb",
+      "size": 9552,
+      "sha256": "76cfeb4daa543f5494e55478ce3149853c63b7ef34998b848e13a7e9a80b47b4"
+    },
+    {
+      "file": "Roof_P5.ddb",
+      "size": 18056,
+      "sha256": "79c5cffe348c19071a6a1aa9e918c5eccb347368ef871f01ab9efe2a2a48d193"
+    },
+    {
+      "file": "RRD_RH_PSD_P5.ddb",
+      "size": 31028,
+      "sha256": "812cfa052fd41dc538fc244f92bf5796cb04ad2a184c74d79b8495cc69e532c3"
+    },
+    {
+      "file": "SBW_P5.ddb",
+      "size": 3882,
+      "sha256": "12ce067141d4b851b80df6814543e9d93fb44b2e74533b514be41785e6c85949"
+    },
+    {
+      "file": "SCBS_P5MMC.ddb",
+      "size": 4616,
+      "sha256": "9258a9b2d333b1f75cd3385ddbc8776b707f25f2ca99a6267ad51264d36ce7b3"
+    },
+    {
+      "file": "SDL_P5.ddb",
+      "size": 17710,
+      "sha256": "f5a7a36643e171d413f63687783d529178e6ffaee7fcbf6eaff8ec25fc4a4649"
+    },
+    {
+      "file": "SDR_P5.ddb",
+      "size": 17710,
+      "sha256": "1b801bcd1fca8aea6a78ee0d3d4668d24e02f57257c2a903fd9c5a87df1269fe"
+    },
+    {
+      "file": "SIS_Eth_P5.ddb",
+      "size": 12030,
+      "sha256": "9ee5c7ee3a7424fc2c097917e765874aba385aa5b34386390df960b8b25499b9"
+    },
+    {
+      "file": "Slope_P5.ddb",
+      "size": 13594,
+      "sha256": "46f4d7fe5ca3a281c1920efebf36651987e65bacd2db332f7a5971eff1a9538f"
+    },
+    {
+      "file": "SMART_P5.ddb",
+      "size": 49000,
+      "sha256": "dc1dae4b34125b8894b6db4f3ff3a393f6955040129fb6f1bd1a317a4a36cf8e"
+    },
+    {
+      "file": "Solar_P5.ddb",
+      "size": 30104,
+      "sha256": "0a9d1c5b36e962921ca3233046dbb63ce21585d28b7f7bb0697a1f1d0000df7f"
+    },
+    {
+      "file": "SSU_P5MMC.ddb",
+      "size": 15098,
+      "sha256": "7ea7ef668b54e384c22be852f079d88baf0bdf30d64489cf8330896bbc8cff8e"
+    },
+    {
+      "file": "Stop&Start_P5.ddb",
+      "size": 98404,
+      "sha256": "bbc44c665f6a827394324b0fa2e810ce2d17ce6165fe99b4b1429850bfec1b5b"
+    },
+    {
+      "file": "StrAngleSnsr_P5.ddb",
+      "size": 8074,
+      "sha256": "c3e8ef8fe1a7b2143cc3fe7235c8d9f1f2ddce11ccc813e4ca32b2cac0381168"
+    },
+    {
+      "file": "StrAngSen_P5FHI.ddb",
+      "size": 4198,
+      "sha256": "74412c52ace6ed0c4a64aabe3081448b1674f0ebfddce0e3ca2d080a179739d5"
+    },
+    {
+      "file": "SubBattery_P5.ddb",
+      "size": 58104,
+      "sha256": "dee4ac00eae2cafb97793e6723c196c9136cf5d1ba76a57a94002e2499be49d9"
+    },
+    {
+      "file": "TBC_P5.ddb",
+      "size": 12222,
+      "sha256": "625f1c63ba01031b4220febe1956bcfc28c45f2ef5648fbfe5600a2c95254ed7"
+    },
+    {
+      "file": "TCM_P5MMC.ddb",
+      "size": 16394,
+      "sha256": "d235a8d17719606eaa09d0e3d5c706b5ddb55bc10a10d28c28d03aeaf3e00759"
+    },
+    {
+      "file": "TCS_P5FHI.ddb",
+      "size": 24268,
+      "sha256": "c0d405c2899ac8909e935149a539e72a745cb93427efed6bc7b0171fb4908154"
+    },
+    {
+      "file": "Telematics_P5.ddb",
+      "size": 19860,
+      "sha256": "7d9c26106c851192873a0db1de7c9f49a985411fdfe6985502b25efec73c30b4"
+    },
+    {
+      "file": "Telematics_P5DK.ddb",
+      "size": 20076,
+      "sha256": "fafaf693bf893d4cb5922cb8ea7d261494deb09d457d254ef31d8e68986a2eec"
+    },
+    {
+      "file": "Telema_P5FHI.ddb",
+      "size": 26584,
+      "sha256": "ddf2e922fc504237f20c2feedadf2b1d844c23eb7941bfcfa28a1f131a11d66c"
+    },
+    {
+      "file": "Tiltele_P5.ddb",
+      "size": 11680,
+      "sha256": "0948d663bd3d6d04eef77cdf38d0208d0e46237600f3b1a69a8769f5d4a37af3"
+    },
+    {
+      "file": "TPM_P5.ddb",
+      "size": 32402,
+      "sha256": "02d405ee6d1a44891c63fc6d3aa9eae2135dd91a78f2fb39be6b3b1eedcf63cf"
+    },
+    {
+      "file": "Transmission_P5.ddb",
+      "size": 27714,
+      "sha256": "f565859daa4b104143398f8819737760fb402eb957cc7cdce749c0107d58eef6"
+    },
+    {
+      "file": "USCR_P5.ddb",
+      "size": 12750,
+      "sha256": "4782e9a9eb658f1f0624e48224b17cb3a8e43058cdedc75c20716e0f31faa121"
+    },
+    {
+      "file": "VDC_P5FHI.ddb",
+      "size": 14274,
+      "sha256": "ea8ce7601f2fd4feaa26db2a64dad432c8e0f8bcdae5d67e23b98ad5a0389a83"
+    },
+    {
+      "file": "VPNS_P5_CAN.ddb",
+      "size": 6946,
+      "sha256": "e9151cd26cc26508583a3799f7168e5c58c00abafb5251599a74368afac4487b"
+    }
+  ],
+  "limitations": [
+    "Presence on disk does not establish vehicle applicability.",
+    "No DDB entry authorizes communication or execution."
+  ]
+}
+

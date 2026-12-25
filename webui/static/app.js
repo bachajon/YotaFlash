@@ -299,12 +299,13 @@ function setLink(state, label) {
 function setBusy(on) {
   busy = on;
   vinEditButton.disabled = on;
-  ['read', 'rmodule', 'identify', 'learnengine', 'learntcm', 'transport', 'devrefresh', 'wfile', 'wpart', 'recover', 'dtcread', 'readyread', 'monstart',
+  ['read', 'rmodule', 'identify', 'learnengine', 'learntcm', 'transport', 'devrefresh', 'wfile', 'wpart', 'recover', 'dtcread', 'freezeread', 'healthread', 'readyread', 'monstart',
     'wdevice', 'wcheckdev', 'wicanfollow', 'wicanrecover', 'wicanrelease', 'wicanforget'].forEach((id) => { $(id).disabled = on; });
   if (typeof updateReadLockButton === 'function') updateReadLockButton();
   if (typeof updateReadLockHoldState === 'function') updateReadLockHoldState();
   updateConsoleLock();
   if (typeof updateDtcButtons === 'function') updateDtcButtons();
+  if (typeof updateDiagnosticButtons === 'function') updateDiagnosticButtons();
   deviceRadios().forEach((r) => { r.disabled = on || !!r.dataset.locked; });
   updateWriteButton();
 }

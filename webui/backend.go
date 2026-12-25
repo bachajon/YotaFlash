@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"github.com/bachajon/YotaFlash/internal/apppaths"
+	"github.com/bachajon/YotaFlash/internal/diagnostics"
 	"github.com/bachajon/YotaFlash/internal/ecu"
 	"github.com/bachajon/YotaFlash/internal/stockcuw"
 	"github.com/bachajon/YotaFlash/internal/vecu"
@@ -86,6 +87,9 @@ func (j *readJob) finished() bool {
 }
 
 type backend struct {
+	diagnosticLiveID     string
+	diagnosticLiveCancel context.CancelFunc
+
 	virtualOnly            bool // browser build: only the in-process simulator is available
 	host, token, transport string
 	adapter                sync.Mutex
@@ -127,17 +131,18 @@ type backend struct {
 }
 
 type input struct {
-	ExpectedVIN    *string // an explicit empty string denotes an unprogrammed ECM
-	VIN            string
-	ClearEmissions bool
-	Transport      string
-	Size           string
-	Module         string // read: engine (default) or transmission
-	Device         string // read: a WiCAN Pro's address: the read runs on the WiCAN
-	Hex            string
-	Target         string   // console: engine (default), transmission or obd
-	Codes          []string // DTCs to clear, e.g. P0171-00
-	All            bool     // clear every code
+	ExpectedVIN      *string // an explicit empty string denotes an unprogrammed ECM
+	VIN              string
+	ClearEmissions   bool
+	Transport        string
+	Size             string
+	Module           string // read: engine (default) or transmission
+	Device           string // read: a WiCAN Pro's address: the read runs on the WiCAN
+	Hex              string
+	Target           string   // console: engine (default), transmission or obd
+	Codes            []string // DTCs to clear, e.g. P0171-00
+	All              bool     // clear every code
+	ConfigurationKey int      `json:"configuration_key"` // reviewed diagnostic configuration
 }
 
 var sizes = map[string]int{"Auto": 0, "1.28M": 0x140000, "1.5M": 0x180000, "2M": 0x200000}
@@ -209,7 +214,7 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			page, _ := assets.ReadFile("static/index.html")
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			fmt.Fprint(w, strings.ReplaceAll(string(page), "{{TOKEN}}", b.token))
-		case "/static/legal.txt", "/static/app.js", "/static/console.js", "/static/dtc.js", "/static/vecu.js", "/static/tune-host.js", "/static/tunerbro/editor.js", "/static/tunerbro/editor.css",
+		case "/static/legal.txt", "/static/app.js", "/static/console.js", "/static/dtc.js", "/static/diagnostics.js", "/static/freeze.js", "/static/health.js", "/static/vecu.js", "/static/tune-host.js", "/static/tunerbro/editor.js", "/static/tunerbro/editor.css",
 			"/static/registry.js", "/static/registry.css", "/static/tunerbro/flash-shell.css", "/static/tunerbro/worker.js", "/static/tunerbro/LICENSE.txt", "/static/tunerbro/NOTICE.txt", "/static/tunerbro/preact-license.txt", "/static/tunerbro/saxes-license.txt",
 			"/static/tunerbro/xmlchars-license.txt", "/static/tunerbro/ajv-license.txt", "/static/style.css":
 			http.FileServer(http.FS(assets)).ServeHTTP(w, r)
@@ -218,6 +223,28 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		case "/api/info":
 			reply(w, 200, event{"name": "YotaFlash", "version": "Go", "sizes": []string{"Auto", "1.28M", "1.5M", "2M"},
 				"default_size": "2M", "default_transport": b.transport, "wican_virtual": b.wicanSim != "", "virtual_only": b.virtualOnly})
+		case "/api/diagnostics/catalog":
+			if !b.authorized(query.Get("token")) {
+				failure(w, 403, errors.New("invalid token"))
+				return
+			}
+			serveDiagnosticCatalog(w)
+		case "/api/diagnostics/dtc-reference":
+			if !b.authorized(query.Get("token")) {
+				failure(w, 403, errors.New("invalid token"))
+				return
+			}
+			module, id := query.Get("module"), query.Get("id")
+			if module == "" || id == "" {
+				failure(w, 400, errors.New("module and exact id are required"))
+				return
+			}
+			description, ok := diagnostics.DescribeP5DTCID(module, id)
+			if !ok {
+				failure(w, 404, errors.New("exact DTC reference not found"))
+				return
+			}
+			reply(w, 200, event{"description": description, "reference_only": true})
 		case "/api/tune/independent", "/api/tune/independent/file":
 			serveIndependentDefinition(w, r)
 		case "/api/write/status", "/api/write/stream":
@@ -389,8 +416,24 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		replyDevices(w, b.probe())
 		return
 	}
+	if r.URL.Path == "/api/diagnostics/trace-review" {
+		if !b.authorized(query.Get("token")) {
+			failure(w, 403, errors.New("invalid token"))
+			return
+		}
+		if r.Method != http.MethodPost {
+			failure(w, 405, errors.New("method not allowed"))
+			return
+		}
+		serveDiagnosticTraceReview(w, r)
+		return
+	}
 	if r.URL.Path == "/api/read/follow" {
 		b.followWiCANRead(w, query.Get("device"))
+		return
+	}
+	if r.URL.Path == "/api/diagnostics/live-stop" {
+		b.stopDiagnosticLive(w, r)
 		return
 	}
 	if r.URL.Path == "/api/read/cancel" {
@@ -497,6 +540,18 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		reply(w, 200, event{"vin": vin})
+	case "/api/diagnostics/live":
+		b.liveDiagnostics(w, r, in.Transport, in.Target)
+	case "/api/diagnostics/health":
+		b.readPowertrainFaults(w, r, in.Transport)
+	case "/api/diagnostics/snapshot":
+		b.readDiagnosticSnapshot(w, r, in.Transport)
+	case "/api/diagnostics/freeze":
+		b.readFreezeFrames(w, r, in.Transport)
+	case "/api/diagnostics/scan":
+		b.scanDiagnostics(w, r, in.Transport)
+	case "/api/diagnostics/configuration-scan":
+		b.scanDiagnosticConfiguration(w, r, in.Transport, in.ConfigurationKey)
 	case "/api/dtc/read", "/api/dtc/clear":
 		var clear [][3]byte
 		if r.URL.Path == "/api/dtc/clear" && !in.All {
@@ -539,7 +594,7 @@ func (b *backend) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			if obd == nil {
 				obd = []string{}
 			}
-			list = append(list, event{"id": d.ID(), "code": d.Code, "ftb": d.FTB, "status": d.Status, "uds": d.UDS, "obd": obd})
+			list = append(list, dtcEvent(d, obd))
 		}
 		reply(w, 200, event{"dtcs": list})
 	case "/api/readiness":

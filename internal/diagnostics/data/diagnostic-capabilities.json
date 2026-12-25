@@ -1,0 +1,12 @@
+[
+  {"key":"discovery","label":"ECU discovery and configuration","scope":"Reviewed Tacoma/P5 routes","status":"implemented","executable":true,"evidence":"Fresh bounded route checks with explicit responding, rejected, silent and transport-error states."},
+  {"key":"powertrain-dtc","label":"Engine and transmission fault read","scope":"Engine and TCM","status":"implemented","executable":true,"evidence":"Native-checked P5 19 02 lifecycle, status masks and cleanup with virtual ECU coverage."},
+  {"key":"body-dtc-reference","label":"Body-module fault vocabulary","scope":"Nine P5 body catalogs","status":"reference-only","executable":false,"evidence":"Exact DTC catalogs and offline decoder; no accepted native body request/response lifecycle."},
+  {"key":"live-engine","label":"Engine live data","scope":"27 reviewed measurements","status":"preview","executable":true,"evidence":"Native layouts, availability predicates, conversion tests and bounded cleanup."},
+  {"key":"live-transmission","label":"Transmission live data","scope":"8 reviewed measurements","status":"preview","executable":true,"evidence":"Separate ECT catalog and synthetic/native comparison with bounded sampling."},
+  {"key":"live-body","label":"Body-module live data","scope":"Nine P5 body catalogs","status":"unverified","executable":false,"evidence":"Database rows exist, but native routes, sessions, requests and cleanup are not captured."},
+  {"key":"freeze-frames","label":"Freeze-frame data","scope":"Engine P5 reviewed paths","status":"preview","executable":true,"evidence":"DTC-linked and numbered fallback decoders with separate snapshot/live IDs."},
+  {"key":"active-tests","label":"Active tests and routines","scope":"Engine/ECT reference tables","status":"reference-only","executable":false,"evidence":"Routine tables and controller findings are browsable; complete lifecycle bytes remain unverified."},
+  {"key":"utilities","label":"Utilities and learned-value resets","scope":"Engine and TCM","status":"implemented","executable":true,"evidence":"Reviewed reset routines with bounded polling, cancellation and default-session cleanup."},
+  {"key":"customization","label":"Customization and settings","scope":"Vehicle/module settings","status":"reference-only","executable":false,"evidence":"Human-readable settings and applicability references; write semantics are not established."}
+]

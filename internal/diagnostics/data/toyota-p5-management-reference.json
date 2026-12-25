@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "executable": false,
+  "source_file": "Toyota.ddb",
+  "source_sha256": "63ee18391421a7b02996eef282bc8ea3251889981d9cf9e1722e89f4952cb19e",
+  "source_total_ecu_categories": 2002,
+  "source_p5_category_count": 366,
+  "scope": "P5 ECU-category records selected from the manufacturer database. Names and database associations are references only; no route or request is implied.",
+  "categories": [
+    {"ecu_number": 372, "name": "Engine", "database_file": "Engine_P5.ddb", "label_id": 30760, "protocol_code": 20},
+    {"ecu_number": 409, "name": "Combination Meter", "database_file": "Meter_P5.ddb", "label_id": 30642, "protocol_code": 20},
+    {"ecu_number": 435, "name": "Brake/EPB", "database_file": "ABS_P5.ddb", "label_id": 126970, "protocol_code": 20},
+    {"ecu_number": 443, "name": "Central Gateway", "database_file": "CentralGW_P5.ddb", "label_id": 81270, "protocol_code": 20},
+    {"ecu_number": 444, "name": "SRS Airbag", "database_file": "A_B_CAN_P5.ddb", "label_id": 30617, "protocol_code": 20},
+    {"ecu_number": 445, "name": "Steering Angle Sensor", "database_file": "StrAngleSnsr_P5.ddb", "label_id": 98778, "protocol_code": 20},
+    {"ecu_number": 449, "name": "Main Body", "database_file": "JBUnity_P5.ddb", "label_id": 30673, "protocol_code": 20},
+    {"ecu_number": 450, "name": "Air Conditioner", "database_file": "A_C_P5.ddb", "label_id": 30641, "protocol_code": 20},
+    {"ecu_number": 454, "name": "Power Source Control", "database_file": "PSC_P5.ddb", "label_id": 30611, "protocol_code": 20},
+    {"ecu_number": 455, "name": "Remote Engine Starter", "database_file": "", "label_id": 30746, "protocol_code": 20},
+    {"ecu_number": 456, "name": "Engine and Transmission", "database_file": "", "label_id": 128599, "protocol_code": 20},
+    {"ecu_number": 466, "name": "Brake Booster", "database_file": "Brk_Bst_P5.ddb", "label_id": 130882, "protocol_code": 20},
+    {"ecu_number": 485, "name": "Electric Parking Brake", "database_file": "EPB_P5.ddb", "label_id": 30719, "protocol_code": 20}
+  ],
+  "limitations": [
+    "This is a selected P5 reference subset, not a complete vehicle configuration resolver.",
+    "ECU numbers are database identities and are not CAN addresses.",
+    "No record authorizes probing, writing, clearing, or active-test execution."
+  ]
+}

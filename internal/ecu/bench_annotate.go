@@ -174,8 +174,14 @@ func describeUDSReply(d []byte) string {
 			return fmt.Sprintf("%s %02X positive (%s session)", name, d[1], sessions[d[1]&0x7f])
 		}
 	case 0x59:
-		if len(d) >= 3 {
+		if len(d) >= 3 && d[1] == 2 && (len(d)-3)%4 == 0 {
 			return fmt.Sprintf("%s: %d codes", name, (len(d)-3)/4)
+		}
+		if len(d) >= 2 && d[1] == 3 && (len(d)-2)%4 == 0 {
+			return fmt.Sprintf("%s: %d snapshot references", name, (len(d)-2)/4)
+		}
+		if len(d) >= 6 && d[1] == 4 {
+			return fmt.Sprintf("%s: snapshot data for DTC %02X%02X%02X, status %02X", name, d[2], d[3], d[4], d[5])
 		}
 	case 0x62:
 		if len(d) >= 3 {

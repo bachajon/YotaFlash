@@ -1,0 +1,3493 @@
+{
+  "schema_version": 1,
+  "executable": false,
+  "source_sha256": "f53c9184adde2096ea180c61daf81a5e9dfe3ad49338435b1a13df9c3c267099",
+  "expanded_strings_sha256": "3bc43ea0e5ddea12014cdc279a955b46f3ab8d994e36105f53e9553e1e7d0422",
+  "variables_source_sha256": null,
+  "scope": "Shared P5 ECU database; not vehicle-specific support.",
+  "limitations": [
+    "Support must be established from live data-ID, length and conditional checks.",
+    "Physical coefficients are defaults; ECU-reported scaling can override them.",
+    "Display-pattern rows preserve labels and values; runtime selection, exceptions, special numeric formats and overrides need separate validation.",
+    "Source rows preserve variants; a key or a name need not identify one row."
+  ],
+  "signals": [
+    {
+      "source_row": 0,
+      "signal_key": 1,
+      "label_id": 103362,
+      "name": "Total Distance Traveled - Unit",
+      "data_id": 259,
+      "first_bit": 0,
+      "last_bit": 7,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 1,
+          "support_mode": 0,
+          "raw_record": "0000030100000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 2,
+      "display_pattern_variants": [
+        {
+          "source_row": 1,
+          "label_id": 103449,
+          "name": "km",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "199401000100000000000000020001000000000000000100"
+        },
+        {
+          "source_row": 2,
+          "label_id": 103450,
+          "name": "mile",
+          "value": 2,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "1A9401000200000000000000020002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 2,
+      "raw_record": "010000000100000000000000020000000100000000000000C293010005EF00004300000001000000000001000000070002000200000003010304010000000000"
+    },
+    {
+      "source_row": 1,
+      "signal_key": 2,
+      "label_id": 8632,
+      "name": "Total Distance Traveled",
+      "data_id": 259,
+      "first_bit": 8,
+      "last_bit": 31,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 1,
+          "support_mode": 0,
+          "raw_record": "0000030100000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 0,
+      "display_pattern_variants": [],
+      "display_pattern_resolution": "none",
+      "sort_key": 1,
+      "raw_record": "000000003F420F00000000003F420F000000000000000000B8210000DEEE000043000000020000000000010008001F0001000000000003010304020000000000"
+    },
+    {
+      "source_row": 2,
+      "signal_key": 101,
+      "label_id": 2352,
+      "name": "Engine Speed",
+      "data_id": 4098,
+      "first_bit": 0,
+      "last_bit": 15,
+      "physical_key": 2,
+      "physical_variants": [
+        {
+          "source_row": 1,
+          "multiplier": 25,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 2,
+          "unit_key": 93,
+          "unit_variants": [
+            {
+              "source_row": 1,
+              "label_id": 147,
+              "name": "rpm",
+              "raw_record": "930000005D00000000000000"
+            }
+          ],
+          "raw_record": "19000000010000000000000002005D000000000000020000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 9,
+          "support_mode": 0,
+          "raw_record": "0000021000000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 0,
+      "display_pattern_variants": [],
+      "display_pattern_resolution": "none",
+      "sort_key": 200,
+      "raw_record": "00000000E7FF180000000000FFFF0000000000000000000030090000D50E000041000000650000000000020000000F00C8000000000002100000020000000000"
+    },
+    {
+      "source_row": 3,
+      "signal_key": 201,
+      "label_id": 132847,
+      "name": "Push Start Switch 1",
+      "data_id": 4097,
+      "first_bit": 8,
+      "last_bit": 8,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 8,
+          "support_mode": 1,
+          "raw_record": "0000011000000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 3,
+      "display_pattern_variants": [
+        {
+          "source_row": 3,
+          "label_id": 25454,
+          "name": "OFF",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "6E6300000000000000000000030001000000000000000100"
+        },
+        {
+          "source_row": 4,
+          "label_id": 25518,
+          "name": "ON",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AE6300000100000000000000030002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 100,
+      "raw_record": "000000000100000000000000010000000000000000000000EF060200A01A010041000000C9000000000001000800080064000300000001100000010000000000"
+    },
+    {
+      "source_row": 4,
+      "signal_key": 202,
+      "label_id": 132848,
+      "name": "Push Start Switch 2",
+      "data_id": 4097,
+      "first_bit": 9,
+      "last_bit": 9,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 8,
+          "support_mode": 1,
+          "raw_record": "0000011000000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 3,
+      "display_pattern_variants": [
+        {
+          "source_row": 3,
+          "label_id": 25454,
+          "name": "OFF",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "6E6300000000000000000000030001000000000000000100"
+        },
+        {
+          "source_row": 4,
+          "label_id": 25518,
+          "name": "ON",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AE6300000100000000000000030002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 110,
+      "raw_record": "000000000100000000000000010000000000000000000000F0060200A11A010041000000CA00000000000100090009006E000300000001100000010000000000"
+    },
+    {
+      "source_row": 5,
+      "signal_key": 203,
+      "label_id": 132849,
+      "name": "Push Start Switch 3",
+      "data_id": 4097,
+      "first_bit": 10,
+      "last_bit": 10,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 8,
+          "support_mode": 1,
+          "raw_record": "0000011000000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 3,
+      "display_pattern_variants": [
+        {
+          "source_row": 3,
+          "label_id": 25454,
+          "name": "OFF",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "6E6300000000000000000000030001000000000000000100"
+        },
+        {
+          "source_row": 4,
+          "label_id": 25518,
+          "name": "ON",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AE6300000100000000000000030002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 120,
+      "raw_record": "000000000100000000000000010000000000000000000000F1060200A21A010041000000CB000000000001000A000A0078000300000001100000010000000000"
+    },
+    {
+      "source_row": 6,
+      "signal_key": 204,
+      "label_id": 132916,
+      "name": "Steering Unlock Switch",
+      "data_id": 4097,
+      "first_bit": 12,
+      "last_bit": 12,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 8,
+          "support_mode": 1,
+          "raw_record": "0000011000000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 3,
+      "display_pattern_variants": [
+        {
+          "source_row": 3,
+          "label_id": 25454,
+          "name": "OFF",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "6E6300000000000000000000030001000000000000000100"
+        },
+        {
+          "source_row": 4,
+          "label_id": 25518,
+          "name": "ON",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AE6300000100000000000000030002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 130,
+      "raw_record": "00000000010000000000000001000000000000000000000034070200E51A010041000000CC000000000001000C000C0082000300000001100000010000000000"
+    },
+    {
+      "source_row": 7,
+      "signal_key": 205,
+      "label_id": 2964,
+      "name": "Shift P Signal",
+      "data_id": 4097,
+      "first_bit": 13,
+      "last_bit": 13,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 8,
+          "support_mode": 1,
+          "raw_record": "0000011000000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 3,
+      "display_pattern_variants": [
+        {
+          "source_row": 3,
+          "label_id": 25454,
+          "name": "OFF",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "6E6300000000000000000000030001000000000000000100"
+        },
+        {
+          "source_row": 4,
+          "label_id": 25518,
+          "name": "ON",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AE6300000100000000000000030002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 140,
+      "raw_record": "000000000100000000000000010000000000000000000000940B00007619010041000000CD000000000001000D000D008C000300000001100000010000000000"
+    },
+    {
+      "source_row": 8,
+      "signal_key": 206,
+      "label_id": 43757,
+      "name": "Stop Light Switch",
+      "data_id": 4097,
+      "first_bit": 14,
+      "last_bit": 14,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 8,
+          "support_mode": 1,
+          "raw_record": "0000011000000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 3,
+      "display_pattern_variants": [
+        {
+          "source_row": 3,
+          "label_id": 25454,
+          "name": "OFF",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "6E6300000000000000000000030001000000000000000100"
+        },
+        {
+          "source_row": 4,
+          "label_id": 25518,
+          "name": "ON",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AE6300000100000000000000030002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 150,
+      "raw_record": "000000000100000000000000010000000000000000000000EDAA0000010B010041000000CE000000000001000E000E0096000300000001100000010000000000"
+    },
+    {
+      "source_row": 9,
+      "signal_key": 207,
+      "label_id": 132812,
+      "name": "Neutral Switch / Clutch Switch",
+      "data_id": 4097,
+      "first_bit": 15,
+      "last_bit": 15,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 8,
+          "support_mode": 1,
+          "raw_record": "0000011000000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 3,
+      "display_pattern_variants": [
+        {
+          "source_row": 3,
+          "label_id": 25454,
+          "name": "OFF",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "6E6300000000000000000000030001000000000000000100"
+        },
+        {
+          "source_row": 4,
+          "label_id": 25518,
+          "name": "ON",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AE6300000100000000000000030002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 160,
+      "raw_record": "000000000100000000000000010000000000000000000000CC0602007D1A010041000000CF000000000001000F000F00A0000300000001100000010000000000"
+    },
+    {
+      "source_row": 10,
+      "signal_key": 301,
+      "label_id": 132768,
+      "name": "IGP Relay Circuit (Outside) Monitor",
+      "data_id": 4099,
+      "first_bit": 8,
+      "last_bit": 8,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 10,
+          "support_mode": 1,
+          "raw_record": "0000031000000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 3,
+      "display_pattern_variants": [
+        {
+          "source_row": 3,
+          "label_id": 25454,
+          "name": "OFF",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "6E6300000000000000000000030001000000000000000100"
+        },
+        {
+          "source_row": 4,
+          "label_id": 25518,
+          "name": "ON",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AE6300000100000000000000030002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 300,
+      "raw_record": "000000000100000000000000010000000000000000000000A0060200511A0100410000002D01000000000100080008002C010300000003100000010000000000"
+    },
+    {
+      "source_row": 11,
+      "signal_key": 302,
+      "label_id": 132766,
+      "name": "IGP Relay Circuit (Inside) Monitor",
+      "data_id": 4099,
+      "first_bit": 9,
+      "last_bit": 9,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 10,
+          "support_mode": 1,
+          "raw_record": "0000031000000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 3,
+      "display_pattern_variants": [
+        {
+          "source_row": 3,
+          "label_id": 25454,
+          "name": "OFF",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "6E6300000000000000000000030001000000000000000100"
+        },
+        {
+          "source_row": 4,
+          "label_id": 25518,
+          "name": "ON",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AE6300000100000000000000030002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 310,
+      "raw_record": "0000000001000000000000000100000000000000000000009E0602004F1A0100410000002E010000000001000900090036010300000003100000010000000000"
+    },
+    {
+      "source_row": 12,
+      "signal_key": 303,
+      "label_id": 132773,
+      "name": "IGR Relay Circuit (Outside) Monitor",
+      "data_id": 4099,
+      "first_bit": 10,
+      "last_bit": 10,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 10,
+          "support_mode": 1,
+          "raw_record": "0000031000000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 3,
+      "display_pattern_variants": [
+        {
+          "source_row": 3,
+          "label_id": 25454,
+          "name": "OFF",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "6E6300000000000000000000030001000000000000000100"
+        },
+        {
+          "source_row": 4,
+          "label_id": 25518,
+          "name": "ON",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AE6300000100000000000000030002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 320,
+      "raw_record": "000000000100000000000000010000000000000000000000A5060200561A0100410000002F010000000001000A000A0040010300000003100000010000000000"
+    },
+    {
+      "source_row": 13,
+      "signal_key": 304,
+      "label_id": 132771,
+      "name": "IGR Relay Circuit (Inside) Monitor",
+      "data_id": 4099,
+      "first_bit": 11,
+      "last_bit": 11,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 10,
+          "support_mode": 1,
+          "raw_record": "0000031000000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 3,
+      "display_pattern_variants": [
+        {
+          "source_row": 3,
+          "label_id": 25454,
+          "name": "OFF",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "6E6300000000000000000000030001000000000000000100"
+        },
+        {
+          "source_row": 4,
+          "label_id": 25518,
+          "name": "ON",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AE6300000100000000000000030002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 330,
+      "raw_record": "000000000100000000000000010000000000000000000000A3060200541A01004100000030010000000001000B000B004A010300000003100000010000000000"
+    },
+    {
+      "source_row": 14,
+      "signal_key": 305,
+      "label_id": 132765,
+      "name": "IGP Hold Circuit Monitor",
+      "data_id": 4099,
+      "first_bit": 12,
+      "last_bit": 12,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 10,
+          "support_mode": 1,
+          "raw_record": "0000031000000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 3,
+      "display_pattern_variants": [
+        {
+          "source_row": 3,
+          "label_id": 25454,
+          "name": "OFF",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "6E6300000000000000000000030001000000000000000100"
+        },
+        {
+          "source_row": 4,
+          "label_id": 25518,
+          "name": "ON",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AE6300000100000000000000030002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 340,
+      "raw_record": "0000000001000000000000000100000000000000000000009D0602004E1A01004100000031010000000001000C000C0054010300000003100000010000000000"
+    },
+    {
+      "source_row": 15,
+      "signal_key": 306,
+      "label_id": 132664,
+      "name": "ACC Relay Monitor",
+      "data_id": 4099,
+      "first_bit": 24,
+      "last_bit": 24,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 10,
+          "support_mode": 1,
+          "raw_record": "0000031000000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 3,
+      "display_pattern_variants": [
+        {
+          "source_row": 3,
+          "label_id": 25454,
+          "name": "OFF",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "6E6300000000000000000000030001000000000000000100"
+        },
+        {
+          "source_row": 4,
+          "label_id": 25518,
+          "name": "ON",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AE6300000100000000000000030002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 350,
+      "raw_record": "00000000010000000000000001000000000000000000000038060200E9190100410000003201000000000100180018005E010300000003100000010000000000"
+    },
+    {
+      "source_row": 16,
+      "signal_key": 307,
+      "label_id": 132762,
+      "name": "IGB Relay Monitor",
+      "data_id": 4099,
+      "first_bit": 25,
+      "last_bit": 25,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 10,
+          "support_mode": 1,
+          "raw_record": "0000031000000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 3,
+      "display_pattern_variants": [
+        {
+          "source_row": 3,
+          "label_id": 25454,
+          "name": "OFF",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "6E6300000000000000000000030001000000000000000100"
+        },
+        {
+          "source_row": 4,
+          "label_id": 25518,
+          "name": "ON",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AE6300000100000000000000030002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 360,
+      "raw_record": "0000000001000000000000000100000000000000000000009A0602004B1A01004100000033010000000001001900190068010300000003100000010000000000"
+    },
+    {
+      "source_row": 17,
+      "signal_key": 401,
+      "label_id": 132703,
+      "name": "Engine Driving Condition (Line)",
+      "data_id": 4100,
+      "first_bit": 8,
+      "last_bit": 8,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 11,
+          "support_mode": 1,
+          "raw_record": "0000041000000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 16,
+      "display_pattern_variants": [
+        {
+          "source_row": 192,
+          "label_id": 25578,
+          "name": "Stop",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "EA6300000000000000000000100001000000000000000100"
+        },
+        {
+          "source_row": 193,
+          "label_id": 133048,
+          "name": "Driving",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "B80702000100000000000000100002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 400,
+      "raw_record": "0000000001000000000000000100000000000000000000005F060200101A01004100000091010000000001000800080090011000000004100000010000000000"
+    },
+    {
+      "source_row": 18,
+      "signal_key": 402,
+      "label_id": 132935,
+      "name": "Vehicle Running Condition (Line)",
+      "data_id": 4100,
+      "first_bit": 9,
+      "last_bit": 9,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 11,
+          "support_mode": 1,
+          "raw_record": "0000041000000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 17,
+      "display_pattern_variants": [
+        {
+          "source_row": 194,
+          "label_id": 83658,
+          "name": "Stop",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "CA4601000000000000000000110001000000000000000100"
+        },
+        {
+          "source_row": 195,
+          "label_id": 133068,
+          "name": "Running",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "CC0702000100000000000000110002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 410,
+      "raw_record": "00000000010000000000000001000000000000000000000047070200F81A0100410000009201000000000100090009009A011100000004100000010000000000"
+    },
+    {
+      "source_row": 19,
+      "signal_key": 403,
+      "label_id": 132761,
+      "name": "IGB Output Condition",
+      "data_id": 4100,
+      "first_bit": 24,
+      "last_bit": 24,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 11,
+          "support_mode": 1,
+          "raw_record": "0000041000000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 3,
+      "display_pattern_variants": [
+        {
+          "source_row": 3,
+          "label_id": 25454,
+          "name": "OFF",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "6E6300000000000000000000030001000000000000000100"
+        },
+        {
+          "source_row": 4,
+          "label_id": 25518,
+          "name": "ON",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AE6300000100000000000000030002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 420,
+      "raw_record": "000000000100000000000000010000000000000000000000990602004A1A010041000000930100000000010018001800A4010300000004100000010000000000"
+    },
+    {
+      "source_row": 20,
+      "signal_key": 404,
+      "label_id": 132763,
+      "name": "IGBD Condition",
+      "data_id": 4100,
+      "first_bit": 25,
+      "last_bit": 25,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 11,
+          "support_mode": 1,
+          "raw_record": "0000041000000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 3,
+      "display_pattern_variants": [
+        {
+          "source_row": 3,
+          "label_id": 25454,
+          "name": "OFF",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "6E6300000000000000000000030001000000000000000100"
+        },
+        {
+          "source_row": 4,
+          "label_id": 25518,
+          "name": "ON",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AE6300000100000000000000030002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 430,
+      "raw_record": "0000000001000000000000000100000000000000000000009B0602004C1A010041000000940100000000010019001900AE010300000004100000010000000000"
+    },
+    {
+      "source_row": 21,
+      "signal_key": 405,
+      "label_id": 3951,
+      "name": "Power Supply Condition",
+      "data_id": 4101,
+      "first_bit": 4,
+      "last_bit": 7,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 12,
+          "support_mode": 0,
+          "raw_record": "0000051000000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 18,
+      "display_pattern_variants": [
+        {
+          "source_row": 196,
+          "label_id": 25454,
+          "name": "OFF",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "6E6300000000000000000000120001000000000000000100"
+        },
+        {
+          "source_row": 197,
+          "label_id": 26999,
+          "name": "ACC ON",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "776900000100000000000000120002000000000000000100"
+        },
+        {
+          "source_row": 198,
+          "label_id": 130237,
+          "name": "IGR ON",
+          "value": 3,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "BDFC01000300000000000000120003000000000000000100"
+        },
+        {
+          "source_row": 199,
+          "label_id": 130236,
+          "name": "IGP ON",
+          "value": 7,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "BCFC01000700000000000000120004000000000000000100"
+        },
+        {
+          "source_row": 200,
+          "label_id": 133084,
+          "name": "Starter ON",
+          "value": 15,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "DC0702000F00000000000000120005000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 440,
+      "raw_record": "000000000F000000000000000F00000000000000000000006F0F00007719010041000000950100000000010004000700B8011200000005100000010000000000"
+    },
+    {
+      "source_row": 22,
+      "signal_key": 451,
+      "label_id": 132909,
+      "name": "Shift P Signal Condition (Line)",
+      "data_id": 4102,
+      "first_bit": 5,
+      "last_bit": 7,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 13,
+          "support_mode": 0,
+          "raw_record": "0000061000000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 19,
+      "display_pattern_variants": [
+        {
+          "source_row": 201,
+          "label_id": 133080,
+          "name": "Shift P",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "D80702000100000000000000130001000000000000000100"
+        },
+        {
+          "source_row": 202,
+          "label_id": 133058,
+          "name": "Other than shift P",
+          "value": 2,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "C20702000200000000000000130002000000000000000100"
+        },
+        {
+          "source_row": 203,
+          "label_id": 133079,
+          "name": "Shift N",
+          "value": 3,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "D70702000300000000000000130003000000000000000100"
+        },
+        {
+          "source_row": 204,
+          "label_id": 133057,
+          "name": "Other than shift P/N",
+          "value": 4,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "C10702000400000000000000130004000000000000000100"
+        },
+        {
+          "source_row": 205,
+          "label_id": 28119,
+          "name": "Unknown",
+          "value": 7,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "D76D00000700000000000000130005000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 500,
+      "raw_record": "0100000006000000000000000700000001000000000000002D070200DE1A010041000000C30100000000010005000700F4011300000006100000010000000000"
+    },
+    {
+      "source_row": 23,
+      "signal_key": 501,
+      "label_id": 5911,
+      "name": "Powertrain Type",
+      "data_id": 4103,
+      "first_bit": 0,
+      "last_bit": 7,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 14,
+          "support_mode": 0,
+          "raw_record": "0000071000000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 23,
+      "display_pattern_variants": [
+        {
+          "source_row": 219,
+          "label_id": 133047,
+          "name": "Cnv-MT",
+          "value": 16,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "B70702001000000000000000170001000000000000000100"
+        },
+        {
+          "source_row": 220,
+          "label_id": 133045,
+          "name": "Cnv-AT",
+          "value": 17,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "B50702001100000000000000170002000000000000000100"
+        },
+        {
+          "source_row": 221,
+          "label_id": 133046,
+          "name": "Cnv-MMT",
+          "value": 19,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "B60702001300000000000000170003000000000000000100"
+        },
+        {
+          "source_row": 222,
+          "label_id": 28752,
+          "name": "S&S-MT",
+          "value": 32,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "507000002000000000000000170004000000000000000100"
+        },
+        {
+          "source_row": 223,
+          "label_id": 28753,
+          "name": "S&S-AT",
+          "value": 33,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "517000002100000000000000170005000000000000000100"
+        },
+        {
+          "source_row": 224,
+          "label_id": 28754,
+          "name": "S&S-MMT",
+          "value": 35,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "527000002300000000000000170006000000000000000100"
+        },
+        {
+          "source_row": 225,
+          "label_id": 133052,
+          "name": "HV/FCHV-AT",
+          "value": 53,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "BC0702003500000000000000170007000000000000000100"
+        },
+        {
+          "source_row": 226,
+          "label_id": 133059,
+          "name": "PHV/EV-AT",
+          "value": 69,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "C30702004500000000000000170008000000000000000100"
+        },
+        {
+          "source_row": 227,
+          "label_id": 182885,
+          "name": "BEV-AT",
+          "value": 85,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "65CA02005500000000000000170009000000000000000100"
+        },
+        {
+          "source_row": 228,
+          "label_id": 133040,
+          "name": "1Motor HV-AT",
+          "value": 101,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "B0070200650000000000000017000A000000000000000100"
+        },
+        {
+          "source_row": 229,
+          "label_id": 182893,
+          "name": "Mild HEV-AT",
+          "value": 133,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "6DCA0200850000000000000017000B000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 600,
+      "raw_record": "100000008500000010000000850000001000000000000000171700007A19010041000000F5010000000001000000070058021700000007100000010000000000"
+    },
+    {
+      "source_row": 24,
+      "signal_key": 601,
+      "label_id": 132910,
+      "name": "Shift P Signal Mismatch",
+      "data_id": 4104,
+      "first_bit": 8,
+      "last_bit": 8,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 15,
+          "support_mode": 1,
+          "raw_record": "0000081000000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 21,
+      "display_pattern_variants": [
+        {
+          "source_row": 215,
+          "label_id": 37036,
+          "name": "Not Detected",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AC9000000000000000000000150001000000000000000100"
+        },
+        {
+          "source_row": 216,
+          "label_id": 37035,
+          "name": "Detected",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AB9000000100000000000000150002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 700,
+      "raw_record": "0000000001000000000000000100000000000000000000002E070200DF1A010041000000590200000000010008000800BC021500000008100000010000000000"
+    },
+    {
+      "source_row": 25,
+      "signal_key": 602,
+      "label_id": 132915,
+      "name": "Steering Lock - Unlock Time Out",
+      "data_id": 4104,
+      "first_bit": 9,
+      "last_bit": 9,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 15,
+          "support_mode": 1,
+          "raw_record": "0000081000000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 21,
+      "display_pattern_variants": [
+        {
+          "source_row": 215,
+          "label_id": 37036,
+          "name": "Not Detected",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AC9000000000000000000000150001000000000000000100"
+        },
+        {
+          "source_row": 216,
+          "label_id": 37035,
+          "name": "Detected",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AB9000000100000000000000150002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 710,
+      "raw_record": "00000000010000000000000001000000000000000000000033070200E41A0100410000005A0200000000010009000900C6021500000008100000010000000000"
+    },
+    {
+      "source_row": 26,
+      "signal_key": 603,
+      "label_id": 132780,
+      "name": "Key Certification Time Out",
+      "data_id": 4104,
+      "first_bit": 10,
+      "last_bit": 10,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 15,
+          "support_mode": 1,
+          "raw_record": "0000081000000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 21,
+      "display_pattern_variants": [
+        {
+          "source_row": 215,
+          "label_id": 37036,
+          "name": "Not Detected",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AC9000000000000000000000150001000000000000000100"
+        },
+        {
+          "source_row": 216,
+          "label_id": 37035,
+          "name": "Detected",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AB9000000100000000000000150002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 720,
+      "raw_record": "000000000100000000000000010000000000000000000000AC0602005D1A0100410000005B020000000001000A000A00D0021500000008100000010000000000"
+    },
+    {
+      "source_row": 27,
+      "signal_key": 604,
+      "label_id": 132772,
+      "name": "IGR Relay Circuit (Outside) Malfunction",
+      "data_id": 4104,
+      "first_bit": 11,
+      "last_bit": 11,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 15,
+          "support_mode": 1,
+          "raw_record": "0000081000000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 21,
+      "display_pattern_variants": [
+        {
+          "source_row": 215,
+          "label_id": 37036,
+          "name": "Not Detected",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AC9000000000000000000000150001000000000000000100"
+        },
+        {
+          "source_row": 216,
+          "label_id": 37035,
+          "name": "Detected",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AB9000000100000000000000150002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 730,
+      "raw_record": "000000000100000000000000010000000000000000000000A4060200551A0100410000005C020000000001000B000B00DA021500000008100000010000000000"
+    },
+    {
+      "source_row": 28,
+      "signal_key": 605,
+      "label_id": 132767,
+      "name": "IGP Relay Circuit (Outside) Malfunction",
+      "data_id": 4104,
+      "first_bit": 12,
+      "last_bit": 12,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 15,
+          "support_mode": 1,
+          "raw_record": "0000081000000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 21,
+      "display_pattern_variants": [
+        {
+          "source_row": 215,
+          "label_id": 37036,
+          "name": "Not Detected",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AC9000000000000000000000150001000000000000000100"
+        },
+        {
+          "source_row": 216,
+          "label_id": 37035,
+          "name": "Detected",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AB9000000100000000000000150002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 740,
+      "raw_record": "0000000001000000000000000100000000000000000000009F060200501A0100410000005D020000000001000C000C00E4021500000008100000010000000000"
+    },
+    {
+      "source_row": 29,
+      "signal_key": 701,
+      "label_id": 132912,
+      "name": "Starter Relay Driving Request (Starting Control)",
+      "data_id": 4105,
+      "first_bit": 8,
+      "last_bit": 8,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 16,
+          "support_mode": 1,
+          "raw_record": "0000091000000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 3,
+      "display_pattern_variants": [
+        {
+          "source_row": 3,
+          "label_id": 25454,
+          "name": "OFF",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "6E6300000000000000000000030001000000000000000100"
+        },
+        {
+          "source_row": 4,
+          "label_id": 25518,
+          "name": "ON",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AE6300000100000000000000030002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 800,
+      "raw_record": "00000000010000000000000001000000000000000000000030070200E11A010041000000BD020000000001000800080020030300000009100000010000000000"
+    },
+    {
+      "source_row": 30,
+      "signal_key": 702,
+      "label_id": 5902,
+      "name": "Starter Relay",
+      "data_id": 4105,
+      "first_bit": 9,
+      "last_bit": 9,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 16,
+          "support_mode": 1,
+          "raw_record": "0000091000000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 3,
+      "display_pattern_variants": [
+        {
+          "source_row": 3,
+          "label_id": 25454,
+          "name": "OFF",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "6E6300000000000000000000030001000000000000000100"
+        },
+        {
+          "source_row": 4,
+          "label_id": 25518,
+          "name": "ON",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AE6300000100000000000000030002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 810,
+      "raw_record": "0000000001000000000000000100000000000000000000000E1700007919010041000000BE02000000000100090009002A030300000009100000010000000000"
+    },
+    {
+      "source_row": 31,
+      "signal_key": 703,
+      "label_id": 132911,
+      "name": "Shift P/N (Starting Control)",
+      "data_id": 4105,
+      "first_bit": 10,
+      "last_bit": 10,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 16,
+          "support_mode": 1,
+          "raw_record": "0000091000000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 3,
+      "display_pattern_variants": [
+        {
+          "source_row": 3,
+          "label_id": 25454,
+          "name": "OFF",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "6E6300000000000000000000030001000000000000000100"
+        },
+        {
+          "source_row": 4,
+          "label_id": 25518,
+          "name": "ON",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AE6300000100000000000000030002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 820,
+      "raw_record": "0000000001000000000000000100000000000000000000002F070200E01A010041000000BF020000000001000A000A0034030300000009100000010000000000"
+    },
+    {
+      "source_row": 32,
+      "signal_key": 801,
+      "label_id": 132666,
+      "name": "Accessory Mode (ACC) Transition",
+      "data_id": 8193,
+      "first_bit": 8,
+      "last_bit": 8,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 18,
+          "support_mode": 1,
+          "raw_record": "0000012000000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 22,
+      "display_pattern_variants": [
+        {
+          "source_row": 217,
+          "label_id": 45006,
+          "name": "Invalid",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "CEAF00000000000000000000160001000000000000000100"
+        },
+        {
+          "source_row": 218,
+          "label_id": 26052,
+          "name": "Valid",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "C46500000100000000000000160002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 830,
+      "raw_record": "0000000001000000000000000100000000000000000000003A060200EB190100410000002103000000000100080008003E031600000001200000010200000000"
+    },
+    {
+      "source_row": 33,
+      "signal_key": 802,
+      "label_id": 132671,
+      "name": "Auto Power OFF Cancel Mode",
+      "data_id": 8193,
+      "first_bit": 9,
+      "last_bit": 9,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 18,
+          "support_mode": 1,
+          "raw_record": "0000012000000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 3,
+      "display_pattern_variants": [
+        {
+          "source_row": 3,
+          "label_id": 25454,
+          "name": "OFF",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "6E6300000000000000000000030001000000000000000100"
+        },
+        {
+          "source_row": 4,
+          "label_id": 25518,
+          "name": "ON",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AE6300000100000000000000030002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 840,
+      "raw_record": "0000000001000000000000000100000000000000000000003F060200F01901004100000022030000000001000900090048030300000001200000010000000000"
+    },
+    {
+      "source_row": 34,
+      "signal_key": 901,
+      "label_id": 129932,
+      "name": "Shift P Signal(History)",
+      "data_id": 8449,
+      "first_bit": 13,
+      "last_bit": 13,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 19,
+          "support_mode": 1,
+          "raw_record": "0000012100000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 11,
+      "display_pattern_variants": [
+        {
+          "source_row": 32,
+          "label_id": 130240,
+          "name": "Not exist",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "C0FC010000000000000000000B0001000000000000000100"
+        },
+        {
+          "source_row": 33,
+          "label_id": 28480,
+          "name": "Exist",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "406F000001000000000000000B0002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 901,
+      "raw_record": "0000000001000000000000000100000000000000000000008CFB0100DA1401004100000085030000000001000D000D0085030B00000001210000010200000000"
+    },
+    {
+      "source_row": 35,
+      "signal_key": 902,
+      "label_id": 129796,
+      "name": "ACC Cut Demand Signal Input(History)",
+      "data_id": 8449,
+      "first_bit": 14,
+      "last_bit": 14,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 19,
+          "support_mode": 1,
+          "raw_record": "0000012100000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 11,
+      "display_pattern_variants": [
+        {
+          "source_row": 32,
+          "label_id": 130240,
+          "name": "Not exist",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "C0FC010000000000000000000B0001000000000000000100"
+        },
+        {
+          "source_row": 33,
+          "label_id": 28480,
+          "name": "Exist",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "406F000001000000000000000B0002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 902,
+      "raw_record": "00000000010000000000000001000000000000000000000004FB0100521401004100000086030000000001000E000E0086030B00000001210000010200000000"
+    },
+    {
+      "source_row": 36,
+      "signal_key": 903,
+      "label_id": 129867,
+      "name": "Neutral SW/ Clutch SW(History)",
+      "data_id": 8449,
+      "first_bit": 15,
+      "last_bit": 15,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 19,
+          "support_mode": 1,
+          "raw_record": "0000012100000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 11,
+      "display_pattern_variants": [
+        {
+          "source_row": 32,
+          "label_id": 130240,
+          "name": "Not exist",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "C0FC010000000000000000000B0001000000000000000100"
+        },
+        {
+          "source_row": 33,
+          "label_id": 28480,
+          "name": "Exist",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "406F000001000000000000000B0002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 903,
+      "raw_record": "0000000001000000000000000100000000000000000000004BFB0100991401004100000087030000000001000F000F0087030B00000001210000010200000000"
+    },
+    {
+      "source_row": 37,
+      "signal_key": 904,
+      "label_id": 132666,
+      "name": "Accessory Mode (ACC) Transition",
+      "data_id": 8193,
+      "first_bit": 11,
+      "last_bit": 11,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 18,
+          "support_mode": 1,
+          "raw_record": "0000012000000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 22,
+      "display_pattern_variants": [
+        {
+          "source_row": 217,
+          "label_id": 45006,
+          "name": "Invalid",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "CEAF00000000000000000000160001000000000000000100"
+        },
+        {
+          "source_row": 218,
+          "label_id": 26052,
+          "name": "Valid",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "C46500000100000000000000160002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 841,
+      "raw_record": "0000000001000000000000000100000000000000000000003A060200EB1901004100000088030000000001000B000B0049031600000001200000010000000000"
+    },
+    {
+      "source_row": 38,
+      "signal_key": 905,
+      "label_id": 180319,
+      "name": "Shift P/N",
+      "data_id": 4105,
+      "first_bit": 11,
+      "last_bit": 11,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 16,
+          "support_mode": 1,
+          "raw_record": "0000091000000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 3,
+      "display_pattern_variants": [
+        {
+          "source_row": 3,
+          "label_id": 25454,
+          "name": "OFF",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "6E6300000000000000000000030001000000000000000100"
+        },
+        {
+          "source_row": 4,
+          "label_id": 25518,
+          "name": "ON",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AE6300000100000000000000030002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 825,
+      "raw_record": "0000000001000000000000000100000000000000000000005FC00200C99101004100000089030000000001000B000B0039030300000009100000010000000000"
+    },
+    {
+      "source_row": 39,
+      "signal_key": 906,
+      "label_id": 182781,
+      "name": "Starter Output Disconnection Detection",
+      "data_id": 4105,
+      "first_bit": 12,
+      "last_bit": 12,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 16,
+          "support_mode": 1,
+          "raw_record": "0000091000000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 24,
+      "display_pattern_variants": [
+        {
+          "source_row": 230,
+          "label_id": 25767,
+          "name": "Normal",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "A76400000000000000000000180001000000000000000100"
+        },
+        {
+          "source_row": 231,
+          "label_id": 90773,
+          "name": "Disconnection",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "956201000100000000000000180002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 826,
+      "raw_record": "000000000100000000000000010000000000000000000000FDC90200D5970100410000008A030000000001000C000C003A031800000009100000010000000000"
+    },
+    {
+      "source_row": 40,
+      "signal_key": 8100,
+      "label_id": 90847,
+      "name": "Number of DTC",
+      "data_id": 65534,
+      "first_bit": 0,
+      "last_bit": 15,
+      "physical_key": 10011,
+      "physical_variants": [
+        {
+          "source_row": 12,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "0100000001000000000000001B2700000000000000000000"
+        }
+      ],
+      "data_id_variants": [],
+      "data_id_resolution": "unresolved_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 0,
+      "display_pattern_variants": [],
+      "display_pattern_resolution": "none",
+      "sort_key": 0,
+      "raw_record": "00000000FF3F000000000000FF3F00000000000000000000DF6201009B02010049000000A41F000000001B2700000F00000000000000FEFF0000020100000000"
+    },
+    {
+      "source_row": 41,
+      "signal_key": 9900,
+      "label_id": 63482,
+      "name": "Key Cycle",
+      "data_id": 258,
+      "first_bit": 0,
+      "last_bit": 15,
+      "physical_key": 10004,
+      "physical_variants": [
+        {
+          "source_row": 5,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 367,
+          "unit_variants": [
+            {
+              "source_row": 7,
+              "label_id": 54734,
+              "name": "trip",
+              "raw_record": "CED500006F01000000000000"
+            }
+          ],
+          "raw_record": "01000000010000000000000014276F010000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 0,
+          "support_mode": 0,
+          "raw_record": "0000020100000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 0,
+      "display_pattern_variants": [],
+      "display_pattern_resolution": "none",
+      "sort_key": 0,
+      "raw_record": "00000000FFFF000000000000FFFF00000000000000000000FAF700001A90000002000000AC2600000000142700000F0000000000000002010204020200000000"
+    },
+    {
+      "source_row": 42,
+      "signal_key": 9901,
+      "label_id": 63481,
+      "name": "IG-ON Elapsed Time",
+      "data_id": 258,
+      "first_bit": 16,
+      "last_bit": 47,
+      "physical_key": 10005,
+      "physical_variants": [
+        {
+          "source_row": 6,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 104,
+          "unit_variants": [
+            {
+              "source_row": 2,
+              "label_id": 158,
+              "name": "ms",
+              "raw_record": "9E0000006800000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000152768000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 0,
+          "support_mode": 0,
+          "raw_record": "0000020100000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 0,
+      "display_pattern_variants": [],
+      "display_pattern_resolution": "none",
+      "sort_key": 0,
+      "raw_record": "00000000FFFFFFFF00000000FFFFFFFF0000000000000000F9F700001990000002000000AD2600000000152710002F0000000000000002010204020200000000"
+    },
+    {
+      "source_row": 43,
+      "signal_key": 9904,
+      "label_id": 63483,
+      "name": "Master Sync Information",
+      "data_id": 258,
+      "first_bit": 48,
+      "last_bit": 55,
+      "physical_key": 10001,
+      "physical_variants": [
+        {
+          "source_row": 2,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000112700000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 0,
+          "support_mode": 0,
+          "raw_record": "0000020100000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 0,
+      "display_pattern_variants": [],
+      "display_pattern_resolution": "none",
+      "sort_key": 0,
+      "raw_record": "00000000FF00000000000000FF0000000000000000000000FBF700001B90000002000000B0260000000011273000370000000000000002010204020200000000"
+    },
+    {
+      "source_row": 44,
+      "signal_key": 9905,
+      "label_id": 8632,
+      "name": "Total Distance Traveled",
+      "data_id": 259,
+      "first_bit": 8,
+      "last_bit": 31,
+      "physical_key": 10002,
+      "physical_variants": [
+        {
+          "source_row": 3,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 204,
+          "unit_variants": [
+            {
+              "source_row": 3,
+              "label_id": 255,
+              "name": "km",
+              "raw_record": "FF000000CC00100000000000"
+            }
+          ],
+          "raw_record": "0100000001000000000000001227CC000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 1,
+          "support_mode": 0,
+          "raw_record": "0000030100000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 10001,
+      "support_condition_variants": [
+        {
+          "source_row": 0,
+          "variable_id": 1288,
+          "first_bit": 7,
+          "last_bit": 7,
+          "expected_value": 0,
+          "protocol_kind": 7,
+          "predicate_kind": 0,
+          "resolution": "unresolved_variable",
+          "raw_record": "11270805000007000700000000070000"
+        }
+      ],
+      "display_pattern_key": 0,
+      "display_pattern_variants": [],
+      "display_pattern_resolution": "none",
+      "sort_key": 0,
+      "raw_record": "00000000FFFFFF0000000000FFFFFF000000000000000000B82100001890000002000000B12611271127122708001F0000000000000003010304020200000000"
+    },
+    {
+      "source_row": 45,
+      "signal_key": 9906,
+      "label_id": 8632,
+      "name": "Total Distance Traveled",
+      "data_id": 259,
+      "first_bit": 8,
+      "last_bit": 31,
+      "physical_key": 10003,
+      "physical_variants": [
+        {
+          "source_row": 4,
+          "multiplier": 625000,
+          "divisor": 388357,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 204,
+          "unit_variants": [
+            {
+              "source_row": 3,
+              "label_id": 255,
+              "name": "km",
+              "raw_record": "FF000000CC00100000000000"
+            }
+          ],
+          "raw_record": "6889090005ED0500000000001327CC000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 1,
+          "support_mode": 0,
+          "raw_record": "0000030100000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 10002,
+      "support_condition_variants": [
+        {
+          "source_row": 1,
+          "variable_id": 1288,
+          "first_bit": 6,
+          "last_bit": 6,
+          "expected_value": 0,
+          "protocol_kind": 7,
+          "predicate_kind": 0,
+          "resolution": "unresolved_variable",
+          "raw_record": "12270805000006000600000000070000"
+        }
+      ],
+      "display_pattern_key": 0,
+      "display_pattern_variants": [],
+      "display_pattern_resolution": "none",
+      "sort_key": 0,
+      "raw_record": "00000000F5FD9B0100000000FEFFFF000000000000000000B82100001890000002000000B22612271227132708001F0000000000000003010304020200000000"
+    },
+    {
+      "source_row": 46,
+      "signal_key": 9907,
+      "label_id": 131224,
+      "name": "Absolute Value Time (Year)",
+      "data_id": 265,
+      "first_bit": 0,
+      "last_bit": 7,
+      "physical_key": 10008,
+      "physical_variants": [
+        {
+          "source_row": 9,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 477,
+          "unit_variants": [
+            {
+              "source_row": 9,
+              "label_id": 89455,
+              "name": "Year",
+              "raw_record": "6F5D0100DD01000000000000"
+            }
+          ],
+          "raw_record": "0100000001000000000000001827DD010000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 2,
+          "support_mode": 0,
+          "raw_record": "0000090100000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 0,
+      "display_pattern_variants": [],
+      "display_pattern_resolution": "none",
+      "sort_key": 0,
+      "raw_record": "00000000FF00000000000000FF000000000000000000000098000200DF17010002000000B3260000000018270000070000000000000009010904020200000000"
+    },
+    {
+      "source_row": 47,
+      "signal_key": 9908,
+      "label_id": 131222,
+      "name": "Absolute Value Time (Month)",
+      "data_id": 265,
+      "first_bit": 8,
+      "last_bit": 15,
+      "physical_key": 10009,
+      "physical_variants": [
+        {
+          "source_row": 10,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 478,
+          "unit_variants": [
+            {
+              "source_row": 10,
+              "label_id": 89453,
+              "name": "Month",
+              "raw_record": "6D5D0100DE01000000000000"
+            }
+          ],
+          "raw_record": "0100000001000000000000001927DE010000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 2,
+          "support_mode": 0,
+          "raw_record": "0000090100000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 0,
+      "display_pattern_variants": [],
+      "display_pattern_resolution": "none",
+      "sort_key": 0,
+      "raw_record": "00000000FF00000000000000FF000000000000000000000096000200DD17010002000000B42600000000192708000F0000000000000009010904020200000000"
+    },
+    {
+      "source_row": 48,
+      "signal_key": 9909,
+      "label_id": 131219,
+      "name": "Absolute Value Time (Day)",
+      "data_id": 265,
+      "first_bit": 16,
+      "last_bit": 23,
+      "physical_key": 10010,
+      "physical_variants": [
+        {
+          "source_row": 11,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 455,
+          "unit_variants": [
+            {
+              "source_row": 8,
+              "label_id": 81578,
+              "name": "Day",
+              "raw_record": "AA3E0100C701000000000000"
+            }
+          ],
+          "raw_record": "0100000001000000000000001A27C7010000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 2,
+          "support_mode": 0,
+          "raw_record": "0000090100000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 0,
+      "display_pattern_variants": [],
+      "display_pattern_resolution": "none",
+      "sort_key": 0,
+      "raw_record": "00000000FF00000000000000FF000000000000000000000093000200DA17010002000000B526000000001A271000170000000000000009010904020200000000"
+    },
+    {
+      "source_row": 49,
+      "signal_key": 9910,
+      "label_id": 131220,
+      "name": "Absolute Value Time (Hour)",
+      "data_id": 265,
+      "first_bit": 24,
+      "last_bit": 31,
+      "physical_key": 10014,
+      "physical_variants": [
+        {
+          "source_row": 15,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 479,
+          "unit_variants": [
+            {
+              "source_row": 11,
+              "label_id": 89451,
+              "name": "Hour",
+              "raw_record": "6B5D0100DF01000000000000"
+            }
+          ],
+          "raw_record": "0100000001000000000000001E27DF010000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 2,
+          "support_mode": 0,
+          "raw_record": "0000090100000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 0,
+      "display_pattern_variants": [],
+      "display_pattern_resolution": "none",
+      "sort_key": 0,
+      "raw_record": "00000000FF00000000000000FF000000000000000000000094000200DB17010002000000B626000000001E2718001F0000000000000009010904020200000000"
+    },
+    {
+      "source_row": 50,
+      "signal_key": 9911,
+      "label_id": 131221,
+      "name": "Absolute Value Time (Minute)",
+      "data_id": 265,
+      "first_bit": 32,
+      "last_bit": 39,
+      "physical_key": 10012,
+      "physical_variants": [
+        {
+          "source_row": 13,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 480,
+          "unit_variants": [
+            {
+              "source_row": 12,
+              "label_id": 89452,
+              "name": "Minute",
+              "raw_record": "6C5D0100E001000000000000"
+            }
+          ],
+          "raw_record": "0100000001000000000000001C27E0010000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 2,
+          "support_mode": 0,
+          "raw_record": "0000090100000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 0,
+      "display_pattern_variants": [],
+      "display_pattern_resolution": "none",
+      "sort_key": 0,
+      "raw_record": "00000000FF00000000000000FF000000000000000000000095000200DC17010002000000B726000000001C272000270000000000000009010904020200000000"
+    },
+    {
+      "source_row": 51,
+      "signal_key": 9912,
+      "label_id": 131223,
+      "name": "Absolute Value Time (Second)",
+      "data_id": 265,
+      "first_bit": 40,
+      "last_bit": 47,
+      "physical_key": 10013,
+      "physical_variants": [
+        {
+          "source_row": 14,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 481,
+          "unit_variants": [
+            {
+              "source_row": 13,
+              "label_id": 89454,
+              "name": "Second",
+              "raw_record": "6E5D0100E101000000000000"
+            }
+          ],
+          "raw_record": "0100000001000000000000001D27E1010000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 2,
+          "support_mode": 0,
+          "raw_record": "0000090100000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 0,
+      "display_pattern_variants": [],
+      "display_pattern_resolution": "none",
+      "sort_key": 0,
+      "raw_record": "00000000FF00000000000000FF000000000000000000000097000200DE17010002000000B826000000001D2728002F0000000000000009010904020200000000"
+    },
+    {
+      "source_row": 52,
+      "signal_key": 9920,
+      "label_id": 13271,
+      "name": "Clock Type",
+      "data_id": 277,
+      "first_bit": 0,
+      "last_bit": 2,
+      "physical_key": 10001,
+      "physical_variants": [
+        {
+          "source_row": 2,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000112700000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 3,
+          "support_mode": 0,
+          "raw_record": "0000150100000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 10001,
+      "display_pattern_variants": [
+        {
+          "source_row": 232,
+          "label_id": 29354,
+          "name": "-",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AA7200000000000000000000112701000000000000000100"
+        },
+        {
+          "source_row": 233,
+          "label_id": 29355,
+          "name": "IG",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AB7200000100000000000000112702000000000000000100"
+        },
+        {
+          "source_row": 234,
+          "label_id": 29356,
+          "name": "ACC",
+          "value": 2,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AC7200000200000000000000112703000000000000000100"
+        },
+        {
+          "source_row": 235,
+          "label_id": 29357,
+          "name": "+B",
+          "value": 3,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AD7200000300000000000000112704000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 0,
+      "raw_record": "000000000300000000000000030000000000000000000000D7330000193E000002000000C0260000000011270000020000001127000015011504010200000000"
+    },
+    {
+      "source_row": 53,
+      "signal_key": 9921,
+      "label_id": 13270,
+      "name": "IG-ON Elapsed Time",
+      "data_id": 277,
+      "first_bit": 3,
+      "last_bit": 31,
+      "physical_key": 10015,
+      "physical_variants": [
+        {
+          "source_row": 16,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 1,
+          "unit_key": 269,
+          "unit_variants": [
+            {
+              "source_row": 6,
+              "label_id": 71,
+              "name": "sec",
+              "raw_record": "470000000D01000000000000"
+            }
+          ],
+          "raw_record": "0100000001000000000000001F270D010000000000010000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 3,
+          "support_mode": 0,
+          "raw_record": "0000150100000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 0,
+      "display_pattern_variants": [],
+      "display_pattern_resolution": "none",
+      "sort_key": 0,
+      "raw_record": "00000000FEFFFF1F00000000FEFFFF1F0000000000000000D6330000183E000002000000C126000000001F2703001F0000000000000015011504020200000000"
+    },
+    {
+      "source_row": 54,
+      "signal_key": 9922,
+      "label_id": 63482,
+      "name": "Key Cycle",
+      "data_id": 4126,
+      "first_bit": 0,
+      "last_bit": 15,
+      "physical_key": 10016,
+      "physical_variants": [
+        {
+          "source_row": 17,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 367,
+          "unit_variants": [
+            {
+              "source_row": 7,
+              "label_id": 54734,
+              "name": "trip",
+              "raw_record": "CED500006F01000000000000"
+            }
+          ],
+          "raw_record": "01000000010000000000000020276F010000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 17,
+          "support_mode": 0,
+          "raw_record": "00001E1006000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 0,
+      "display_pattern_variants": [],
+      "display_pattern_resolution": "none",
+      "sort_key": 0,
+      "raw_record": "00000000FEFF000000000000FEFF00000000000000000000FAF700001A90000002000000C22600000000202700000F000000000000001E101E10020200000000"
+    },
+    {
+      "source_row": 55,
+      "signal_key": 9923,
+      "label_id": 63481,
+      "name": "IG-ON Elapsed Time",
+      "data_id": 4126,
+      "first_bit": 19,
+      "last_bit": 47,
+      "physical_key": 10017,
+      "physical_variants": [
+        {
+          "source_row": 18,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 1,
+          "unit_key": 258,
+          "unit_variants": [
+            {
+              "source_row": 4,
+              "label_id": 60,
+              "name": "s",
+              "raw_record": "3C0000000201000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000212702010000000000010000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 17,
+          "support_mode": 0,
+          "raw_record": "00001E1006000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 0,
+      "display_pattern_variants": [],
+      "display_pattern_resolution": "none",
+      "sort_key": 0,
+      "raw_record": "00000000FEFFFF1F00000000FEFFFF1F0000000000000000F9F700003E59010002000000C32600000000212713002F000000000000001E101E10020200000000"
+    },
+    {
+      "source_row": 56,
+      "signal_key": 9924,
+      "label_id": 63483,
+      "name": "Master Sync Information",
+      "data_id": 4126,
+      "first_bit": 16,
+      "last_bit": 18,
+      "physical_key": 10001,
+      "physical_variants": [
+        {
+          "source_row": 2,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000112700000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 17,
+          "support_mode": 0,
+          "raw_record": "00001E1006000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 0,
+      "display_pattern_variants": [],
+      "display_pattern_resolution": "none",
+      "sort_key": 0,
+      "raw_record": "000000000300000000000000030000000000000000000000FBF700001B90000002000000C426000000001127100012000000000000001E101E10020200000000"
+    }
+  ]
+}

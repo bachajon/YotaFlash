@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "executable": false,
+  "operations": [
+    {
+      "key": "p5.active-test.discover",
+      "name": "Discover supported active tests",
+      "module": "engine-or-transmission",
+      "protocol": "P5 UDS",
+      "kind": "discovery",
+      "executable": false,
+      "status": "catalog-boundary-only",
+      "source": "GetActTstListP5_DT.dll",
+      "source_sha256": ["fe20f3551df8d42d300dac8bd42e83882d86fd6d96f7556d0051f8a386196bb6", "967653fdbb377ebd68477d00113fc9ec4e5be1f5694e3557a0f1801408b2661d", "bf5d1d427bee59187a3f06d2372ac98f1dc699a3fd2fc6c64243561b79225ede"],
+      "evidence": ["database-backed active-test records", "CCmdActTstData command-list construction", "CreateEnableDataIdList", "CreateEnableRIdList", "RID support check", "database record lookup before result append"],
+      "missing": ["record identity", "request bytes", "positive reply", "timeout", "cleanup sequence"],
+      "side_effects": ["none implemented"],
+      "required_signals": ["selected ECU", "database record", "supported RID", "routine table 0x47 row", "routine-status table 0x48 row"]
+    },
+    {
+      "key": "p5.active-test.single",
+      "name": "Run one supported active test",
+      "module": "engine-or-transmission",
+      "protocol": "P5 UDS",
+      "kind": "active-test",
+      "executable": false,
+      "status": "not-implemented",
+      "source": "SingleRoutineActTstP5_DT.dll",
+      "evidence": ["CCmdActTstData construction", "GetRoutineCommand", "GetRoutineStatusPattern", "GetCommFrmInfo", "CommFrameSendReceiveExt", "CheckSupportPanel", "CheckSupportPid", "exported Execute context validation", "response-byte validation after frame exchange", "native helper frame-list selector 0x1AD", "native response-frame byte check 0x22"],
+      "source_sha256": ["f4be7b48751ea328f0111d8a0628d114af5391799cde43b72aa87b5b647e7adf", "f235f2968b1d5de5f6d3434f2b4ece61f032cfb507bf3df61e66052afee03d67"],
+      "missing": ["routine identifier mapping for each database row", "parameter encoding", "complete positive reply bytes", "result polling request and termination", "stop request bytes", "default-session restoration"],
+      "side_effects": ["unknown until a complete native trace is captured"],
+      "required_signals": ["explicit user confirmation", "vehicle conditions", "supported operation record"]
+    },
+    {
+      "key": "p5.active-test.stop",
+      "name": "Stop an active test and restore the session",
+      "module": "engine-or-transmission",
+      "protocol": "P5 UDS",
+      "kind": "cleanup",
+      "executable": false,
+      "status": "not-implemented",
+      "source": "StopActTst.dll",
+      "evidence": ["dedicated native stop components exist", "CDataMonitorCtrl::DataMonitorRun", "distinct stop send/receive command objects", "named stop-operation event", "worker wait and stop lifecycle"],
+      "source_sha256": ["5bdc0ce195654e0e9692695258b1f01b05cec808fa525afbc9320a9a2e863bda", "0c042dceedd96ca48387a53662bd806c317885592596a9bcf97f69a6f6b139c3"],
+      "missing": ["stop request", "positive reply", "timeout", "session restoration sequence"],
+      "side_effects": ["unknown until a complete native trace is captured"],
+      "required_signals": ["active operation handle"]
+    }
+  ]
+}

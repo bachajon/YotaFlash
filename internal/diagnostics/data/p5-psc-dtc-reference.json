@@ -1,0 +1,642 @@
+{
+  "schema_version": 1,
+  "executable": false,
+  "module": "psc",
+  "source_sha256": "f53c9184adde2096ea180c61daf81a5e9dfe3ad49338435b1a13df9c3c267099",
+  "expanded_strings_sha256": "3bc43ea0e5ddea12014cdc279a955b46f3ab8d994e36105f53e9553e1e7d0422",
+  "scope": "Shared P5 description reference; not a list of supported vehicle faults.",
+  "limitations": [
+    "Exact three-byte keys include the failure type; base-code matches are insufficient.",
+    "Duplicate or conditional descriptions require unresolved applicability selection.",
+    "A description does not establish a fault, its status, or freeze-frame availability.",
+    "Status rows encode (status & match_mask) == match_value; category applicability remains separate."
+  ],
+  "records": [
+    {
+      "source_row": 0,
+      "id": "P0335-62",
+      "key": 210274,
+      "name": "Crankshaft Position Sensor \"A\"",
+      "failure_type": "Signal Compare Failure",
+      "comment": "",
+      "label_ids": [
+        66436,
+        119160,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "5000300033003300350036003200000000000000000000000000000000000000000000000000000000000000623503008403010078D10100000000000000000001000000"
+    },
+    {
+      "source_row": 1,
+      "id": "P0571-62",
+      "key": 356706,
+      "name": "Brake Switch \"A\"",
+      "failure_type": "Signal Compare Failure",
+      "comment": "",
+      "label_ids": [
+        66406,
+        119160,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "5000300035003700310036003200000000000000000000000000000000000000000000000000000000000000627105006603010078D10100000000000000000001000000"
+    },
+    {
+      "source_row": 2,
+      "id": "B2271-11",
+      "key": 10645777,
+      "name": "IG",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        132990,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200320037003100310031000000000000000000000000000000000000000000000000000000000000001171A2007E0702002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 3,
+      "id": "B2274-11",
+      "key": 10646545,
+      "name": "ACC",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        132974,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200320037003400310031000000000000000000000000000000000000000000000000000000000000001174A2006E0702002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 4,
+      "id": "B2275-11",
+      "key": 10646801,
+      "name": "Starter",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        133029,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200320037003500310031000000000000000000000000000000000000000000000000000000000000001175A200A50702002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 5,
+      "id": "B2275-12",
+      "key": 10646802,
+      "name": "Starter",
+      "failure_type": "Circuit Short to Battery",
+      "comment": "",
+      "label_ids": [
+        133029,
+        64812,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200320037003500310032000000000000000000000000000000000000000000000000000000000000001275A200A50702002CFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 6,
+      "id": "B2276-11",
+      "key": 10647057,
+      "name": "CT Switch",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        169232,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200320037003600310031000000000000000000000000000000000000000000000000000000000000001176A200109502002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 7,
+      "id": "B2278-62",
+      "key": 10647650,
+      "name": "Engine/Power Switch",
+      "failure_type": "Signal Compare Failure",
+      "comment": "",
+      "label_ids": [
+        132986,
+        119160,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200320037003800360032000000000000000000000000000000000000000000000000000000000000006278A2007A07020078D10100000000000000000001000000"
+    },
+    {
+      "source_row": 8,
+      "id": "B227A-11",
+      "key": 10648081,
+      "name": "IGBD",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        132991,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200320032003700410031003100000000000000000000000000000000000000000000000000000000000000117AA2007F0702002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 9,
+      "id": "B227A-12",
+      "key": 10648082,
+      "name": "IGBD",
+      "failure_type": "Circuit Short to Battery",
+      "comment": "",
+      "label_ids": [
+        132991,
+        64812,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200320032003700410031003200000000000000000000000000000000000000000000000000000000000000127AA2007F0702002CFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 10,
+      "id": "B2280-12",
+      "key": 10649618,
+      "name": "Starter Request Circuit",
+      "failure_type": "Circuit Short to Battery",
+      "comment": "",
+      "label_ids": [
+        181647,
+        64812,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200320038003000310032000000000000000000000000000000000000000000000000000000000000001280A2008FC502002CFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 11,
+      "id": "B2282-31",
+      "key": 10650161,
+      "name": "Vehicle Speed Signal",
+      "failure_type": "Circuit Open",
+      "comment": "",
+      "label_ids": [
+        133036,
+        64809,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200320038003200330031000000000000000000000000000000000000000000000000000000000000003182A200AC07020029FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 12,
+      "id": "B2282-62",
+      "key": 10650210,
+      "name": "Vehicle Speed Signal",
+      "failure_type": "Signal Compare Failure",
+      "comment": "",
+      "label_ids": [
+        133036,
+        119160,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200320038003200360032000000000000000000000000000000000000000000000000000000000000006282A200AC07020078D10100000000000000000001000000"
+    },
+    {
+      "source_row": 13,
+      "id": "B2285-62",
+      "key": 10650978,
+      "name": "Steering Lock Position Signal",
+      "failure_type": "Signal Compare Failure",
+      "comment": "",
+      "label_ids": [
+        133030,
+        119160,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200320038003500360032000000000000000000000000000000000000000000000000000000000000006285A200A607020078D10100000000000000000001000000"
+    },
+    {
+      "source_row": 14,
+      "id": "B2287-87",
+      "key": 10651527,
+      "name": "LIN Communication",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        132995,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200320038003700380037000000000000000000000000000000000000000000000000000000000000008787A200830702003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 15,
+      "id": "B228B-00",
+      "key": 10652416,
+      "name": "Battery Circuit or Ground Circuit Energization Malfunction",
+      "failure_type": "",
+      "comment": "",
+      "label_ids": [
+        132979,
+        0,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200320032003800420030003000000000000000000000000000000000000000000000000000000000000000008BA2007307020000000000000000000000000001000000"
+    },
+    {
+      "source_row": 16,
+      "id": "U0100-87",
+      "key": 12648583,
+      "name": "Lost Communication with ECM/PCM \"A\"",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        66493,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000310030003000380037000000000000000000000000000000000000000000000000000000000000008700C100BD0301003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 17,
+      "id": "U0103-87",
+      "key": 12649351,
+      "name": "Lost Communication with Gear Shift Control Module \"A\"",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        103379,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000310030003300380037000000000000000000000000000000000000000000000000000000000000008703C100D39301003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 18,
+      "id": "U0129-87",
+      "key": 12659079,
+      "name": "Lost Communication with Brake System Control Module \"A\"",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        132997,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000310032003900380037000000000000000000000000000000000000000000000000000000000000008729C100850702003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 19,
+      "id": "U0131-87",
+      "key": 12661127,
+      "name": "Lost Communication with Power Steering Control Module \"A\"",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        145551,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000310033003100380037000000000000000000000000000000000000000000000000000000000000008731C1008F3802003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 20,
+      "id": "U0140-87",
+      "key": 12664967,
+      "name": "Lost Communication with Body Control Module",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        91663,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000310034003000380037000000000000000000000000000000000000000000000000000000000000008740C1000F6601003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 21,
+      "id": "U0155-87",
+      "key": 12670343,
+      "name": "Lost Communication with Instrument Panel Cluster (IPC) Control Module",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        100160,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000310035003500380037000000000000000000000000000000000000000000000000000000000000008755C100408701003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 22,
+      "id": "U015B-87",
+      "key": 12671879,
+      "name": "Lost Communication with Power Steering Control Module \"B\"",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        169245,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "5500300031003500420038003700000000000000000000000000000000000000000000000000000000000000875BC1001D9502003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 23,
+      "id": "U015E-87",
+      "key": 12672647,
+      "name": "Lost Communication with Automated Driving System Interface Module \"A\"",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        169243,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "5500300031003500450038003700000000000000000000000000000000000000000000000000000000000000875EC1001B9502003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 24,
+      "id": "U0163-87",
+      "key": 12673927,
+      "name": "Lost Communication with Navigation Control Module",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        100167,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000310036003300380037000000000000000000000000000000000000000000000000000000000000008763C100478701003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 25,
+      "id": "U0164-87",
+      "key": 12674183,
+      "name": "Lost Communication with HVAC Control Module",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        91670,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000310036003400380037000000000000000000000000000000000000000000000000000000000000008764C100166601003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 26,
+      "id": "U019B-87",
+      "key": 12688263,
+      "name": "Lost Communication with Battery Charger Control Module \"A\"",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        132996,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "5500300031003900420038003700000000000000000000000000000000000000000000000000000000000000879BC100840702003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 27,
+      "id": "U0293-87",
+      "key": 12751751,
+      "name": "Lost Communication with Hybrid/EV Powertrain Control Module",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        93842,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000320039003300380037000000000000000000000000000000000000000000000000000000000000008793C200926E01003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 28,
+      "id": "U1103-87",
+      "key": 13697927,
+      "name": "Lost Communication with Stop and Start Control Module",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        66494,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003100310030003300380037000000000000000000000000000000000000000000000000000000000000008703D100BE0301003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 29,
+      "id": "U1110-87",
+      "key": 13701255,
+      "name": "Lost Communication with Clearance Sonar Module",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        100141,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003100310031003000380037000000000000000000000000000000000000000000000000000000000000008710D1002D8701003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 30,
+      "id": "U1117-87",
+      "key": 13703047,
+      "name": "Lost Communication with Accessory Gateway",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        100137,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003100310031003700380037000000000000000000000000000000000000000000000000000000000000008717D100298701003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 31,
+      "id": "U113A-87",
+      "key": 13712007,
+      "name": "Lost Communication with Solar Charging Control Module",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        97110,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "5500310031003300410038003700000000000000000000000000000000000000000000000000000000000000873AD100567B01003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 32,
+      "id": "U114F-87",
+      "key": 13717383,
+      "name": "Lost Communication with Power Integration Module",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        136664,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "5500310031003400460038003700000000000000000000000000000000000000000000000000000000000000874FD100D81502003DFD0000000000000000000001000000"
+    }
+  ],
+  "status_masks": [
+    {
+      "source_row": 0,
+      "key": 1,
+      "secondary_key": 1,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "match_mask": 1,
+      "match_value": 1,
+      "raw_record": "010000000100000001010000"
+    },
+    {
+      "source_row": 1,
+      "key": 2,
+      "secondary_key": 1,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "match_mask": 8,
+      "match_value": 8,
+      "raw_record": "020000000100000008080000"
+    },
+    {
+      "source_row": 2,
+      "key": 16,
+      "secondary_key": 1,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "match_mask": 16,
+      "match_value": 16,
+      "raw_record": "100000000100000010100000"
+    }
+  ]
+}

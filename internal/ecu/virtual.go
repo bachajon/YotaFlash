@@ -33,6 +33,9 @@ type Virtual struct {
 	tcmResetPolls         int
 	// Faults are the trouble codes it reports; the web UI shares one store.
 	Faults *VirtualFaults
+	// Explicit synthetic measurements; nil does not advertise a data list.
+	EngineDataList, TransmissionDataList         *VirtualDataList
+	EngineFreezeFrames, TransmissionFreezeFrames *VirtualFreezeFrames
 }
 
 // VirtualIdentity is what a virtual ECM reports besides its engine flash: the
@@ -151,13 +154,21 @@ func VirtualImage(size int) []byte {
 }
 
 func (v *Virtual) Send(f Frame) error {
+	if f.ID > 0x7ff || len(f.Data) > 8 {
+		return fmt.Errorf("virtual ECU: invalid CAN frame")
+	}
+	if f.ID != requestID && f.ID != gearbox.tx && f.ID != obd.tx && f.ID != obd.flow && f.ID != 0x750 {
+		// A valid frame for an unmodelled module is bus traffic, not a
+		// transport failure. Leave it unanswered and preserve ECU state.
+		return nil
+	}
 	if f.ID == 0x750 && len(f.Data) == 8 {
 		if v.Gateway {
 			v.queue = append(v.queue, v.gatewayState.frames(f.Data)...)
 		}
 		return nil
 	}
-	if f.ID != requestID && f.ID != gearbox.tx && f.ID != obd.tx && f.ID != obd.flow || len(f.Data) != 8 {
+	if len(f.Data) != 8 {
 		return fmt.Errorf("virtual ECU: invalid CAN frame")
 	}
 	d := f.Data
@@ -286,6 +297,14 @@ func (v *Virtual) answerGearbox(req []byte) []byte {
 	if !v.id.TCM {
 		return nil
 	}
+	if reply := v.TransmissionFreezeFrames.read(req); reply != nil {
+		return reply
+	}
+	if len(req) == 3 && req[0] == 0x22 {
+		if reply := v.TransmissionDataList.read(uint16(req[1])<<8 | uint16(req[2])); reply != nil {
+			return reply
+		}
+	}
 	if reply := v.dtcRequest(req, func(f *VirtualFaults) [][4]byte { return f.gearbox }); reply != nil {
 		return reply
 	}
@@ -360,6 +379,14 @@ func readMemory(req, image []byte, extended bool) []byte {
 }
 
 func (v *Virtual) answerEngine(req []byte) []byte {
+	if len(req) == 3 && req[0] == 0x22 {
+		if reply := v.EngineDataList.read(uint16(req[1])<<8 | uint16(req[2])); reply != nil {
+			return reply
+		}
+	}
+	if reply := v.EngineFreezeFrames.read(req); reply != nil {
+		return reply
+	}
 	if reply := v.dtcRequest(req, func(f *VirtualFaults) [][4]byte { return f.engine }); reply != nil {
 		return reply
 	}
