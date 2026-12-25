@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "executable": false,
+  "module": "centralgw",
+  "source_sha256": "d99083cef83ff8e1c7bc7c17fec38dc0e9a9b1b371a75565adffb8be391898e3",
+  "expanded_strings_sha256": "3bc43ea0e5ddea12014cdc279a955b46f3ab8d994e36105f53e9553e1e7d0422",
+  "scope": "Shared P5 description reference; not a list of supported vehicle faults.",
+  "limitations": [
+    "Exact three-byte keys include the failure type; base-code matches are insufficient.",
+    "Duplicate or conditional descriptions require unresolved applicability selection.",
+    "A description does not establish a fault, its status, or freeze-frame availability.",
+    "Status rows encode (status & match_mask) == match_value; category applicability remains separate."
+  ],
+  "records": [
+    {
+      "source_row": 0,
+      "id": "B1020-04",
+      "key": 9445380,
+      "name": "Central Gateway ECU",
+      "failure_type": "System Internal Failure",
+      "comment": "",
+      "label_ids": [
+        131155,
+        64848,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200310030003200300030003400000000000000000000000000000000000000000000000000000000000000042090005300020050FD0000000000000000000001000000"
+    }
+  ],
+  "status_masks": [
+    {
+      "source_row": 0,
+      "key": 1,
+      "secondary_key": 1,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "match_mask": 1,
+      "match_value": 1,
+      "raw_record": "010000000100000001010000"
+    },
+    {
+      "source_row": 1,
+      "key": 2,
+      "secondary_key": 1,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "match_mask": 8,
+      "match_value": 8,
+      "raw_record": "020000000100000008080000"
+    },
+    {
+      "source_row": 2,
+      "key": 16,
+      "secondary_key": 1,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "match_mask": 16,
+      "match_value": 16,
+      "raw_record": "100000000100000010100000"
+    }
+  ]
+}

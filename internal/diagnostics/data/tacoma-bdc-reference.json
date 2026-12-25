@@ -1,0 +1,1378 @@
+{
+  "source": "Techstream 18.00.008 / IT3Data_BDC_NA.vds",
+  "method": "Read-only ADODB queries through installed Microsoft.Jet.OLEDB.4.0; no password required",
+  "selection": "Setting_Table.VIN LIKE '3TMCZ5AN%'",
+  "scope": "VIN-pattern-specific BDC settings, not the full installed-ECU discovery list",
+  "ecu_settings": [
+    {
+      "ECUNo": 372,
+      "Address": "700",
+      "FuncAddress": "7E0",
+      "Phase": 5,
+      "BS": 0,
+      "STmin": 0,
+      "P2_MAX": 75,
+      "PENDING_P2_MAX": 5530,
+      "Name": "Engine",
+      "DatabaseFile": "Engine_P5.ddb",
+      "LabelID": 30760
+    },
+    {
+      "ECUNo": 405,
+      "Address": "7A1",
+      "FuncAddress": null,
+      "Phase": 5,
+      "BS": 0,
+      "STmin": 0,
+      "P2_MAX": 75,
+      "PENDING_P2_MAX": 5530,
+      "Name": "EMPS",
+      "DatabaseFile": "EMPS_P5.ddb",
+      "LabelID": 43342
+    },
+    {
+      "ECUNo": 450,
+      "Address": "7C4",
+      "FuncAddress": "7E4",
+      "Phase": 5,
+      "BS": 0,
+      "STmin": 0,
+      "P2_MAX": 75,
+      "PENDING_P2_MAX": 5530,
+      "Name": "Air Conditioner",
+      "DatabaseFile": "A_C_P5.ddb",
+      "LabelID": 30641
+    },
+    {
+      "ECUNo": 454,
+      "Address": "750,E9",
+      "FuncAddress": null,
+      "Phase": 5,
+      "BS": 0,
+      "STmin": 0,
+      "P2_MAX": 75,
+      "PENDING_P2_MAX": 5530,
+      "Name": "Power Source Control",
+      "DatabaseFile": "PSC_P5.ddb",
+      "LabelID": 30611
+    }
+  ],
+  "settings": [
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 1,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,15,E4"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 2,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,15,E5"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 3,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,15,E6"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 4,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,15,E8"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 5,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,15,E9"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 6,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,15,EA"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 7,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,15,EE"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 8,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,15,F3"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 9,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,15,F6"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 10,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,15,F7"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 11,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,15,F8"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 12,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,1A,FC"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 13,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,01,02"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 14,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,15,E2"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 15,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,15,F9"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 16,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,15,FA"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 17,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,06,00,00,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 18,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,06,00,00,02"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 19,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,06,00,00,03"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 20,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,06,01,00,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 21,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,06,01,00,02"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 22,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,06,01,00,03"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 23,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,06,02,00,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 24,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,06,02,00,02"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 25,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,06,02,00,03"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 26,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,06,03,00,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 27,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,06,03,00,02"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 28,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,06,03,00,03"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 29,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,06,06,00,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 30,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,06,07,00,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 31,
+      "ECUNo": 454,
+      "ConnectionType": 6,
+      "SettingValue": "10,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 32,
+      "ECUNo": 454,
+      "ConnectionType": 6,
+      "SettingValue": "10,03"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 33,
+      "ECUNo": 454,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,0A,00,00,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 34,
+      "ECUNo": 454,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,0A,00,00,02"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 35,
+      "ECUNo": 454,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,0A,00,00,03"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 36,
+      "ECUNo": 454,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,0A,01,00,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 37,
+      "ECUNo": 454,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,0A,01,00,02"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 38,
+      "ECUNo": 454,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,0A,01,00,03"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 39,
+      "ECUNo": 454,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,0A,02,00,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 40,
+      "ECUNo": 454,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,0A,02,00,02"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 41,
+      "ECUNo": 454,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,0A,02,00,03"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 42,
+      "ECUNo": 454,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,F0,01,00,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 43,
+      "ECUNo": 454,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,F0,01,00,02"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 44,
+      "ECUNo": 454,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,F0,02,00,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 45,
+      "ECUNo": 454,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,F0,02,00,02"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 46,
+      "ECUNo": 405,
+      "ConnectionType": 6,
+      "SettingValue": "10,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 47,
+      "ECUNo": 405,
+      "ConnectionType": 6,
+      "SettingValue": "10,03"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 48,
+      "ECUNo": 405,
+      "ConnectionType": 6,
+      "SettingValue": "22,11,BD"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 49,
+      "ECUNo": 450,
+      "ConnectionType": 6,
+      "SettingValue": "10,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 50,
+      "ECUNo": 450,
+      "ConnectionType": 6,
+      "SettingValue": "10,03"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 51,
+      "ECUNo": 450,
+      "ConnectionType": 6,
+      "SettingValue": "22,10,E2"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 52,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,00,00,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 53,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,00,01,00"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 54,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,00,01,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 55,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,00,01,02"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 56,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,00,01,03"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 57,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,00,01,04"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 58,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,00,01,05"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 59,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,00,01,06"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 60,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,00,01,07"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 61,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,00,01,08"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 62,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,00,01,09"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 63,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,00,01,0A"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 64,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,03,00,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 65,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,03,01,00"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 66,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,03,01,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 67,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,03,01,02"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 68,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,03,01,03"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 69,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,03,01,04"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 70,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,03,01,05"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 71,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,03,01,06"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 72,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,03,01,07"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 73,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,03,01,08"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 74,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,03,01,09"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 75,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,03,01,0A"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 76,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,10,00,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 77,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,10,01,00"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 78,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,10,01,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 79,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,10,01,02"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 80,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,10,01,03"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 81,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,10,01,04"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 82,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,10,01,05"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 83,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,11,00,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 84,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,11,01,00"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 85,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,11,01,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 86,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,11,01,02"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 87,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,11,01,03"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 88,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,11,01,04"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 89,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,11,01,05"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 90,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,21,00,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 91,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,21,01,00"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 92,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,21,01,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 93,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,21,01,02"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 94,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,21,01,03"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 95,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,21,01,04"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 96,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,21,01,05"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 97,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,22,00,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 98,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,22,01,00"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 99,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,22,01,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 100,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,22,01,02"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 101,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,22,01,03"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 102,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,22,01,04"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 103,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,22,01,05"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 104,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,23,00,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 105,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,23,01,00"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 106,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,23,01,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 107,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,23,01,02"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 108,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,23,01,03"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 109,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,23,01,04"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 110,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,23,01,05"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 111,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,24,00,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 112,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,24,01,00"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 113,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,24,01,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 114,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,24,01,02"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 115,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,24,01,03"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 116,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,24,01,04"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 117,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,24,01,05"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 118,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,2A,00,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 119,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,2A,01,00"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 120,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,2A,01,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 121,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,2A,01,02"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 122,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,2A,01,03"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 123,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,2A,01,04"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 124,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,2A,01,05"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 125,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,2D,00,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 126,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,2D,01,00"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 127,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,2D,01,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 128,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,2D,01,02"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 129,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,2D,01,03"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 130,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,2D,01,04"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 131,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,2D,01,05"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 132,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,2E,00,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 133,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,2E,01,00"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 134,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,2E,01,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 135,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,2E,01,02"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 136,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,2E,01,03"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 137,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,2E,01,04"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 138,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,2E,01,05"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 139,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,44,00,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 140,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,44,01,00"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 141,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,44,01,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 142,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,44,01,02"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 143,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,44,01,03"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 144,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,44,01,04"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 145,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,44,01,05"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 146,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,50,00,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 147,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,50,00,02"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 148,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,51,00,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 149,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,51,00,02"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 150,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,52,00,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 151,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,52,00,02"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 152,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,54,00,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 153,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "AB,03,08,54,00,02"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 154,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,01,02"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 155,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,10,2A"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 156,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,10,5C"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 157,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,10,6C"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 158,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,10,7B"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 159,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,10,7C"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 160,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,10,7F"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 161,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,10,8D"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 162,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,10,8F"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 163,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,10,A2"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 164,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,11,75"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 165,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,1B,DC"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 166,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,1B,DD"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 167,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,1B,DE"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 168,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,1B,DF"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 169,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,1B,E1"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 170,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,1F,07"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 171,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,1F,21"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 172,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,1F,31"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 173,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,1F,33"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 174,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,1F,4D"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 175,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,1F,4E"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 176,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,1F,56"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 177,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,20,01"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 178,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,F1,81"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 179,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,10,2E"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 180,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,10,82"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 181,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,1B,A7"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 182,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,1B,F6"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 183,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,20,0E"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 184,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,1B,88"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 185,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,1B,8B"
+    },
+    {
+      "VIN": "3TMCZ5AN___",
+      "SettingNo": 186,
+      "ECUNo": 372,
+      "ConnectionType": 6,
+      "SettingValue": "22,1B,E0"
+    }
+  ],
+  "schema_version": 1,
+  "executable": false,
+  "source_extract_sha256": "dcbdddc1128c2fd6633c27177702ad2b968ecc70e093f5a3b0f3d145665e294c",
+  "limitations": [
+    "This BDC subset is not the complete installed-ECU list.",
+    "Setting meanings and timing units remain unresolved. ECU names are joined from the regional category and English label tables.",
+    "Raw setting bytes are reference data, never executable operations."
+  ],
+  "category_source": {
+    "file": "Toyota.ddb",
+    "sha256": "63ee18391421a7b02996eef282bc8ea3251889981d9cf9e1722e89f4952cb19e",
+    "expanded_strings_sha256": "3bc43ea0e5ddea12014cdc279a955b46f3ab8d994e36105f53e9553e1e7d0422",
+    "selector": "0x110"
+  }
+}

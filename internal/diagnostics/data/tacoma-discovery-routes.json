@@ -1,0 +1,984 @@
+{
+  "schema_version": 1,
+  "executable": false,
+  "source_sha256": "63ee18391421a7b02996eef282bc8ea3251889981d9cf9e1722e89f4952cb19e",
+  "evidence": "Techstream 18.00.008 KGP_CommFrameCtrl: GetEcuAddr; CAN setup; initialization; response filters. Static trace, not live presence.",
+  "routes": [
+    {
+      "ecu_number": 59,
+      "bus_id": 17,
+      "category_protocol_code": 3,
+      "protocol_source_row": 74,
+      "protocol_raw": "3B000400000000005B00000000000800080096000000000011000000",
+      "ecu_address": 91,
+      "addressing": "unresolved",
+      "response_id": null,
+      "address_extension": null,
+      "initialization": null
+    },
+    {
+      "ecu_number": 85,
+      "bus_id": 18,
+      "category_protocol_code": 4,
+      "protocol_source_row": 99,
+      "protocol_raw": "55007D0000000000A207000000003F003F0096000000000012000100",
+      "ecu_address": 1954,
+      "addressing": "normal_can",
+      "response_id": 1962,
+      "address_extension": null,
+      "initialization": {
+        "function_id": 103,
+        "function_source_row": 1453,
+        "frame_key": 161,
+        "frame": {
+          "source_row": 161,
+          "request": "3E",
+          "receive_mask": "",
+          "receive_check": "7E",
+          "variable_ids": [
+            299,
+            0,
+            189
+          ]
+        },
+        "reply_rule": "positive_service"
+      }
+    },
+    {
+      "ecu_number": 105,
+      "bus_id": 18,
+      "category_protocol_code": 4,
+      "protocol_source_row": 123,
+      "protocol_raw": "69007D0000000000B007000000003F003F0096000000000012000100",
+      "ecu_address": 1968,
+      "addressing": "normal_can",
+      "response_id": 1976,
+      "address_extension": null,
+      "initialization": {
+        "function_id": 103,
+        "function_source_row": 1812,
+        "frame_key": 161,
+        "frame": {
+          "source_row": 161,
+          "request": "3E",
+          "receive_mask": "",
+          "receive_check": "7E",
+          "variable_ids": [
+            299,
+            0,
+            189
+          ]
+        },
+        "reply_rule": "positive_service"
+      }
+    },
+    {
+      "ecu_number": 121,
+      "bus_id": 18,
+      "category_protocol_code": 4,
+      "protocol_source_row": 126,
+      "protocol_raw": "79007D0000000000C407000000003F003F0096000000000012000100",
+      "ecu_address": 1988,
+      "addressing": "normal_can",
+      "response_id": 1996,
+      "address_extension": null,
+      "initialization": {
+        "function_id": 103,
+        "function_source_row": 1871,
+        "frame_key": 161,
+        "frame": {
+          "source_row": 161,
+          "request": "3E",
+          "receive_mask": "",
+          "receive_check": "7E",
+          "variable_ids": [
+            299,
+            0,
+            189
+          ]
+        },
+        "reply_rule": "positive_service"
+      }
+    },
+    {
+      "ecu_number": 122,
+      "bus_id": 18,
+      "category_protocol_code": 4,
+      "protocol_source_row": 127,
+      "protocol_raw": "7A007D0000000000C007000000003F003F0096000000000012000100",
+      "ecu_address": 1984,
+      "addressing": "normal_can",
+      "response_id": 1992,
+      "address_extension": null,
+      "initialization": {
+        "function_id": 103,
+        "function_source_row": 1894,
+        "frame_key": 161,
+        "frame": {
+          "source_row": 161,
+          "request": "3E",
+          "receive_mask": "",
+          "receive_check": "7E",
+          "variable_ids": [
+            299,
+            0,
+            189
+          ]
+        },
+        "reply_rule": "positive_service"
+      }
+    },
+    {
+      "ecu_number": 123,
+      "bus_id": 34,
+      "category_protocol_code": 4,
+      "protocol_source_row": 128,
+      "protocol_raw": "7B007E00000000005007400000003F003F0096000000000022000100",
+      "ecu_address": 1872,
+      "addressing": "extended_can",
+      "response_id": 1880,
+      "address_extension": 64,
+      "initialization": {
+        "function_id": 103,
+        "function_source_row": 1916,
+        "frame_key": 161,
+        "frame": {
+          "source_row": 161,
+          "request": "3E",
+          "receive_mask": "",
+          "receive_check": "7E",
+          "variable_ids": [
+            299,
+            0,
+            189
+          ]
+        },
+        "reply_rule": "positive_service"
+      }
+    },
+    {
+      "ecu_number": 124,
+      "bus_id": 34,
+      "category_protocol_code": 4,
+      "protocol_source_row": 129,
+      "protocol_raw": "7C007C00000000005007900000003F003F0096000000000022000100",
+      "ecu_address": 1872,
+      "addressing": "extended_can",
+      "response_id": 1880,
+      "address_extension": 144,
+      "initialization": {
+        "function_id": 103,
+        "function_source_row": 1941,
+        "frame_key": 161,
+        "frame": {
+          "source_row": 161,
+          "request": "3E",
+          "receive_mask": "",
+          "receive_check": "7E",
+          "variable_ids": [
+            299,
+            0,
+            189
+          ]
+        },
+        "reply_rule": "positive_service"
+      }
+    },
+    {
+      "ecu_number": 125,
+      "bus_id": 34,
+      "category_protocol_code": 4,
+      "protocol_source_row": 130,
+      "protocol_raw": "7D007C00000000005007B50000003F003F0096000000000022000100",
+      "ecu_address": 1872,
+      "addressing": "extended_can",
+      "response_id": 1880,
+      "address_extension": 181,
+      "initialization": {
+        "function_id": 103,
+        "function_source_row": 1962,
+        "frame_key": 161,
+        "frame": {
+          "source_row": 161,
+          "request": "3E",
+          "receive_mask": "",
+          "receive_check": "7E",
+          "variable_ids": [
+            299,
+            0,
+            189
+          ]
+        },
+        "reply_rule": "positive_service"
+      }
+    },
+    {
+      "ecu_number": 126,
+      "bus_id": 34,
+      "category_protocol_code": 4,
+      "protocol_source_row": 131,
+      "protocol_raw": "7E007C00000000005007C80000003F003F0096000000000022000100",
+      "ecu_address": 1872,
+      "addressing": "extended_can",
+      "response_id": 1880,
+      "address_extension": 200,
+      "initialization": {
+        "function_id": 103,
+        "function_source_row": 1985,
+        "frame_key": 161,
+        "frame": {
+          "source_row": 161,
+          "request": "3E",
+          "receive_mask": "",
+          "receive_check": "7E",
+          "variable_ids": [
+            299,
+            0,
+            189
+          ]
+        },
+        "reply_rule": "positive_service"
+      }
+    },
+    {
+      "ecu_number": 144,
+      "bus_id": 34,
+      "category_protocol_code": 4,
+      "protocol_source_row": 149,
+      "protocol_raw": "90007C00000000005007910000003F003F0096000000000022000100",
+      "ecu_address": 1872,
+      "addressing": "extended_can",
+      "response_id": 1880,
+      "address_extension": 145,
+      "initialization": {
+        "function_id": 103,
+        "function_source_row": 2096,
+        "frame_key": 161,
+        "frame": {
+          "source_row": 161,
+          "request": "3E",
+          "receive_mask": "",
+          "receive_check": "7E",
+          "variable_ids": [
+            299,
+            0,
+            189
+          ]
+        },
+        "reply_rule": "positive_service"
+      }
+    },
+    {
+      "ecu_number": 147,
+      "bus_id": 34,
+      "category_protocol_code": 4,
+      "protocol_source_row": 152,
+      "protocol_raw": "93007C00000000005007AD0000003F003F0096000000000022000100",
+      "ecu_address": 1872,
+      "addressing": "extended_can",
+      "response_id": 1880,
+      "address_extension": 173,
+      "initialization": {
+        "function_id": 103,
+        "function_source_row": 2150,
+        "frame_key": 161,
+        "frame": {
+          "source_row": 161,
+          "request": "3E",
+          "receive_mask": "",
+          "receive_check": "7E",
+          "variable_ids": [
+            299,
+            0,
+            189
+          ]
+        },
+        "reply_rule": "positive_service"
+      }
+    },
+    {
+      "ecu_number": 148,
+      "bus_id": 34,
+      "category_protocol_code": 4,
+      "protocol_source_row": 153,
+      "protocol_raw": "94007C00000000005007EC0000003F003F0096000000000022000100",
+      "ecu_address": 1872,
+      "addressing": "extended_can",
+      "response_id": 1880,
+      "address_extension": 236,
+      "initialization": {
+        "function_id": 103,
+        "function_source_row": 2162,
+        "frame_key": 161,
+        "frame": {
+          "source_row": 161,
+          "request": "3E",
+          "receive_mask": "",
+          "receive_check": "7E",
+          "variable_ids": [
+            299,
+            0,
+            189
+          ]
+        },
+        "reply_rule": "positive_service"
+      }
+    },
+    {
+      "ecu_number": 150,
+      "bus_id": 34,
+      "category_protocol_code": 4,
+      "protocol_source_row": 155,
+      "protocol_raw": "96007C00000000005007520000003F003F0096000000000022000100",
+      "ecu_address": 1872,
+      "addressing": "extended_can",
+      "response_id": 1880,
+      "address_extension": 82,
+      "initialization": {
+        "function_id": 103,
+        "function_source_row": 2193,
+        "frame_key": 161,
+        "frame": {
+          "source_row": 161,
+          "request": "3E",
+          "receive_mask": "",
+          "receive_check": "7E",
+          "variable_ids": [
+            299,
+            0,
+            189
+          ]
+        },
+        "reply_rule": "positive_service"
+      }
+    },
+    {
+      "ecu_number": 170,
+      "bus_id": 34,
+      "category_protocol_code": 4,
+      "protocol_source_row": 173,
+      "protocol_raw": "AA007C00000000005007670000003F003F0096000000000022000100",
+      "ecu_address": 1872,
+      "addressing": "extended_can",
+      "response_id": 1880,
+      "address_extension": 103,
+      "initialization": {
+        "function_id": 103,
+        "function_source_row": 2502,
+        "frame_key": 161,
+        "frame": {
+          "source_row": 161,
+          "request": "3E",
+          "receive_mask": "",
+          "receive_check": "7E",
+          "variable_ids": [
+            299,
+            0,
+            189
+          ]
+        },
+        "reply_rule": "positive_service"
+      }
+    },
+    {
+      "ecu_number": 188,
+      "bus_id": 18,
+      "category_protocol_code": 4,
+      "protocol_source_row": 187,
+      "protocol_raw": "BC008100000000008007000000003F003F0096000000000012000100",
+      "ecu_address": 1920,
+      "addressing": "normal_can",
+      "response_id": 1928,
+      "address_extension": null,
+      "initialization": {
+        "function_id": 103,
+        "function_source_row": 2726,
+        "frame_key": 161,
+        "frame": {
+          "source_row": 161,
+          "request": "3E",
+          "receive_mask": "",
+          "receive_check": "7E",
+          "variable_ids": [
+            299,
+            0,
+            189
+          ]
+        },
+        "reply_rule": "positive_service"
+      }
+    },
+    {
+      "ecu_number": 197,
+      "bus_id": 18,
+      "category_protocol_code": 4,
+      "protocol_source_row": 195,
+      "protocol_raw": "C5007C00000000009007000000003F003F0096000000000012000100",
+      "ecu_address": 1936,
+      "addressing": "normal_can",
+      "response_id": 1944,
+      "address_extension": null,
+      "initialization": {
+        "function_id": 103,
+        "function_source_row": 2858,
+        "frame_key": 161,
+        "frame": {
+          "source_row": 161,
+          "request": "3E",
+          "receive_mask": "",
+          "receive_check": "7E",
+          "variable_ids": [
+            299,
+            0,
+            189
+          ]
+        },
+        "reply_rule": "positive_service"
+      }
+    },
+    {
+      "ecu_number": 203,
+      "bus_id": 34,
+      "category_protocol_code": 4,
+      "protocol_source_row": 200,
+      "protocol_raw": "CB007C000000000050072A0000003F003F0096000000000022000100",
+      "ecu_address": 1872,
+      "addressing": "extended_can",
+      "response_id": 1880,
+      "address_extension": 42,
+      "initialization": {
+        "function_id": 103,
+        "function_source_row": 2936,
+        "frame_key": 161,
+        "frame": {
+          "source_row": 161,
+          "request": "3E",
+          "receive_mask": "",
+          "receive_check": "7E",
+          "variable_ids": [
+            299,
+            0,
+            189
+          ]
+        },
+        "reply_rule": "positive_service"
+      }
+    },
+    {
+      "ecu_number": 212,
+      "bus_id": 18,
+      "category_protocol_code": 4,
+      "protocol_source_row": 207,
+      "protocol_raw": "D4007D0000000000D007000000003F003F0096000000000012000100",
+      "ecu_address": 2000,
+      "addressing": "normal_can",
+      "response_id": 2008,
+      "address_extension": null,
+      "initialization": {
+        "function_id": 103,
+        "function_source_row": 3058,
+        "frame_key": 161,
+        "frame": {
+          "source_row": 161,
+          "request": "3E",
+          "receive_mask": "",
+          "receive_check": "7E",
+          "variable_ids": [
+            299,
+            0,
+            189
+          ]
+        },
+        "reply_rule": "positive_service"
+      }
+    },
+    {
+      "ecu_number": 219,
+      "bus_id": 34,
+      "category_protocol_code": 4,
+      "protocol_source_row": 210,
+      "protocol_raw": "DB007C00000000005007B60000003F003F0096000000000022000100",
+      "ecu_address": 1872,
+      "addressing": "extended_can",
+      "response_id": 1880,
+      "address_extension": 182,
+      "initialization": {
+        "function_id": 103,
+        "function_source_row": 3104,
+        "frame_key": 161,
+        "frame": {
+          "source_row": 161,
+          "request": "3E",
+          "receive_mask": "",
+          "receive_check": "7E",
+          "variable_ids": [
+            299,
+            0,
+            189
+          ]
+        },
+        "reply_rule": "positive_service"
+      }
+    },
+    {
+      "ecu_number": 220,
+      "bus_id": 18,
+      "category_protocol_code": 4,
+      "protocol_source_row": 211,
+      "protocol_raw": "DC008200000000009107000000003F003F0096000000000012000100",
+      "ecu_address": 1937,
+      "addressing": "normal_can",
+      "response_id": 1945,
+      "address_extension": null,
+      "initialization": {
+        "function_id": 103,
+        "function_source_row": 3127,
+        "frame_key": 161,
+        "frame": {
+          "source_row": 161,
+          "request": "3E",
+          "receive_mask": "",
+          "receive_check": "7E",
+          "variable_ids": [
+            299,
+            0,
+            189
+          ]
+        },
+        "reply_rule": "positive_service"
+      }
+    },
+    {
+      "ecu_number": 221,
+      "bus_id": 18,
+      "category_protocol_code": 4,
+      "protocol_source_row": 212,
+      "protocol_raw": "DD007D0000000000B407000000003F003F0096000000000012000100",
+      "ecu_address": 1972,
+      "addressing": "normal_can",
+      "response_id": 1980,
+      "address_extension": null,
+      "initialization": {
+        "function_id": 103,
+        "function_source_row": 3147,
+        "frame_key": 161,
+        "frame": {
+          "source_row": 161,
+          "request": "3E",
+          "receive_mask": "",
+          "receive_check": "7E",
+          "variable_ids": [
+            299,
+            0,
+            189
+          ]
+        },
+        "reply_rule": "positive_service"
+      }
+    },
+    {
+      "ecu_number": 223,
+      "bus_id": 34,
+      "category_protocol_code": 4,
+      "protocol_source_row": 214,
+      "protocol_raw": "DF007C00000000005007E90000003F003F0096000000000022000100",
+      "ecu_address": 1872,
+      "addressing": "extended_can",
+      "response_id": 1880,
+      "address_extension": 233,
+      "initialization": {
+        "function_id": 103,
+        "function_source_row": 3179,
+        "frame_key": 161,
+        "frame": {
+          "source_row": 161,
+          "request": "3E",
+          "receive_mask": "",
+          "receive_check": "7E",
+          "variable_ids": [
+            299,
+            0,
+            189
+          ]
+        },
+        "reply_rule": "positive_service"
+      }
+    },
+    {
+      "ecu_number": 234,
+      "bus_id": 18,
+      "category_protocol_code": 4,
+      "protocol_source_row": 225,
+      "protocol_raw": "EA007D0000000000E007000000003F00D20096000000000012000100",
+      "ecu_address": 2016,
+      "addressing": "normal_can",
+      "response_id": 2024,
+      "address_extension": null,
+      "initialization": {
+        "function_id": 103,
+        "function_source_row": 3406,
+        "frame_key": 161,
+        "frame": {
+          "source_row": 161,
+          "request": "3E",
+          "receive_mask": "",
+          "receive_check": "7E",
+          "variable_ids": [
+            299,
+            0,
+            189
+          ]
+        },
+        "reply_rule": "positive_service"
+      }
+    },
+    {
+      "ecu_number": 237,
+      "bus_id": 18,
+      "category_protocol_code": 4,
+      "protocol_source_row": 231,
+      "protocol_raw": "ED007D0000000000E007000000003F00D20096000000000012000100",
+      "ecu_address": 2016,
+      "addressing": "normal_can",
+      "response_id": 2024,
+      "address_extension": null,
+      "initialization": {
+        "function_id": 103,
+        "function_source_row": 3550,
+        "frame_key": 161,
+        "frame": {
+          "source_row": 161,
+          "request": "3E",
+          "receive_mask": "",
+          "receive_check": "7E",
+          "variable_ids": [
+            299,
+            0,
+            189
+          ]
+        },
+        "reply_rule": "positive_service"
+      }
+    },
+    {
+      "ecu_number": 239,
+      "bus_id": 18,
+      "category_protocol_code": 4,
+      "protocol_source_row": 235,
+      "protocol_raw": "EF007D0000000000E007000000003F00D20096000000000012000100",
+      "ecu_address": 2016,
+      "addressing": "normal_can",
+      "response_id": 2024,
+      "address_extension": null,
+      "initialization": {
+        "function_id": 103,
+        "function_source_row": 3593,
+        "frame_key": 161,
+        "frame": {
+          "source_row": 161,
+          "request": "3E",
+          "receive_mask": "",
+          "receive_check": "7E",
+          "variable_ids": [
+            299,
+            0,
+            189
+          ]
+        },
+        "reply_rule": "positive_service"
+      }
+    },
+    {
+      "ecu_number": 260,
+      "bus_id": 17,
+      "category_protocol_code": 4,
+      "protocol_source_row": 237,
+      "protocol_raw": "04015A0000000000C100000000003F003F0096000000000011000000",
+      "ecu_address": 193,
+      "addressing": "unresolved",
+      "response_id": null,
+      "address_extension": null,
+      "initialization": null
+    },
+    {
+      "ecu_number": 313,
+      "bus_id": 34,
+      "category_protocol_code": 4,
+      "protocol_source_row": 248,
+      "protocol_raw": "39017C00000000005007410000003F003F0096000000000022000100",
+      "ecu_address": 1872,
+      "addressing": "extended_can",
+      "response_id": 1880,
+      "address_extension": 65,
+      "initialization": {
+        "function_id": 103,
+        "function_source_row": 3847,
+        "frame_key": 161,
+        "frame": {
+          "source_row": 161,
+          "request": "3E",
+          "receive_mask": "",
+          "receive_check": "7E",
+          "variable_ids": [
+            299,
+            0,
+            189
+          ]
+        },
+        "reply_rule": "positive_service"
+      }
+    },
+    {
+      "ecu_number": 314,
+      "bus_id": 34,
+      "category_protocol_code": 4,
+      "protocol_source_row": 249,
+      "protocol_raw": "3A017C00000000005007420000003F003F0096000000000022000100",
+      "ecu_address": 1872,
+      "addressing": "extended_can",
+      "response_id": 1880,
+      "address_extension": 66,
+      "initialization": {
+        "function_id": 103,
+        "function_source_row": 3867,
+        "frame_key": 161,
+        "frame": {
+          "source_row": 161,
+          "request": "3E",
+          "receive_mask": "",
+          "receive_check": "7E",
+          "variable_ids": [
+            299,
+            0,
+            189
+          ]
+        },
+        "reply_rule": "positive_service"
+      }
+    },
+    {
+      "ecu_number": 355,
+      "bus_id": 34,
+      "category_protocol_code": 4,
+      "protocol_source_row": 286,
+      "protocol_raw": "63017C000000000050077A0000003F003F0096000000000022000100",
+      "ecu_address": 1872,
+      "addressing": "extended_can",
+      "response_id": 1880,
+      "address_extension": 122,
+      "initialization": {
+        "function_id": 103,
+        "function_source_row": 4586,
+        "frame_key": 161,
+        "frame": {
+          "source_row": 161,
+          "request": "3E",
+          "receive_mask": "",
+          "receive_check": "7E",
+          "variable_ids": [
+            299,
+            0,
+            189
+          ]
+        },
+        "reply_rule": "positive_service"
+      }
+    },
+    {
+      "ecu_number": 363,
+      "bus_id": 18,
+      "category_protocol_code": 4,
+      "protocol_source_row": 294,
+      "protocol_raw": "6B017D00000000004107000000003F003F0096000000000012000100",
+      "ecu_address": 1857,
+      "addressing": "normal_can",
+      "response_id": 1865,
+      "address_extension": null,
+      "initialization": {
+        "function_id": 103,
+        "function_source_row": 4711,
+        "frame_key": 161,
+        "frame": {
+          "source_row": 161,
+          "request": "3E",
+          "receive_mask": "",
+          "receive_check": "7E",
+          "variable_ids": [
+            299,
+            0,
+            189
+          ]
+        },
+        "reply_rule": "positive_service"
+      }
+    },
+    {
+      "ecu_number": 372,
+      "bus_id": 18,
+      "category_protocol_code": 20,
+      "protocol_source_row": 302,
+      "protocol_raw": "740183000000DF07000700000000FF0FFF0F0000E007000012000100",
+      "ecu_address": 1792,
+      "addressing": "normal_can",
+      "response_id": 1800,
+      "address_extension": null,
+      "initialization": {
+        "function_id": 103,
+        "function_source_row": 4906,
+        "frame_key": 1002,
+        "frame": {
+          "source_row": 1002,
+          "request": "3E00",
+          "receive_mask": "",
+          "receive_check": "7E",
+          "variable_ids": [
+            1287,
+            0,
+            189
+          ]
+        },
+        "reply_rule": "positive_service"
+      }
+    },
+    {
+      "ecu_number": 373,
+      "bus_id": 18,
+      "category_protocol_code": 20,
+      "protocol_source_row": 303,
+      "protocol_raw": "750183000000DF07010700000000FF0FFF0F0000E107000012000100",
+      "ecu_address": 1793,
+      "addressing": "normal_can",
+      "response_id": 1801,
+      "address_extension": null,
+      "initialization": {
+        "function_id": 103,
+        "function_source_row": 4955,
+        "frame_key": 1002,
+        "frame": {
+          "source_row": 1002,
+          "request": "3E00",
+          "receive_mask": "",
+          "receive_check": "7E",
+          "variable_ids": [
+            1287,
+            0,
+            189
+          ]
+        },
+        "reply_rule": "positive_service"
+      }
+    },
+    {
+      "ecu_number": 374,
+      "bus_id": 18,
+      "category_protocol_code": 20,
+      "protocol_source_row": 304,
+      "protocol_raw": "760183000000DF07000700000000FF0FFF0F0000E007000012000100",
+      "ecu_address": 1792,
+      "addressing": "normal_can",
+      "response_id": 1800,
+      "address_extension": null,
+      "initialization": {
+        "function_id": 103,
+        "function_source_row": 4995,
+        "frame_key": 1002,
+        "frame": {
+          "source_row": 1002,
+          "request": "3E00",
+          "receive_mask": "",
+          "receive_check": "7E",
+          "variable_ids": [
+            1287,
+            0,
+            189
+          ]
+        },
+        "reply_rule": "positive_service"
+      }
+    },
+    {
+      "ecu_number": 382,
+      "bus_id": 34,
+      "category_protocol_code": 4,
+      "protocol_source_row": 311,
+      "protocol_raw": "7E017C000000000050075F0000003F003F0096000000000022000100",
+      "ecu_address": 1872,
+      "addressing": "extended_can",
+      "response_id": 1880,
+      "address_extension": 95,
+      "initialization": {
+        "function_id": 103,
+        "function_source_row": 5196,
+        "frame_key": 161,
+        "frame": {
+          "source_row": 161,
+          "request": "3E",
+          "receive_mask": "",
+          "receive_check": "7E",
+          "variable_ids": [
+            299,
+            0,
+            189
+          ]
+        },
+        "reply_rule": "positive_service"
+      }
+    },
+    {
+      "ecu_number": 386,
+      "bus_id": 34,
+      "category_protocol_code": 4,
+      "protocol_source_row": 315,
+      "protocol_raw": "820182000000000050076D0000003F003F0096000000000022000100",
+      "ecu_address": 1872,
+      "addressing": "extended_can",
+      "response_id": 1880,
+      "address_extension": 109,
+      "initialization": {
+        "function_id": 103,
+        "function_source_row": 5274,
+        "frame_key": 161,
+        "frame": {
+          "source_row": 161,
+          "request": "3E",
+          "receive_mask": "",
+          "receive_check": "7E",
+          "variable_ids": [
+            299,
+            0,
+            189
+          ]
+        },
+        "reply_rule": "positive_service"
+      }
+    },
+    {
+      "ecu_number": 459,
+      "bus_id": 34,
+      "category_protocol_code": 20,
+      "protocol_source_row": 386,
+      "protocol_raw": "CB018500000000005007C7000000FF0FFF0F00000000000022000100",
+      "ecu_address": 1872,
+      "addressing": "extended_can",
+      "response_id": 1880,
+      "address_extension": 199,
+      "initialization": {
+        "function_id": 103,
+        "function_source_row": 6973,
+        "frame_key": 1002,
+        "frame": {
+          "source_row": 1002,
+          "request": "3E00",
+          "receive_mask": "",
+          "receive_check": "7E",
+          "variable_ids": [
+            1287,
+            0,
+            189
+          ]
+        },
+        "reply_rule": "positive_service"
+      }
+    }
+  ]
+}

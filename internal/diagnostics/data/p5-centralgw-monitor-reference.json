@@ -1,0 +1,1368 @@
+{
+  "schema_version": 1,
+  "executable": false,
+  "source_sha256": "d99083cef83ff8e1c7bc7c17fec38dc0e9a9b1b371a75565adffb8be391898e3",
+  "expanded_strings_sha256": "3bc43ea0e5ddea12014cdc279a955b46f3ab8d994e36105f53e9553e1e7d0422",
+  "variables_source_sha256": null,
+  "scope": "Shared P5 ECU database; not vehicle-specific support.",
+  "limitations": [
+    "Support must be established from live data-ID, length and conditional checks.",
+    "Physical coefficients are defaults; ECU-reported scaling can override them.",
+    "Display-pattern rows preserve labels and values; runtime selection, exceptions, special numeric formats and overrides need separate validation.",
+    "Source rows preserve variants; a key or a name need not identify one row."
+  ],
+  "signals": [
+    {
+      "source_row": 0,
+      "signal_key": 1,
+      "label_id": 8632,
+      "name": "Total Distance Traveled",
+      "data_id": 259,
+      "first_bit": 8,
+      "last_bit": 31,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 1,
+          "support_mode": 0,
+          "raw_record": "0000030100000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 0,
+      "display_pattern_variants": [],
+      "display_pattern_resolution": "none",
+      "sort_key": 1,
+      "raw_record": "00000000FFFFFF0000000000FFFFFF000000000000000000B8210000DEEE000043000000010000000000010008001F0001000000000003010304020000000000"
+    },
+    {
+      "source_row": 1,
+      "signal_key": 2,
+      "label_id": 103362,
+      "name": "Total Distance Traveled - Unit",
+      "data_id": 259,
+      "first_bit": 0,
+      "last_bit": 7,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 1,
+          "support_mode": 0,
+          "raw_record": "0000030100000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 2,
+      "display_pattern_variants": [
+        {
+          "source_row": 1,
+          "label_id": 103449,
+          "name": "km",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "199401000100000000000000020001000000000000000100"
+        },
+        {
+          "source_row": 2,
+          "label_id": 103450,
+          "name": "mile",
+          "value": 2,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "1A9401000200000000000000020002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 2,
+      "raw_record": "010000000200000001000000020000000100000000000000C293010005EF00004300000002000000000001000000070002000200000003010304010000000000"
+    },
+    {
+      "source_row": 2,
+      "signal_key": 4,
+      "label_id": 126820,
+      "name": "IG2 SW/IGR SW",
+      "data_id": 4097,
+      "first_bit": 8,
+      "last_bit": 8,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 8,
+          "support_mode": 1,
+          "raw_record": "0000011000000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 4,
+      "display_pattern_variants": [
+        {
+          "source_row": 5,
+          "label_id": 25518,
+          "name": "ON",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AE6300000100000000000000040001000000000000000100"
+        },
+        {
+          "source_row": 6,
+          "label_id": 25454,
+          "name": "OFF",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "6E6300000000000000000000040002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 200,
+      "raw_record": "00000000010000000000000001000000000000000000000064EF0100CE0D010041000000040000000000010008000800C8000400000001100000010000000000"
+    },
+    {
+      "source_row": 3,
+      "signal_key": 5,
+      "label_id": 126819,
+      "name": "IG1 SW/IGP SW",
+      "data_id": 4097,
+      "first_bit": 9,
+      "last_bit": 9,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 8,
+          "support_mode": 1,
+          "raw_record": "0000011000000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 4,
+      "display_pattern_variants": [
+        {
+          "source_row": 5,
+          "label_id": 25518,
+          "name": "ON",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AE6300000100000000000000040001000000000000000100"
+        },
+        {
+          "source_row": 6,
+          "label_id": 25454,
+          "name": "OFF",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "6E6300000000000000000000040002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 210,
+      "raw_record": "00000000010000000000000001000000000000000000000063EF0100CD0D010041000000050000000000010009000900D2000400000001100000010000000000"
+    },
+    {
+      "source_row": 4,
+      "signal_key": 6,
+      "label_id": 2888,
+      "name": "ACC SW",
+      "data_id": 4097,
+      "first_bit": 10,
+      "last_bit": 10,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 8,
+          "support_mode": 1,
+          "raw_record": "0000011000000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 4,
+      "display_pattern_variants": [
+        {
+          "source_row": 5,
+          "label_id": 25518,
+          "name": "ON",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AE6300000100000000000000040001000000000000000100"
+        },
+        {
+          "source_row": 6,
+          "label_id": 25454,
+          "name": "OFF",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "6E6300000000000000000000040002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 220,
+      "raw_record": "000000000100000000000000010000000000000000000000480B00002E0D01004100000006000000000001000A000A00DC000400000001100000010000000000"
+    },
+    {
+      "source_row": 5,
+      "signal_key": 7,
+      "label_id": 77235,
+      "name": "+B Voltage",
+      "data_id": 4097,
+      "first_bit": 24,
+      "last_bit": 24,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 8,
+          "support_mode": 1,
+          "raw_record": "0000011000000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 5,
+      "display_pattern_variants": [
+        {
+          "source_row": 7,
+          "label_id": 79472,
+          "name": "Under 8V",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "703601000100000000000000050001000000000000000100"
+        },
+        {
+          "source_row": 8,
+          "label_id": 79367,
+          "name": "Over 8V",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "073601000000000000000000050002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 300,
+      "raw_record": "000000000100000000000000010000000000000000000000B32D01009F010100410000000700000000000100180018002C010500000001100000010000000000"
+    },
+    {
+      "source_row": 6,
+      "signal_key": 34,
+      "label_id": 131131,
+      "name": "Type Information",
+      "data_id": 0,
+      "first_bit": 0,
+      "last_bit": 7,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [],
+      "data_id_resolution": "unresolved_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 0,
+      "display_pattern_variants": [],
+      "display_pattern_resolution": "none",
+      "sort_key": 10000,
+      "raw_record": "00000000FF00000000000000FF00000000000000000000003B000200CB1701000200000022000000000001000000070010270000000000000130030200000000"
+    },
+    {
+      "source_row": 7,
+      "signal_key": 36,
+      "label_id": 148617,
+      "name": "Ethernet 1 Bus Communication Status",
+      "data_id": 4190,
+      "first_bit": 8,
+      "last_bit": 8,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 10,
+          "support_mode": 1,
+          "raw_record": "00005E1000000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 13,
+      "display_pattern_variants": [
+        {
+          "source_row": 24,
+          "label_id": 27717,
+          "name": "OFF",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "456C000000000000000000000D0001000000000000000100"
+        },
+        {
+          "source_row": 25,
+          "label_id": 27718,
+          "name": "ON",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "466C000001000000000000000D0002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 660,
+      "raw_record": "000000000100000000000000010000000000000000000000894402002F4401004100000024000000000001000800080094020D0000005E100000010000000000"
+    },
+    {
+      "source_row": 8,
+      "signal_key": 37,
+      "label_id": 148616,
+      "name": "Ethernet 1 Bus Communication History",
+      "data_id": 4191,
+      "first_bit": 8,
+      "last_bit": 8,
+      "physical_key": 1,
+      "physical_variants": [
+        {
+          "source_row": 0,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000010000000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 11,
+          "support_mode": 1,
+          "raw_record": "00005F1000000100"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 14,
+      "display_pattern_variants": [
+        {
+          "source_row": 26,
+          "label_id": 25548,
+          "name": "OFF",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "CC63000000000000000000000E0001000000000000000100"
+        },
+        {
+          "source_row": 27,
+          "label_id": 25549,
+          "name": "ON",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "CD63000001000000000000000E0002000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 670,
+      "raw_record": "000000000100000000000000010000000000000000000000884402002E440100410000002500000000000100080008009E020E0000005F100000010000000000"
+    },
+    {
+      "source_row": 9,
+      "signal_key": 8100,
+      "label_id": 90847,
+      "name": "Number of DTC",
+      "data_id": 65534,
+      "first_bit": 0,
+      "last_bit": 15,
+      "physical_key": 10011,
+      "physical_variants": [
+        {
+          "source_row": 11,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "0100000001000000000000001B2700000000000000000000"
+        }
+      ],
+      "data_id_variants": [],
+      "data_id_resolution": "unresolved_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 0,
+      "display_pattern_variants": [],
+      "display_pattern_resolution": "none",
+      "sort_key": 0,
+      "raw_record": "00000000FF3F000000000000FF3F00000000000000000000DF6201009B02010049000000A41F000000001B2700000F00000000000000FEFF0000020100000000"
+    },
+    {
+      "source_row": 10,
+      "signal_key": 9900,
+      "label_id": 63482,
+      "name": "Key Cycle",
+      "data_id": 258,
+      "first_bit": 0,
+      "last_bit": 15,
+      "physical_key": 10004,
+      "physical_variants": [
+        {
+          "source_row": 4,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 367,
+          "unit_variants": [
+            {
+              "source_row": 6,
+              "label_id": 54734,
+              "name": "trip",
+              "raw_record": "CED500006F01000000000000"
+            }
+          ],
+          "raw_record": "01000000010000000000000014276F010000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 0,
+          "support_mode": 0,
+          "raw_record": "0000020100000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 0,
+      "display_pattern_variants": [],
+      "display_pattern_resolution": "none",
+      "sort_key": 0,
+      "raw_record": "00000000FFFF000000000000FFFF00000000000000000000FAF700001A90000002000000AC2600000000142700000F0000000000000002010204020200000000"
+    },
+    {
+      "source_row": 11,
+      "signal_key": 9901,
+      "label_id": 63481,
+      "name": "IG-ON Elapsed Time",
+      "data_id": 258,
+      "first_bit": 16,
+      "last_bit": 47,
+      "physical_key": 10005,
+      "physical_variants": [
+        {
+          "source_row": 5,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 104,
+          "unit_variants": [
+            {
+              "source_row": 1,
+              "label_id": 158,
+              "name": "ms",
+              "raw_record": "9E0000006800000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000152768000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 0,
+          "support_mode": 0,
+          "raw_record": "0000020100000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 0,
+      "display_pattern_variants": [],
+      "display_pattern_resolution": "none",
+      "sort_key": 0,
+      "raw_record": "00000000FFFFFFFF00000000FFFFFFFF0000000000000000F9F700001990000002000000AD2600000000152710002F0000000000000002010204020200000000"
+    },
+    {
+      "source_row": 12,
+      "signal_key": 9904,
+      "label_id": 63483,
+      "name": "Master Sync Information",
+      "data_id": 258,
+      "first_bit": 48,
+      "last_bit": 55,
+      "physical_key": 10001,
+      "physical_variants": [
+        {
+          "source_row": 1,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000112700000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 0,
+          "support_mode": 0,
+          "raw_record": "0000020100000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 0,
+      "display_pattern_variants": [],
+      "display_pattern_resolution": "none",
+      "sort_key": 0,
+      "raw_record": "00000000FF00000000000000FF0000000000000000000000FBF700001B90000002000000B0260000000011273000370000000000000002010204020200000000"
+    },
+    {
+      "source_row": 13,
+      "signal_key": 9905,
+      "label_id": 8632,
+      "name": "Total Distance Traveled",
+      "data_id": 259,
+      "first_bit": 8,
+      "last_bit": 31,
+      "physical_key": 10002,
+      "physical_variants": [
+        {
+          "source_row": 2,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 204,
+          "unit_variants": [
+            {
+              "source_row": 2,
+              "label_id": 255,
+              "name": "km",
+              "raw_record": "FF000000CC00100000000000"
+            }
+          ],
+          "raw_record": "0100000001000000000000001227CC000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 1,
+          "support_mode": 0,
+          "raw_record": "0000030100000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 10001,
+      "support_condition_variants": [
+        {
+          "source_row": 0,
+          "variable_id": 1288,
+          "first_bit": 7,
+          "last_bit": 7,
+          "expected_value": 0,
+          "protocol_kind": 7,
+          "predicate_kind": 0,
+          "resolution": "unresolved_variable",
+          "raw_record": "11270805000007000700000000070000"
+        }
+      ],
+      "display_pattern_key": 0,
+      "display_pattern_variants": [],
+      "display_pattern_resolution": "none",
+      "sort_key": 0,
+      "raw_record": "00000000FFFFFF0000000000FFFFFF000000000000000000B82100001890000002000000B12611271127122708001F0000000000000003010304020200000000"
+    },
+    {
+      "source_row": 14,
+      "signal_key": 9906,
+      "label_id": 8632,
+      "name": "Total Distance Traveled",
+      "data_id": 259,
+      "first_bit": 8,
+      "last_bit": 31,
+      "physical_key": 10003,
+      "physical_variants": [
+        {
+          "source_row": 3,
+          "multiplier": 625000,
+          "divisor": 388357,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 204,
+          "unit_variants": [
+            {
+              "source_row": 2,
+              "label_id": 255,
+              "name": "km",
+              "raw_record": "FF000000CC00100000000000"
+            }
+          ],
+          "raw_record": "6889090005ED0500000000001327CC000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 1,
+          "support_mode": 0,
+          "raw_record": "0000030100000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 10002,
+      "support_condition_variants": [
+        {
+          "source_row": 1,
+          "variable_id": 1288,
+          "first_bit": 6,
+          "last_bit": 6,
+          "expected_value": 0,
+          "protocol_kind": 7,
+          "predicate_kind": 0,
+          "resolution": "unresolved_variable",
+          "raw_record": "12270805000006000600000000070000"
+        }
+      ],
+      "display_pattern_key": 0,
+      "display_pattern_variants": [],
+      "display_pattern_resolution": "none",
+      "sort_key": 0,
+      "raw_record": "00000000F5FD9B0100000000FEFFFF000000000000000000B82100001890000002000000B22612271227132708001F0000000000000003010304020200000000"
+    },
+    {
+      "source_row": 15,
+      "signal_key": 9907,
+      "label_id": 131224,
+      "name": "Absolute Value Time (Year)",
+      "data_id": 265,
+      "first_bit": 0,
+      "last_bit": 7,
+      "physical_key": 10008,
+      "physical_variants": [
+        {
+          "source_row": 8,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 477,
+          "unit_variants": [
+            {
+              "source_row": 8,
+              "label_id": 89455,
+              "name": "Year",
+              "raw_record": "6F5D0100DD01000000000000"
+            }
+          ],
+          "raw_record": "0100000001000000000000001827DD010000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 2,
+          "support_mode": 0,
+          "raw_record": "0000090100000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 0,
+      "display_pattern_variants": [],
+      "display_pattern_resolution": "none",
+      "sort_key": 0,
+      "raw_record": "00000000FF00000000000000FF000000000000000000000098000200DF17010002000000B3260000000018270000070000000000000009010904020200000000"
+    },
+    {
+      "source_row": 16,
+      "signal_key": 9908,
+      "label_id": 131222,
+      "name": "Absolute Value Time (Month)",
+      "data_id": 265,
+      "first_bit": 8,
+      "last_bit": 15,
+      "physical_key": 10009,
+      "physical_variants": [
+        {
+          "source_row": 9,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 478,
+          "unit_variants": [
+            {
+              "source_row": 9,
+              "label_id": 89453,
+              "name": "Month",
+              "raw_record": "6D5D0100DE01000000000000"
+            }
+          ],
+          "raw_record": "0100000001000000000000001927DE010000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 2,
+          "support_mode": 0,
+          "raw_record": "0000090100000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 0,
+      "display_pattern_variants": [],
+      "display_pattern_resolution": "none",
+      "sort_key": 0,
+      "raw_record": "00000000FF00000000000000FF000000000000000000000096000200DD17010002000000B42600000000192708000F0000000000000009010904020200000000"
+    },
+    {
+      "source_row": 17,
+      "signal_key": 9909,
+      "label_id": 131219,
+      "name": "Absolute Value Time (Day)",
+      "data_id": 265,
+      "first_bit": 16,
+      "last_bit": 23,
+      "physical_key": 10010,
+      "physical_variants": [
+        {
+          "source_row": 10,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 455,
+          "unit_variants": [
+            {
+              "source_row": 7,
+              "label_id": 81578,
+              "name": "Day",
+              "raw_record": "AA3E0100C701000000000000"
+            }
+          ],
+          "raw_record": "0100000001000000000000001A27C7010000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 2,
+          "support_mode": 0,
+          "raw_record": "0000090100000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 0,
+      "display_pattern_variants": [],
+      "display_pattern_resolution": "none",
+      "sort_key": 0,
+      "raw_record": "00000000FF00000000000000FF000000000000000000000093000200DA17010002000000B526000000001A271000170000000000000009010904020200000000"
+    },
+    {
+      "source_row": 18,
+      "signal_key": 9910,
+      "label_id": 131220,
+      "name": "Absolute Value Time (Hour)",
+      "data_id": 265,
+      "first_bit": 24,
+      "last_bit": 31,
+      "physical_key": 10014,
+      "physical_variants": [
+        {
+          "source_row": 14,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 479,
+          "unit_variants": [
+            {
+              "source_row": 10,
+              "label_id": 89451,
+              "name": "Hour",
+              "raw_record": "6B5D0100DF01000000000000"
+            }
+          ],
+          "raw_record": "0100000001000000000000001E27DF010000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 2,
+          "support_mode": 0,
+          "raw_record": "0000090100000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 0,
+      "display_pattern_variants": [],
+      "display_pattern_resolution": "none",
+      "sort_key": 0,
+      "raw_record": "00000000FF00000000000000FF000000000000000000000094000200DB17010002000000B626000000001E2718001F0000000000000009010904020200000000"
+    },
+    {
+      "source_row": 19,
+      "signal_key": 9911,
+      "label_id": 131221,
+      "name": "Absolute Value Time (Minute)",
+      "data_id": 265,
+      "first_bit": 32,
+      "last_bit": 39,
+      "physical_key": 10012,
+      "physical_variants": [
+        {
+          "source_row": 12,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 480,
+          "unit_variants": [
+            {
+              "source_row": 11,
+              "label_id": 89452,
+              "name": "Minute",
+              "raw_record": "6C5D0100E001000000000000"
+            }
+          ],
+          "raw_record": "0100000001000000000000001C27E0010000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 2,
+          "support_mode": 0,
+          "raw_record": "0000090100000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 0,
+      "display_pattern_variants": [],
+      "display_pattern_resolution": "none",
+      "sort_key": 0,
+      "raw_record": "00000000FF00000000000000FF000000000000000000000095000200DC17010002000000B726000000001C272000270000000000000009010904020200000000"
+    },
+    {
+      "source_row": 20,
+      "signal_key": 9912,
+      "label_id": 131223,
+      "name": "Absolute Value Time (Second)",
+      "data_id": 265,
+      "first_bit": 40,
+      "last_bit": 47,
+      "physical_key": 10013,
+      "physical_variants": [
+        {
+          "source_row": 13,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 481,
+          "unit_variants": [
+            {
+              "source_row": 12,
+              "label_id": 89454,
+              "name": "Second",
+              "raw_record": "6E5D0100E101000000000000"
+            }
+          ],
+          "raw_record": "0100000001000000000000001D27E1010000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 2,
+          "support_mode": 0,
+          "raw_record": "0000090100000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 0,
+      "display_pattern_variants": [],
+      "display_pattern_resolution": "none",
+      "sort_key": 0,
+      "raw_record": "00000000FF00000000000000FF000000000000000000000097000200DE17010002000000B826000000001D2728002F0000000000000009010904020200000000"
+    },
+    {
+      "source_row": 21,
+      "signal_key": 9920,
+      "label_id": 13271,
+      "name": "Clock Type",
+      "data_id": 277,
+      "first_bit": 0,
+      "last_bit": 2,
+      "physical_key": 10001,
+      "physical_variants": [
+        {
+          "source_row": 1,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000112700000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 3,
+          "support_mode": 0,
+          "raw_record": "0000150100000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 10001,
+      "display_pattern_variants": [
+        {
+          "source_row": 28,
+          "label_id": 29354,
+          "name": "-",
+          "value": 0,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AA7200000000000000000000112701000000000000000100"
+        },
+        {
+          "source_row": 29,
+          "label_id": 29355,
+          "name": "IG",
+          "value": 1,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AB7200000100000000000000112702000000000000000100"
+        },
+        {
+          "source_row": 30,
+          "label_id": 29356,
+          "name": "ACC",
+          "value": 2,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AC7200000200000000000000112703000000000000000100"
+        },
+        {
+          "source_row": 31,
+          "label_id": 29357,
+          "name": "+B",
+          "value": 3,
+          "exception_id": 0,
+          "exception_flag": 0,
+          "raw_record": "AD7200000300000000000000112704000000000000000100"
+        }
+      ],
+      "display_pattern_resolution": "table_reference",
+      "sort_key": 0,
+      "raw_record": "000000000300000000000000030000000000000000000000D7330000193E000002000000C0260000000011270000020000001127000015011504010200000000"
+    },
+    {
+      "source_row": 22,
+      "signal_key": 9921,
+      "label_id": 13270,
+      "name": "IG-ON Elapsed Time",
+      "data_id": 277,
+      "first_bit": 3,
+      "last_bit": 31,
+      "physical_key": 10015,
+      "physical_variants": [
+        {
+          "source_row": 15,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 1,
+          "unit_key": 269,
+          "unit_variants": [
+            {
+              "source_row": 5,
+              "label_id": 71,
+              "name": "sec",
+              "raw_record": "470000000D01000000000000"
+            }
+          ],
+          "raw_record": "0100000001000000000000001F270D010000000000010000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 3,
+          "support_mode": 0,
+          "raw_record": "0000150100000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 0,
+      "display_pattern_variants": [],
+      "display_pattern_resolution": "none",
+      "sort_key": 0,
+      "raw_record": "00000000FEFFFF1F00000000FEFFFF1F0000000000000000D6330000183E000002000000C126000000001F2703001F0000000000000015011504020200000000"
+    },
+    {
+      "source_row": 23,
+      "signal_key": 9922,
+      "label_id": 63482,
+      "name": "Key Cycle",
+      "data_id": 4126,
+      "first_bit": 0,
+      "last_bit": 15,
+      "physical_key": 10016,
+      "physical_variants": [
+        {
+          "source_row": 16,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 367,
+          "unit_variants": [
+            {
+              "source_row": 6,
+              "label_id": 54734,
+              "name": "trip",
+              "raw_record": "CED500006F01000000000000"
+            }
+          ],
+          "raw_record": "01000000010000000000000020276F010000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 9,
+          "support_mode": 0,
+          "raw_record": "00001E1006000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 0,
+      "display_pattern_variants": [],
+      "display_pattern_resolution": "none",
+      "sort_key": 0,
+      "raw_record": "00000000FEFF000000000000FEFF00000000000000000000FAF700001A90000002000000C22600000000202700000F000000000000001E101E10020200000000"
+    },
+    {
+      "source_row": 24,
+      "signal_key": 9923,
+      "label_id": 63481,
+      "name": "IG-ON Elapsed Time",
+      "data_id": 4126,
+      "first_bit": 19,
+      "last_bit": 47,
+      "physical_key": 10017,
+      "physical_variants": [
+        {
+          "source_row": 17,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 1,
+          "unit_key": 258,
+          "unit_variants": [
+            {
+              "source_row": 3,
+              "label_id": 60,
+              "name": "s",
+              "raw_record": "3C0000000201000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000212702010000000000010000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 9,
+          "support_mode": 0,
+          "raw_record": "00001E1006000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 0,
+      "display_pattern_variants": [],
+      "display_pattern_resolution": "none",
+      "sort_key": 0,
+      "raw_record": "00000000FEFFFF1F00000000FEFFFF1F0000000000000000F9F700003E59010002000000C32600000000212713002F000000000000001E101E10020200000000"
+    },
+    {
+      "source_row": 25,
+      "signal_key": 9924,
+      "label_id": 63483,
+      "name": "Master Sync Information",
+      "data_id": 4126,
+      "first_bit": 16,
+      "last_bit": 18,
+      "physical_key": 10001,
+      "physical_variants": [
+        {
+          "source_row": 1,
+          "multiplier": 1,
+          "divisor": 1,
+          "offset": 0,
+          "sign_mode": 0,
+          "decimal_places": 0,
+          "unit_key": 0,
+          "unit_variants": [
+            {
+              "source_row": 0,
+              "label_id": 0,
+              "name": "",
+              "raw_record": "000000000000000000000000"
+            }
+          ],
+          "raw_record": "010000000100000000000000112700000000000000000000"
+        }
+      ],
+      "data_id_variants": [
+        {
+          "source_row": 9,
+          "support_mode": 0,
+          "raw_record": "00001E1006000000"
+        }
+      ],
+      "data_id_resolution": "table_reference",
+      "support_condition_key": 0,
+      "support_condition_variants": [],
+      "display_pattern_key": 0,
+      "display_pattern_variants": [],
+      "display_pattern_resolution": "none",
+      "sort_key": 0,
+      "raw_record": "000000000300000000000000030000000000000000000000FBF700001B90000002000000C426000000001127100012000000000000001E101E10020200000000"
+    }
+  ]
+}

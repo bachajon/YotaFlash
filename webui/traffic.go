@@ -124,6 +124,13 @@ func (t *traffic) frame(tx bool, f ecu.Frame) {
 		return
 	}
 	d := f.Data
+	// Toyota body-module traffic carries an address byte before the ISO-TP
+	// PCI. Preserve it in the raw log; treating (for example) address 0x30
+	// as normal-address flow control would silently discard the message.
+	if f.ID == 0x750 || f.ID == 0x758 {
+		t.message(tx, f.ID, d)
+		return
+	}
 	if len(d) > 0 {
 		switch d[0] >> 4 {
 		case 0:

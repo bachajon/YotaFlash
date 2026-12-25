@@ -77,7 +77,22 @@ func ReadDTCs(ctx context.Context, link Link) ([]DTC, error) {
 				continue
 			}
 			code := DTCCode(pairs[0], pairs[1])
-			i := slices.IndexFunc(dtcs, func(d DTC) bool { return d.Code == code })
+			// OBD has no failure-type byte. Reuse an existing OBD-only row,
+			// or merge with a UDS row only when the base-code match is unique.
+			// Otherwise choosing the first UDS row invents a correlation.
+			i := slices.IndexFunc(dtcs, func(d DTC) bool { return d.Code == code && !d.UDS })
+			if i < 0 {
+				matches := 0
+				for j, d := range dtcs {
+					if d.Code == code {
+						i = j
+						matches++
+					}
+				}
+				if matches != 1 {
+					i = -1
+				}
+			}
 			if i < 0 {
 				dtcs = append(dtcs, DTC{Code: code, Bytes: [3]byte{pairs[0], pairs[1], 0}})
 				i = len(dtcs) - 1

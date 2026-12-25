@@ -1,0 +1,224 @@
+{
+  "schema_version": 2,
+  "source_sha256": "82b8e6faab24dffd2fc9c910f0193f98d22a70355186a46ddb8e183e8dfcbc81",
+  "variables_source_sha256": "63ee18391421a7b02996eef282bc8ea3251889981d9cf9e1722e89f4952cb19e",
+  "parameters": [
+    {
+      "id": "3F05",
+      "signal_key": 205,
+      "source_row": 198,
+      "support_mode": 0,
+      "condition_key": 0
+    },
+    {
+      "id": "3F0C",
+      "signal_key": 211,
+      "source_row": 201,
+      "support_mode": 0,
+      "condition_key": 0
+    },
+    {
+      "id": "3F0D",
+      "signal_key": 212,
+      "source_row": 202,
+      "support_mode": 0,
+      "condition_key": 0
+    },
+    {
+      "id": "3F0F",
+      "signal_key": 214,
+      "source_row": 204,
+      "support_mode": 0,
+      "condition_key": 0
+    },
+    {
+      "id": "3F10",
+      "signal_key": 215,
+      "source_row": 205,
+      "support_mode": 0,
+      "condition_key": 0
+    },
+    {
+      "id": "3F42",
+      "signal_key": 252,
+      "source_row": 239,
+      "support_mode": 0,
+      "condition_key": 0
+    },
+    {
+      "id": "0403",
+      "signal_key": 744,
+      "source_row": 728,
+      "support_mode": 0,
+      "condition_key": 0
+    },
+    {
+      "id": "365F",
+      "signal_key": 1888,
+      "source_row": 1848,
+      "support_mode": 1,
+      "condition_key": 0
+    },
+    {
+      "id": "3F6D",
+      "signal_key": 264,
+      "source_row": 251,
+      "support_mode": 2,
+      "condition_key": 4,
+      "condition": {
+        "data_id": 16237,
+        "first_bit": 7,
+        "last_bit": 7
+      },
+      "condition_source_row": 3,
+      "condition_variable_id": 1292
+    },
+    {
+      "id": "3F6D",
+      "signal_key": 265,
+      "source_row": 252,
+      "support_mode": 2,
+      "condition_key": 5,
+      "condition": {
+        "data_id": 16237,
+        "first_bit": 6,
+        "last_bit": 6
+      },
+      "condition_source_row": 4,
+      "condition_variable_id": 1292
+    },
+    {
+      "id": "3F6D",
+      "signal_key": 266,
+      "source_row": 253,
+      "support_mode": 2,
+      "condition_key": 6,
+      "condition": {
+        "data_id": 16237,
+        "first_bit": 4,
+        "last_bit": 4
+      },
+      "condition_source_row": 5,
+      "condition_variable_id": 1292
+    },
+    {
+      "id": "3F6D",
+      "signal_key": 267,
+      "source_row": 254,
+      "support_mode": 2,
+      "condition_key": 7,
+      "condition": {
+        "data_id": 16237,
+        "first_bit": 3,
+        "last_bit": 3
+      },
+      "condition_source_row": 6,
+      "condition_variable_id": 1292
+    },
+    {
+      "id": "3004",
+      "signal_key": 2,
+      "source_row": 1,
+      "support_mode": 0,
+      "condition_key": 0
+    },
+    {
+      "id": "3005",
+      "signal_key": 3,
+      "source_row": 2,
+      "support_mode": 1,
+      "condition_key": 0
+    },
+    {
+      "id": "3057",
+      "signal_key": 75,
+      "source_row": 73,
+      "support_mode": 0,
+      "condition_key": 0
+    },
+    {
+      "id": "3057",
+      "signal_key": 76,
+      "source_row": 74,
+      "support_mode": 0,
+      "condition_key": 0
+    },
+    {
+      "id": "3057",
+      "signal_key": 77,
+      "source_row": 75,
+      "support_mode": 0,
+      "condition_key": 0
+    },
+    {
+      "id": "3057",
+      "signal_key": 78,
+      "source_row": 76,
+      "support_mode": 0,
+      "condition_key": 0
+    },
+    {
+      "id": "3057",
+      "signal_key": 79,
+      "source_row": 77,
+      "support_mode": 0,
+      "condition_key": 0
+    },
+    {
+      "id": "3057",
+      "signal_key": 80,
+      "source_row": 78,
+      "support_mode": 0,
+      "condition_key": 0
+    },
+    {
+      "id": "3059",
+      "signal_key": 87,
+      "source_row": 85,
+      "support_mode": 0,
+      "condition_key": 0
+    },
+    {
+      "id": "3059",
+      "signal_key": 88,
+      "source_row": 86,
+      "support_mode": 0,
+      "condition_key": 0
+    },
+    {
+      "id": "3059",
+      "signal_key": 89,
+      "source_row": 87,
+      "support_mode": 0,
+      "condition_key": 0
+    },
+    {
+      "id": "3059",
+      "signal_key": 90,
+      "source_row": 88,
+      "support_mode": 0,
+      "condition_key": 0
+    },
+    {
+      "id": "3059",
+      "signal_key": 91,
+      "source_row": 89,
+      "support_mode": 0,
+      "condition_key": 0
+    },
+    {
+      "id": "3059",
+      "signal_key": 92,
+      "source_row": 90,
+      "support_mode": 0,
+      "condition_key": 0
+    },
+    {
+      "id": "3F0E",
+      "signal_key": 213,
+      "source_row": 203,
+      "support_mode": 0,
+      "condition_key": 0
+    }
+  ]
+}

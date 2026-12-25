@@ -1,0 +1,241 @@
+{
+  "schema_version": 1,
+  "profile": "toyota-p5-transmission-reviewed-subset",
+  "validation": "Eight standalone P5 measurements; synthetic native validation recorded separately; hardware validation pending.",
+  "source_sha256": "3ccede15a89f13d08378ae56ff8518ad570e4b3521073d48ff67324a22223fbb",
+  "variables_source_sha256": "63ee18391421a7b02996eef282bc8ea3251889981d9cf9e1722e89f4952cb19e",
+  "parameters": [
+    {
+      "id": "1F0C",
+      "name": "Engine Speed",
+      "unit": "rpm",
+      "body_bytes": 2,
+      "first_bit": 0,
+      "last_bit": 15,
+      "conversion": {
+        "sign_mode": 0,
+        "multiplier": 1,
+        "divisor": 4,
+        "offset": 0,
+        "width": 16
+      },
+      "decimal_places": 0,
+      "source_row": 201,
+      "signal_key": 211,
+      "support_mode": 0
+    },
+    {
+      "id": "1F0D",
+      "name": "Vehicle Speed",
+      "unit": "km/h",
+      "body_bytes": 1,
+      "first_bit": 0,
+      "last_bit": 7,
+      "conversion": {
+        "sign_mode": 0,
+        "multiplier": 1,
+        "divisor": 1,
+        "offset": 0,
+        "width": 8
+      },
+      "decimal_places": 0,
+      "source_row": 202,
+      "signal_key": 212,
+      "support_mode": 0
+    },
+    {
+      "id": "1627",
+      "name": "A/T Oil Temperature No.1",
+      "unit": "\u00b0C",
+      "body_bytes": 2,
+      "first_bit": 0,
+      "last_bit": 15,
+      "conversion": {
+        "sign_mode": 0,
+        "multiplier": 5,
+        "divisor": 128,
+        "offset": -400,
+        "width": 16
+      },
+      "decimal_places": 1,
+      "source_row": 175,
+      "signal_key": 180,
+      "support_mode": 0
+    },
+    {
+      "id": "1628",
+      "name": "A/T Oil Temperature No.2",
+      "unit": "\u00b0C",
+      "body_bytes": 2,
+      "first_bit": 0,
+      "last_bit": 15,
+      "conversion": {
+        "sign_mode": 0,
+        "multiplier": 5,
+        "divisor": 128,
+        "offset": -400,
+        "width": 16
+      },
+      "decimal_places": 1,
+      "source_row": 486,
+      "signal_key": 503,
+      "support_mode": 0
+    },
+    {
+      "id": "161A",
+      "name": "NT Sensor Speed",
+      "unit": "rpm",
+      "body_bytes": 2,
+      "first_bit": 0,
+      "last_bit": 15,
+      "conversion": {
+        "sign_mode": 0,
+        "multiplier": 1,
+        "divisor": 1,
+        "offset": 0,
+        "width": 16
+      },
+      "decimal_places": 0,
+      "source_row": 894,
+      "signal_key": 929,
+      "support_mode": 0
+    },
+    {
+      "id": "161B",
+      "name": "Output Axis Speed",
+      "unit": "rpm",
+      "body_bytes": 2,
+      "first_bit": 0,
+      "last_bit": 15,
+      "conversion": {
+        "sign_mode": 0,
+        "multiplier": 1,
+        "divisor": 1,
+        "offset": 0,
+        "width": 16
+      },
+      "decimal_places": 0,
+      "source_row": 895,
+      "signal_key": 930,
+      "support_mode": 0
+    },
+    {
+      "id": "1620",
+      "name": "Lock Up Status",
+      "unit": "",
+      "body_bytes": 1,
+      "first_bit": 0,
+      "last_bit": 7,
+      "conversion": {
+        "sign_mode": 0,
+        "multiplier": 1,
+        "divisor": 1,
+        "offset": 0,
+        "width": 8
+      },
+      "decimal_places": 0,
+      "source_row": 173,
+      "signal_key": 178,
+      "support_mode": 0,
+      "display_pattern": {
+        "key": 224,
+        "entries": [
+          {
+            "value": 0,
+            "label": "OFF",
+            "source_row": 1966
+          },
+          {
+            "value": 1,
+            "label": "ON",
+            "source_row": 1967
+          },
+          {
+            "value": 255,
+            "label": "Invalid Value",
+            "source_row": 1968
+          }
+        ]
+      }
+    },
+    {
+      "id": "1621",
+      "name": "Shift Status",
+      "unit": "",
+      "body_bytes": 1,
+      "first_bit": 0,
+      "last_bit": 7,
+      "conversion": {
+        "sign_mode": 0,
+        "multiplier": 1,
+        "divisor": 1,
+        "offset": 0,
+        "width": 8
+      },
+      "decimal_places": 0,
+      "source_row": 174,
+      "signal_key": 179,
+      "support_mode": 0,
+      "display_pattern": {
+        "key": 225,
+        "entries": [
+          {
+            "value": 1,
+            "label": "1st",
+            "source_row": 1969
+          },
+          {
+            "value": 2,
+            "label": "2nd",
+            "source_row": 1970
+          },
+          {
+            "value": 3,
+            "label": "3rd",
+            "source_row": 1971
+          },
+          {
+            "value": 4,
+            "label": "4th",
+            "source_row": 1972
+          },
+          {
+            "value": 5,
+            "label": "5th",
+            "source_row": 1973
+          },
+          {
+            "value": 6,
+            "label": "6th",
+            "source_row": 1974
+          },
+          {
+            "value": 7,
+            "label": "7th",
+            "source_row": 1975
+          },
+          {
+            "value": 8,
+            "label": "8th",
+            "source_row": 1976
+          },
+          {
+            "value": 9,
+            "label": "9th",
+            "source_row": 1977
+          },
+          {
+            "value": 10,
+            "label": "10th",
+            "source_row": 1978
+          },
+          {
+            "value": 255,
+            "label": "Invalid Value",
+            "source_row": 1979
+          }
+        ]
+      }
+    }
+  ]
+}

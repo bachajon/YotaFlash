@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "executable": false,
+  "scope": "Static provenance for P5 active-test signal discovery. This catalog records native semantic accessors and does not authorize requests.",
+  "sources": [
+    {
+      "module": "signal-info",
+      "dll": "GetRoutineActTstSignalInfoP5_DT.dll",
+      "source_sha256": "d3de07e1f5bf42b86fc8138147455e67310a9e116a17276bfa5b83dd759c2f9d",
+      "export": "Execute",
+      "accessors": [
+        "CDbRoutineStatusResRecords::GetRoutineStatusPattern",
+        "CDbRoutineActTestP5ResRecords::GetActiveTestName",
+        "CDbPatDispVariableResRecords::GetDataValPress",
+        "CDbPatDispVariableResRecords::GetDataValPull",
+        "CDbUnitResRecords::GetDefaultUnitStr",
+        "CCommCachePlusP5::CheckSupportPanel"
+      ],
+      "output_types": ["routine-status-pattern", "display-variable", "unit", "active-test-name"],
+      "limitations": ["Argument meanings and byte layouts require a native trace.", "No signal scale is inferred from imports alone."]
+    },
+    {
+      "module": "initializer",
+      "dll": "GetRoutineActTstInitP5_DT.dll",
+      "source_sha256": "1bc3fa58221a015a9f5ea70e5ddc98845994728927c034f062060dddc6213267",
+      "export": "Execute",
+      "accessors": [
+        "CDbRoutineStatusResRecords::GetRoutineStatusPattern",
+        "CDbPatDispVariableResRecords::GetDataValPress",
+        "CDbPatDispVariableResRecords::GetPatDispString",
+        "CDbPatDispVariableResRecords::GetDataValPull",
+        "CDbUnitResRecords::GetDefaultUnitStr",
+        "CCommCachePlus::CommCacheSndRcvExt",
+        "CCommCachePlus::GetCommFrmInfo"
+      ],
+      "output_types": ["routine-status-pattern", "display-string", "display-variable", "unit", "communication-frame"],
+      "limitations": ["Initialization request order is not proven by imports alone.", "No request may be emitted from this catalog."]
+    },
+    {
+      "module": "single-test",
+      "dll": "SingleRoutineActTstP5_DT.dll",
+      "source_sha256": "f4be7b48751ea328f0111d8a0628d114af5391799cde43b72aa87b5b647e7adf",
+      "export": "Execute",
+      "accessors": [
+        "CDbRoutineStatusResRecords::GetRoutineStatusPattern",
+        "CDbRoutineActTestP5ResRecords::GetRoutineCommand",
+        "CDbPatDispVariableResRecords::GetDataValPress",
+        "CDiagToolDb::GetDbRecord"
+      ],
+      "output_types": ["routine-command", "routine-status-pattern", "display-variable"],
+      "limitations": ["This is the execution path, but no lifecycle trace validates a YotaFlash implementation.", "Kept reference-only."]
+    },
+    {
+      "module": "list",
+      "dll": "GetActTstListP5_DT.dll",
+      "source_sha256": "fe20f3551df8d42d300dac8bd42e83882d86fd6d96f7556d0051f8a386196bb6",
+      "export": "Execute",
+      "accessors": [
+        "CDbRoutineActTestP5ResRecords::GetActiveTestName",
+        "CDbActTestP5ResRecords::GetActiveTestName",
+        "CCmdSupportDataIdList::CreateEnableRIdList",
+        "CCommCachePlusP5::CheckSupportRid"
+      ],
+      "output_types": ["active-test-name", "routine-id-support"],
+      "limitations": ["Supported routine IDs still require an ECU trace for validation."]
+    },
+    {
+      "module": "controller",
+      "dll": "MultiActTstCtrl.dll",
+      "source_sha256": "f235f2968b1d5de5f6d3434f2b4ece61f032cfb507bf3df61e66052afee03d67",
+      "export": "Run, Stop, StartMultiActiveTest, StopMultiActiveTest",
+      "accessors": ["CStartActTstSnd", "CStartActTstRcv", "CStartRoutineActTstSnd", "CStartRoutineActTstRcv", "CStopActTstSnd", "CStopActTstRcv"],
+      "output_types": ["start-command", "start-response", "stop-command", "stop-response"],
+      "limitations": ["Controller exports do not prove request bytes or timing."]
+    },
+    {
+      "module": "stop",
+      "dll": "StopActTst.dll",
+      "source_sha256": "5bdc0ce195654e0e9692695258b1f01b05cec808fa525afbc9320a9a2e863bda",
+      "export": "Execute",
+      "accessors": ["CDataMonitorCtrl::DataMonitorRun"],
+      "output_types": ["cleanup"],
+      "limitations": ["Cleanup request and session restoration require a complete trace."]
+    },
+    {
+      "module": "stop-init",
+      "dll": "StopActTst_Init.dll",
+      "source_sha256": "0c042dceedd96ca48387a53662bd806c317885592596a9bcf97f69a6f6b139c3",
+      "export": "Execute",
+      "accessors": ["CDataMonitorCtrl::DataMonitorRun", "CCmdCore::GetVersion"],
+      "output_types": ["cleanup", "version"],
+      "limitations": ["Initialization cleanup request requires a complete trace."]
+    }
+  ]
+}

@@ -1,0 +1,4404 @@
+{
+  "schema_version": 1,
+  "executable": false,
+  "module": "a_c",
+  "source_sha256": "e0fa426f87c3ad9c7cbf0f000d10f0e3ae339f1e4ddeb48209decd314f16221f",
+  "expanded_strings_sha256": "3bc43ea0e5ddea12014cdc279a955b46f3ab8d994e36105f53e9553e1e7d0422",
+  "scope": "Shared P5 description reference; not a list of supported vehicle faults.",
+  "limitations": [
+    "Exact three-byte keys include the failure type; base-code matches are insufficient.",
+    "Duplicate or conditional descriptions require unresolved applicability selection.",
+    "A description does not establish a fault, its status, or freeze-frame availability.",
+    "Status rows encode (status & match_mask) == match_value; category applicability remains separate."
+  ],
+  "records": [
+    {
+      "source_row": 0,
+      "id": "P0070-11",
+      "key": 28689,
+      "name": "Ambient Temperature Sensor",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        136453,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500030003000370030003100310000000000000000000000000000000000000000000000000000000000000011700000051502002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 1,
+      "id": "P0070-15",
+      "key": 28693,
+      "name": "Ambient Temperature Sensor",
+      "failure_type": "Circuit Short to Battery or Open",
+      "comment": "",
+      "label_ids": [
+        136453,
+        119157,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "5000300030003700300031003500000000000000000000000000000000000000000000000000000000000000157000000515020075D10100000000000000000001000000"
+    },
+    {
+      "source_row": 2,
+      "id": "P00D9-11",
+      "key": 55569,
+      "name": "Ambient Temperature Sensor \"B\"",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        174413,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500030003000440039003100310000000000000000000000000000000000000000000000000000000000000011D900004DA902002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 3,
+      "id": "P00D9-15",
+      "key": 55573,
+      "name": "Ambient Temperature Sensor \"B\"",
+      "failure_type": "Circuit Short to Battery or Open",
+      "comment": "",
+      "label_ids": [
+        174413,
+        119157,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500030003000440039003100350000000000000000000000000000000000000000000000000000000000000015D900004DA9020075D10100000000000000000001000000"
+    },
+    {
+      "source_row": 4,
+      "id": "P00F2-11",
+      "key": 61969,
+      "name": "Humidity Sensor",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        178682,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500030003000460032003100310000000000000000000000000000000000000000000000000000000000000011F20000FAB902002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 5,
+      "id": "P00F2-15",
+      "key": 61973,
+      "name": "Humidity Sensor",
+      "failure_type": "Circuit Short to Battery or Open",
+      "comment": "",
+      "label_ids": [
+        178682,
+        119157,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500030003000460032003100350000000000000000000000000000000000000000000000000000000000000015F20000FAB9020075D10100000000000000000001000000"
+    },
+    {
+      "source_row": 6,
+      "id": "P0530-11",
+      "key": 339985,
+      "name": "Refrigerant Pressure Sensor",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        136691,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500030003500330030003100310000000000000000000000000000000000000000000000000000000000000011300500F31502002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 7,
+      "id": "P0530-15",
+      "key": 339989,
+      "name": "Refrigerant Pressure Sensor",
+      "failure_type": "Circuit Short to Battery or Open",
+      "comment": "",
+      "label_ids": [
+        136691,
+        119157,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500030003500330030003100350000000000000000000000000000000000000000000000000000000000000015300500F315020075D10100000000000000000001000000"
+    },
+    {
+      "source_row": 8,
+      "id": "P0530-16",
+      "key": 339990,
+      "name": "Refrigerant Pressure Sensor",
+      "failure_type": "Circuit Voltage Below Threshold",
+      "comment": "",
+      "label_ids": [
+        136691,
+        119640,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500030003500330030003100360000000000000000000000000000000000000000000000000000000000000016300500F315020058D30100000000000000000001000000"
+    },
+    {
+      "source_row": 9,
+      "id": "P0530-1C",
+      "key": 339996,
+      "name": "Refrigerant Pressure Sensor",
+      "failure_type": "Circuit Voltage Out of Range",
+      "comment": "",
+      "label_ids": [
+        136691,
+        93869,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "50003000350033003000310043000000000000000000000000000000000000000000000000000000000000001C300500F3150200AD6E0100000000000000000001000000"
+    },
+    {
+      "source_row": 10,
+      "id": "P0534-7A",
+      "key": 341114,
+      "name": "Refrigerant Gas",
+      "failure_type": "Fluid Leak or Seal Failure",
+      "comment": "",
+      "label_ids": [
+        136690,
+        128548,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "50003000350033003400370041000000000000000000000000000000000000000000000000000000000000007A340500F215020024F60100000000000000000001000000"
+    },
+    {
+      "source_row": 11,
+      "id": "P0535-11",
+      "key": 341265,
+      "name": "Evaporator Temperature Sensor",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        136521,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500030003500330035003100310000000000000000000000000000000000000000000000000000000000000011350500491502002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 12,
+      "id": "P0535-15",
+      "key": 341269,
+      "name": "Evaporator Temperature Sensor",
+      "failure_type": "Circuit Short to Battery or Open",
+      "comment": "",
+      "label_ids": [
+        136521,
+        119157,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "5000300035003300350031003500000000000000000000000000000000000000000000000000000000000000153505004915020075D10100000000000000000001000000"
+    },
+    {
+      "source_row": 13,
+      "id": "P06A0-14",
+      "key": 434196,
+      "name": "Compressor Solenoid",
+      "failure_type": "Circuit Short to Ground or Open",
+      "comment": "",
+      "label_ids": [
+        136498,
+        119158,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500030003600410030003100340000000000000000000000000000000000000000000000000000000000000014A006003215020076D10100000000000000000001000000"
+    },
+    {
+      "source_row": 14,
+      "id": "P0CD5-11",
+      "key": 840977,
+      "name": "Hybrid/EV Battery Outlet Refrigerant Temperature Sensor",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        174435,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500030004300440035003100310000000000000000000000000000000000000000000000000000000000000011D50C0063A902002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 15,
+      "id": "P0CD5-15",
+      "key": 840981,
+      "name": "Hybrid/EV Battery Outlet Refrigerant Temperature Sensor",
+      "failure_type": "Circuit Short to Battery or Open",
+      "comment": "",
+      "label_ids": [
+        174435,
+        119157,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500030004300440035003100350000000000000000000000000000000000000000000000000000000000000015D50C0063A9020075D10100000000000000000001000000"
+    },
+    {
+      "source_row": 16,
+      "id": "P0CDF-72",
+      "key": 843634,
+      "name": "Hybrid/EV Battery Cooling Magnetic Valve",
+      "failure_type": "Actuator Stuck Open",
+      "comment": "",
+      "label_ids": [
+        145829,
+        64804,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500030004300440046003700320000000000000000000000000000000000000000000000000000000000000072DF0C00A539020024FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 17,
+      "id": "P0CEE-11",
+      "key": 847377,
+      "name": "Chiller Outlet Coolant Temperature Sensor",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        174416,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500030004300450045003100310000000000000000000000000000000000000000000000000000000000000011EE0C0050A902002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 18,
+      "id": "P0CEE-15",
+      "key": 847381,
+      "name": "Chiller Outlet Coolant Temperature Sensor",
+      "failure_type": "Circuit Short to Battery or Open",
+      "comment": "",
+      "label_ids": [
+        174416,
+        119157,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500030004300450045003100350000000000000000000000000000000000000000000000000000000000000015EE0C0050A9020075D10100000000000000000001000000"
+    },
+    {
+      "source_row": 19,
+      "id": "P0D1A-49",
+      "key": 858697,
+      "name": "Hybrid/EV Battery Electric Expansion Valve",
+      "failure_type": "Internal Electronic Failure",
+      "comment": "",
+      "label_ids": [
+        174433,
+        120756,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "5000300044003100410034003900000000000000000000000000000000000000000000000000000000000000491A0D0061A90200B4D70100000000000000000001000000"
+    },
+    {
+      "source_row": 20,
+      "id": "P0D1A-71",
+      "key": 858737,
+      "name": "Hybrid/EV Battery Electric Expansion Valve",
+      "failure_type": "Actuator Stuck",
+      "comment": "",
+      "label_ids": [
+        174433,
+        64805,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "5000300044003100410037003100000000000000000000000000000000000000000000000000000000000000711A0D0061A9020025FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 21,
+      "id": "P0D1A-87",
+      "key": 858759,
+      "name": "Hybrid/EV Battery Electric Expansion Valve",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        174433,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "5000300044003100410038003700000000000000000000000000000000000000000000000000000000000000871A0D0061A902003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 22,
+      "id": "P0EBC-11",
+      "key": 965649,
+      "name": "External Condenser Refrigerant Temperature Sensor",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        145826,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500030004500420043003100310000000000000000000000000000000000000000000000000000000000000011BC0E00A23902002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 23,
+      "id": "P0EBC-15",
+      "key": 965653,
+      "name": "External Condenser Refrigerant Temperature Sensor",
+      "failure_type": "Circuit Short to Battery or Open",
+      "comment": "",
+      "label_ids": [
+        145826,
+        119157,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500030004500420043003100350000000000000000000000000000000000000000000000000000000000000015BC0E00A239020075D10100000000000000000001000000"
+    },
+    {
+      "source_row": 24,
+      "id": "P0EC1-11",
+      "key": 966929,
+      "name": "Refrigerant Outlet Sensor",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        145852,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500030004500430031003100310000000000000000000000000000000000000000000000000000000000000011C10E00BC3902002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 25,
+      "id": "P0EC1-15",
+      "key": 966933,
+      "name": "Refrigerant Outlet Sensor",
+      "failure_type": "Circuit Short to Battery or Open",
+      "comment": "",
+      "label_ids": [
+        145852,
+        119157,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500030004500430031003100350000000000000000000000000000000000000000000000000000000000000015C10E00BC39020075D10100000000000000000001000000"
+    },
+    {
+      "source_row": 26,
+      "id": "P0EC9-71",
+      "key": 969073,
+      "name": "A/C Low Pressure Magnetic Valve",
+      "failure_type": "Actuator Stuck",
+      "comment": "",
+      "label_ids": [
+        145821,
+        64805,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500030004500430039003700310000000000000000000000000000000000000000000000000000000000000071C90E009D39020025FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 27,
+      "id": "P0EE2-71",
+      "key": 975473,
+      "name": "A/C High Pressure Magnetic Valve",
+      "failure_type": "Actuator Stuck",
+      "comment": "",
+      "label_ids": [
+        145819,
+        64805,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500030004500450032003700310000000000000000000000000000000000000000000000000000000000000071E20E009B39020025FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 28,
+      "id": "P0EE3-12",
+      "key": 975634,
+      "name": "A/C High Pressure Magnetic Valve",
+      "failure_type": "Circuit Short to Battery",
+      "comment": "",
+      "label_ids": [
+        145819,
+        64812,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500030004500450033003100320000000000000000000000000000000000000000000000000000000000000012E30E009B3902002CFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 29,
+      "id": "P0EE3-14",
+      "key": 975636,
+      "name": "A/C High Pressure Magnetic Valve",
+      "failure_type": "Circuit Short to Ground or Open",
+      "comment": "",
+      "label_ids": [
+        145819,
+        119158,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500030004500450033003100340000000000000000000000000000000000000000000000000000000000000014E30E009B39020076D10100000000000000000001000000"
+    },
+    {
+      "source_row": 30,
+      "id": "P0F47-7A",
+      "key": 1001338,
+      "name": "Rear Refrigerant Gas",
+      "failure_type": "Fluid Leak or Seal Failure",
+      "comment": "",
+      "label_ids": [
+        174457,
+        128548,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "50003000460034003700370041000000000000000000000000000000000000000000000000000000000000007A470F0079A9020024F60100000000000000000001000000"
+    },
+    {
+      "source_row": 31,
+      "id": "P1501-7A",
+      "key": 1376634,
+      "name": "Hybrid/EV Battery Cooling Refrigerant Gas",
+      "failure_type": "Fluid Leak or Seal Failure",
+      "comment": "",
+      "label_ids": [
+        145830,
+        128548,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "50003100350030003100370041000000000000000000000000000000000000000000000000000000000000007A011500A639020024F60100000000000000000001000000"
+    },
+    {
+      "source_row": 32,
+      "id": "P153A-62",
+      "key": 1391202,
+      "name": "Ambient Temperature Sensor / External Condenser Refrigerant Temperature Sensor",
+      "failure_type": "Signal Compare Failure",
+      "comment": "",
+      "label_ids": [
+        145823,
+        119160,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "5000310035003300410036003200000000000000000000000000000000000000000000000000000000000000623A15009F39020078D10100000000000000000001000000"
+    },
+    {
+      "source_row": 33,
+      "id": "P153B-11",
+      "key": 1391377,
+      "name": "Rear Evaporator Temperature Sensor",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        145843,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "5000310035003300420031003100000000000000000000000000000000000000000000000000000000000000113B1500B33902002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 34,
+      "id": "P153B-15",
+      "key": 1391381,
+      "name": "Rear Evaporator Temperature Sensor",
+      "failure_type": "Circuit Short to Battery or Open",
+      "comment": "",
+      "label_ids": [
+        145843,
+        119157,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "5000310035003300420031003500000000000000000000000000000000000000000000000000000000000000153B1500B339020075D10100000000000000000001000000"
+    },
+    {
+      "source_row": 35,
+      "id": "P154B-11",
+      "key": 1395473,
+      "name": "COOL-BOX Evaporator Temperature Sensor",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        174417,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "5000310035003400420031003100000000000000000000000000000000000000000000000000000000000000114B150051A902002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 36,
+      "id": "P154B-15",
+      "key": 1395477,
+      "name": "COOL-BOX Evaporator Temperature Sensor",
+      "failure_type": "Circuit Short to Battery or Open",
+      "comment": "",
+      "label_ids": [
+        174417,
+        119157,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "5000310035003400420031003500000000000000000000000000000000000000000000000000000000000000154B150051A9020075D10100000000000000000001000000"
+    },
+    {
+      "source_row": 37,
+      "id": "P15B6-62",
+      "key": 1422946,
+      "name": "Refrigerant Pressure Sensor / Hybrid/EV Battery Outlet Refrigerant Pressure Sensor",
+      "failure_type": "Signal Compare Failure",
+      "comment": "",
+      "label_ids": [
+        174461,
+        119160,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500031003500420036003600320000000000000000000000000000000000000000000000000000000000000062B615007DA9020078D10100000000000000000001000000"
+    },
+    {
+      "source_row": 38,
+      "id": "P15B7-62",
+      "key": 1423202,
+      "name": "Evaporator Outlet Refrigerant Pressure Sensor / HV/EV Battery Outlet Refrigerant Pressure Sensor",
+      "failure_type": "Signal Compare Failure",
+      "comment": "",
+      "label_ids": [
+        174418,
+        119160,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500031003500420037003600320000000000000000000000000000000000000000000000000000000000000062B7150052A9020078D10100000000000000000001000000"
+    },
+    {
+      "source_row": 39,
+      "id": "P15B8-62",
+      "key": 1423458,
+      "name": "Evaporator Outlet Refrigerant Pressure Sensor / HV/EV Battery Refrigerant Temperature Sensor",
+      "failure_type": "Signal Compare Failure",
+      "comment": "",
+      "label_ids": [
+        174419,
+        119160,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500031003500420038003600320000000000000000000000000000000000000000000000000000000000000062B8150053A9020078D10100000000000000000001000000"
+    },
+    {
+      "source_row": 40,
+      "id": "P15B9-62",
+      "key": 1423714,
+      "name": "Ambient Temperature Sensor / Ambient Temperature Sensor \"B\"",
+      "failure_type": "Signal Compare Failure",
+      "comment": "",
+      "label_ids": [
+        174414,
+        119160,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500031003500420039003600320000000000000000000000000000000000000000000000000000000000000062B915004EA9020078D10100000000000000000001000000"
+    },
+    {
+      "source_row": 41,
+      "id": "P15BA-62",
+      "key": 1423970,
+      "name": "Chiller Outlet Coolant Temperature Sensor / Hybrid/EV Battery Outlet Coolant Temperature Sensor",
+      "failure_type": "Signal Compare Failure",
+      "comment": "",
+      "label_ids": [
+        174415,
+        119160,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500031003500420041003600320000000000000000000000000000000000000000000000000000000000000062BA15004FA9020078D10100000000000000000001000000"
+    },
+    {
+      "source_row": 42,
+      "id": "P1B83-11",
+      "key": 1803025,
+      "name": "Hybrid/EV Battery Outlet Refrigerant Pressure Sensor",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        174434,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500031004200380033003100310000000000000000000000000000000000000000000000000000000000000011831B0062A902002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 43,
+      "id": "P1B83-15",
+      "key": 1803029,
+      "name": "Hybrid/EV Battery Outlet Refrigerant Pressure Sensor",
+      "failure_type": "Circuit Short to Battery or Open",
+      "comment": "",
+      "label_ids": [
+        174434,
+        119157,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500031004200380033003100350000000000000000000000000000000000000000000000000000000000000015831B0062A9020075D10100000000000000000001000000"
+    },
+    {
+      "source_row": 44,
+      "id": "P1EF5-87",
+      "key": 2028935,
+      "name": "High Voltage Electric Heater",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        174432,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500031004500460035003800370000000000000000000000000000000000000000000000000000000000000087F51E0060A902003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 45,
+      "id": "P1EF5-96",
+      "key": 2028950,
+      "name": "High Voltage Electric Heater",
+      "failure_type": "Component Internal Failure",
+      "comment": "",
+      "label_ids": [
+        174432,
+        64819,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500031004500460035003900360000000000000000000000000000000000000000000000000000000000000096F51E0060A9020033FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 46,
+      "id": "P1F09-15",
+      "key": 2033941,
+      "name": "High Voltage Electric Heater STB",
+      "failure_type": "Circuit Short to Battery or Open",
+      "comment": "",
+      "label_ids": [
+        174431,
+        119157,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500031004600300039003100350000000000000000000000000000000000000000000000000000000000000015091F005FA9020075D10100000000000000000001000000"
+    },
+    {
+      "source_row": 47,
+      "id": "P1F1C-11",
+      "key": 2038801,
+      "name": "Water Cooling Condenser Refrigerant Temperature Sensor",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        145853,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "5000310046003100430031003100000000000000000000000000000000000000000000000000000000000000111C1F00BD3902002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 48,
+      "id": "P1F1C-15",
+      "key": 2038805,
+      "name": "Water Cooling Condenser Refrigerant Temperature Sensor",
+      "failure_type": "Circuit Short to Battery or Open",
+      "comment": "",
+      "label_ids": [
+        145853,
+        119157,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "5000310046003100430031003500000000000000000000000000000000000000000000000000000000000000151C1F00BD39020075D10100000000000000000001000000"
+    },
+    {
+      "source_row": 49,
+      "id": "P1F20-11",
+      "key": 2039825,
+      "name": "Evaporator Refrigerant Temperature Sensor",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        145825,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500031004600320030003100310000000000000000000000000000000000000000000000000000000000000011201F00A13902002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 50,
+      "id": "P1F20-15",
+      "key": 2039829,
+      "name": "Evaporator Refrigerant Temperature Sensor",
+      "failure_type": "Circuit Short to Battery or Open",
+      "comment": "",
+      "label_ids": [
+        145825,
+        119157,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500031004600320030003100350000000000000000000000000000000000000000000000000000000000000015201F00A139020075D10100000000000000000001000000"
+    },
+    {
+      "source_row": 51,
+      "id": "P2515-11",
+      "key": 2430225,
+      "name": "Evaporator Outlet Refrigerant Pressure Sensor",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        174420,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "50003200350031003500310031000000000000000000000000000000000000000000000000000000000000001115250054A902002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 52,
+      "id": "P2515-15",
+      "key": 2430229,
+      "name": "Evaporator Outlet Refrigerant Pressure Sensor",
+      "failure_type": "Circuit Short to Battery or Open",
+      "comment": "",
+      "label_ids": [
+        174420,
+        119157,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "50003200350031003500310035000000000000000000000000000000000000000000000000000000000000001515250054A9020075D10100000000000000000001000000"
+    },
+    {
+      "source_row": 53,
+      "id": "P2611-12",
+      "key": 2494738,
+      "name": "A/C Low Pressure Magnetic Valve",
+      "failure_type": "Circuit Short to Battery",
+      "comment": "",
+      "label_ids": [
+        145820,
+        64812,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "5000320036003100310031003200000000000000000000000000000000000000000000000000000000000000121126009C3902002CFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 54,
+      "id": "P2611-14",
+      "key": 2494740,
+      "name": "A/C Low Pressure Magnetic Valve",
+      "failure_type": "Circuit Short to Ground or Open",
+      "comment": "",
+      "label_ids": [
+        145821,
+        119158,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "5000320036003100310031003400000000000000000000000000000000000000000000000000000000000000141126009D39020076D10100000000000000000001000000"
+    },
+    {
+      "source_row": 55,
+      "id": "P2926-00",
+      "key": 2696704,
+      "name": "Rear A/C Inverter Load Malfunction",
+      "failure_type": "",
+      "comment": "",
+      "label_ids": [
+        174451,
+        0,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "50003200390032003600300030000000000000000000000000000000000000000000000000000000000000000026290073A9020000000000000000000000000001000000"
+    },
+    {
+      "source_row": 56,
+      "id": "P2B20-11",
+      "key": 2826257,
+      "name": "Radiator Outlet Coolant Temperature Sensor (LT Coolant Circuit)",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        174447,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500032004200320030003100310000000000000000000000000000000000000000000000000000000000000011202B006FA902002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 57,
+      "id": "P2B20-15",
+      "key": 2826261,
+      "name": "Radiator Outlet Coolant Temperature Sensor (LT Coolant Circuit)",
+      "failure_type": "Circuit Short to Battery or Open",
+      "comment": "",
+      "label_ids": [
+        174447,
+        119157,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500032004200320030003100350000000000000000000000000000000000000000000000000000000000000015202B006FA9020075D10100000000000000000001000000"
+    },
+    {
+      "source_row": 58,
+      "id": "P2D44-96",
+      "key": 2966678,
+      "name": "A/C Compressor",
+      "failure_type": "Component Internal Failure",
+      "comment": "",
+      "label_ids": [
+        145815,
+        64819,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500032004400340034003900360000000000000000000000000000000000000000000000000000000000000096442D009739020033FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 59,
+      "id": "P2F08-11",
+      "key": 3082257,
+      "name": "Rear Refrigerant Pressure Sensor",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        174458,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500032004600300038003100310000000000000000000000000000000000000000000000000000000000000011082F007AA902002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 60,
+      "id": "P2F08-15",
+      "key": 3082261,
+      "name": "Rear Refrigerant Pressure Sensor",
+      "failure_type": "Circuit Short to Battery or Open",
+      "comment": "",
+      "label_ids": [
+        174458,
+        119157,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "500032004600300038003100350000000000000000000000000000000000000000000000000000000000000015082F007AA9020075D10100000000000000000001000000"
+    },
+    {
+      "source_row": 61,
+      "id": "B1385-71",
+      "key": 9667953,
+      "name": "A/C Cooling Electric Expansion Valve",
+      "failure_type": "Actuator Stuck",
+      "comment": "",
+      "label_ids": [
+        145816,
+        64805,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200310033003800350037003100000000000000000000000000000000000000000000000000000000000000718593009839020025FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 62,
+      "id": "B1387-18",
+      "key": 9668376,
+      "name": "A/C Cooling Electric Expansion Valve",
+      "failure_type": "Circuit Current Below Threshold",
+      "comment": "",
+      "label_ids": [
+        145816,
+        119156,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200310033003800370031003800000000000000000000000000000000000000000000000000000000000000188793009839020074D10100000000000000000001000000"
+    },
+    {
+      "source_row": 63,
+      "id": "B1387-19",
+      "key": 9668377,
+      "name": "A/C Cooling Electric Expansion Valve",
+      "failure_type": "Circuit Current Above Threshold",
+      "comment": "",
+      "label_ids": [
+        145816,
+        119155,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200310033003800370031003900000000000000000000000000000000000000000000000000000000000000198793009839020073D10100000000000000000001000000"
+    },
+    {
+      "source_row": 64,
+      "id": "B1387-49",
+      "key": 9668425,
+      "name": "A/C Cooling Electric Expansion Valve (Heat Management Driver)",
+      "failure_type": "Internal Electronic Failure",
+      "comment": "",
+      "label_ids": [
+        174411,
+        120756,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200310033003800370034003900000000000000000000000000000000000000000000000000000000000000498793004BA90200B4D70100000000000000000001000000"
+    },
+    {
+      "source_row": 65,
+      "id": "B1387-71",
+      "key": 9668465,
+      "name": "A/C Cooling Electric Expansion Valve (Heat Management Driver)",
+      "failure_type": "Actuator Stuck",
+      "comment": "",
+      "label_ids": [
+        174410,
+        64805,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200310033003800370037003100000000000000000000000000000000000000000000000000000000000000718793004AA9020025FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 66,
+      "id": "B1387-87",
+      "key": 9668487,
+      "name": "A/C Cooling Electric Expansion Valve (Heat Management Driver)",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        174411,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200310033003800370038003700000000000000000000000000000000000000000000000000000000000000878793004BA902003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 67,
+      "id": "B1390-12",
+      "key": 9670674,
+      "name": "Air Inlet Stepper Motor",
+      "failure_type": "Circuit Short to Battery",
+      "comment": "",
+      "label_ids": [
+        151647,
+        64812,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200310033003900300031003200000000000000000000000000000000000000000000000000000000000000129093005F5002002CFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 68,
+      "id": "B1390-14",
+      "key": 9670676,
+      "name": "Air Inlet Stepper Motor",
+      "failure_type": "Circuit Short to Ground or Open",
+      "comment": "",
+      "label_ids": [
+        151647,
+        119158,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200310033003900300031003400000000000000000000000000000000000000000000000000000000000000149093005F50020076D10100000000000000000001000000"
+    },
+    {
+      "source_row": 69,
+      "id": "B1394-12",
+      "key": 9671698,
+      "name": "Front Air Mix Stepper Motor",
+      "failure_type": "Circuit Short to Battery",
+      "comment": "",
+      "label_ids": [
+        151781,
+        64812,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003300390034003100320000000000000000000000000000000000000000000000000000000000000012949300E55002002CFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 70,
+      "id": "B1394-14",
+      "key": 9671700,
+      "name": "Front Air Mix Stepper Motor",
+      "failure_type": "Circuit Short to Ground or Open",
+      "comment": "",
+      "label_ids": [
+        151781,
+        119158,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003300390034003100340000000000000000000000000000000000000000000000000000000000000014949300E550020076D10100000000000000000001000000"
+    },
+    {
+      "source_row": 71,
+      "id": "B1399-12",
+      "key": 9672978,
+      "name": "Air Outlet Stepper Motor",
+      "failure_type": "Circuit Short to Battery",
+      "comment": "",
+      "label_ids": [
+        151654,
+        64812,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003300390039003100320000000000000000000000000000000000000000000000000000000000000012999300665002002CFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 72,
+      "id": "B1399-14",
+      "key": 9672980,
+      "name": "Air Outlet Stepper Motor",
+      "failure_type": "Circuit Short to Ground or Open",
+      "comment": "",
+      "label_ids": [
+        151654,
+        119158,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200310033003900390031003400000000000000000000000000000000000000000000000000000000000000149993006650020076D10100000000000000000001000000"
+    },
+    {
+      "source_row": 73,
+      "id": "B13A2-87",
+      "key": 9675399,
+      "name": "Front Left Radiation Heater",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        174426,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003300410032003800370000000000000000000000000000000000000000000000000000000000000087A293005AA902003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 74,
+      "id": "B13A2-96",
+      "key": 9675414,
+      "name": "Front Left Radiation Heater",
+      "failure_type": "Component Internal Failure",
+      "comment": "",
+      "label_ids": [
+        174426,
+        64819,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003300410032003900360000000000000000000000000000000000000000000000000000000000000096A293005AA9020033FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 75,
+      "id": "B13A3-87",
+      "key": 9675655,
+      "name": "Front Right Radiation Heater",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        174428,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003300410033003800370000000000000000000000000000000000000000000000000000000000000087A393005CA902003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 76,
+      "id": "B13A3-96",
+      "key": 9675670,
+      "name": "Front Right Radiation Heater",
+      "failure_type": "Component Internal Failure",
+      "comment": "",
+      "label_ids": [
+        174428,
+        64819,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003300410033003900360000000000000000000000000000000000000000000000000000000000000096A393005CA9020033FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 77,
+      "id": "B13A4-87",
+      "key": 9675911,
+      "name": "Rear Left Radiation Heater",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        174456,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003300410034003800370000000000000000000000000000000000000000000000000000000000000087A4930078A902003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 78,
+      "id": "B13A4-96",
+      "key": 9675926,
+      "name": "Rear Left Radiation Heater",
+      "failure_type": "Component Internal Failure",
+      "comment": "",
+      "label_ids": [
+        174456,
+        64819,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003300410034003900360000000000000000000000000000000000000000000000000000000000000096A4930078A9020033FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 79,
+      "id": "B13A5-87",
+      "key": 9676167,
+      "name": "Rear Right Radiation Heater",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        174460,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003300410035003800370000000000000000000000000000000000000000000000000000000000000087A593007CA902003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 80,
+      "id": "B13A5-96",
+      "key": 9676182,
+      "name": "Rear Right Radiation Heater",
+      "failure_type": "Component Internal Failure",
+      "comment": "",
+      "label_ids": [
+        174460,
+        64819,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003300410035003900360000000000000000000000000000000000000000000000000000000000000096A593007CA9020033FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 81,
+      "id": "B13AA-87",
+      "key": 9677447,
+      "name": "Lost Communication with Front Control Rear Air Outlet Damper Control Servo Motor LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        144711,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003300410041003800370000000000000000000000000000000000000000000000000000000000000087AA9300473502003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 82,
+      "id": "B13AB-7F",
+      "key": 9677695,
+      "name": "Front Control Rear Air Outlet Damper Control Servo Motor",
+      "failure_type": "Actuator Stuck Off",
+      "comment": "",
+      "label_ids": [
+        144679,
+        64802,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100330041004200370046000000000000000000000000000000000000000000000000000000000000007FAB93002735020022FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 83,
+      "id": "B13AD-87",
+      "key": 9678215,
+      "name": "Lost Communication with Front Control Rear Air Mix Damper Control Servo Motor LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        144710,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003300410044003800370000000000000000000000000000000000000000000000000000000000000087AD9300463502003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 84,
+      "id": "B13AE-7F",
+      "key": 9678463,
+      "name": "Front Control Rear Air Mix Damper Control Servo Motor",
+      "failure_type": "Actuator Stuck Off",
+      "comment": "",
+      "label_ids": [
+        144678,
+        64802,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100330041004500370046000000000000000000000000000000000000000000000000000000000000007FAE93002635020022FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 85,
+      "id": "B1401-96",
+      "key": 9699734,
+      "name": "PM Sensor",
+      "failure_type": "Component Internal Failure",
+      "comment": "",
+      "label_ids": [
+        145839,
+        64819,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400300031003900360000000000000000000000000000000000000000000000000000000000000096019400AF39020033FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 86,
+      "id": "B1402-87",
+      "key": 9699975,
+      "name": "Lost Communication with Front Air Outlet Damper Control Servo Motor LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        136656,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400300032003800370000000000000000000000000000000000000000000000000000000000000087029400D01502003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 87,
+      "id": "B1403-7F",
+      "key": 9700223,
+      "name": "Front Air Outlet Damper Control Servo Motor",
+      "failure_type": "Actuator Stuck Off",
+      "comment": "",
+      "label_ids": [
+        136525,
+        64802,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100340030003300370046000000000000000000000000000000000000000000000000000000000000007F0394004D15020022FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 88,
+      "id": "B1405-87",
+      "key": 9700743,
+      "name": "Lost Communication with Front Air Mix Damper Control Servo Motor LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        136655,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400300035003800370000000000000000000000000000000000000000000000000000000000000087059400CF1502003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 89,
+      "id": "B1406-7F",
+      "key": 9700991,
+      "name": "Front Air Mix Damper Control Servo Motor",
+      "failure_type": "Actuator Stuck Off",
+      "comment": "",
+      "label_ids": [
+        136524,
+        64802,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100340030003600370046000000000000000000000000000000000000000000000000000000000000007F0694004C15020022FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 90,
+      "id": "B1408-87",
+      "key": 9701511,
+      "name": "Lost Communication with Rear Air Outlet Damper Control Servo Motor LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        145835,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400300038003800370000000000000000000000000000000000000000000000000000000000000087089400AB3902003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 91,
+      "id": "B1409-7F",
+      "key": 9701759,
+      "name": "Rear Air Outlet Damper Control Servo Motor",
+      "failure_type": "Actuator Stuck Off",
+      "comment": "",
+      "label_ids": [
+        145842,
+        64802,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100340030003900370046000000000000000000000000000000000000000000000000000000000000007F099400B239020022FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 92,
+      "id": "B140B-87",
+      "key": 9702279,
+      "name": "Lost Communication with Rear Air Mix Damper Control Servo Motor LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        145834,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200310034003000420038003700000000000000000000000000000000000000000000000000000000000000870B9400AA3902003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 93,
+      "id": "B140C-7F",
+      "key": 9702527,
+      "name": "Rear Air Mix Damper Control Servo Motor",
+      "failure_type": "Actuator Stuck Off",
+      "comment": "",
+      "label_ids": [
+        145841,
+        64802,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100340030004300370046000000000000000000000000000000000000000000000000000000000000007F0C9400B139020022FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 94,
+      "id": "B140E-87",
+      "key": 9703047,
+      "name": "Front FOOT/DEF Air Outlet Damper Control Servo Motor LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        158684,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200310034003000450038003700000000000000000000000000000000000000000000000000000000000000870E9400DC6B02003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 95,
+      "id": "B140F-7F",
+      "key": 9703295,
+      "name": "Front FOOT/DEF Air Outlet Damper Control Servo Motor",
+      "failure_type": "Actuator Stuck Off",
+      "comment": "",
+      "label_ids": [
+        158685,
+        64802,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100340030004600370046000000000000000000000000000000000000000000000000000000000000007F0F9400DD6B020022FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 96,
+      "id": "B1418-11",
+      "key": 9705489,
+      "name": "Emission Gas Sensor (HC)",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        158659,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400310038003100310000000000000000000000000000000000000000000000000000000000000011189400C36B02002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 97,
+      "id": "B141A-11",
+      "key": 9706001,
+      "name": "Room Temperature Sensor",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        136706,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200310034003100410031003100000000000000000000000000000000000000000000000000000000000000111A9400021602002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 98,
+      "id": "B141A-15",
+      "key": 9706005,
+      "name": "Room Temperature Sensor",
+      "failure_type": "Circuit Short to Battery or Open",
+      "comment": "",
+      "label_ids": [
+        136706,
+        119157,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200310034003100410031003500000000000000000000000000000000000000000000000000000000000000151A94000216020075D10100000000000000000001000000"
+    },
+    {
+      "source_row": 99,
+      "id": "B1422-00",
+      "key": 9708032,
+      "name": "A/C Inverter Load Malfunction",
+      "failure_type": "",
+      "comment": "",
+      "label_ids": [
+        136439,
+        0,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400320032003000300000000000000000000000000000000000000000000000000000000000000000229400F714020000000000000000000000000001000000"
+    },
+    {
+      "source_row": 100,
+      "id": "B1422-7F",
+      "key": 9708159,
+      "name": "Compressor",
+      "failure_type": "Actuator Stuck Off",
+      "comment": "",
+      "label_ids": [
+        136499,
+        64802,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100340032003200370046000000000000000000000000000000000000000000000000000000000000007F2294003315020022FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 101,
+      "id": "B142A-88",
+      "key": 9710216,
+      "name": "Servo Motor LIN Communication",
+      "failure_type": "Bus off",
+      "comment": "",
+      "label_ids": [
+        136709,
+        100338,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200310034003200410038003800000000000000000000000000000000000000000000000000000000000000882A940005160200F2870100000000000000000001000000"
+    },
+    {
+      "source_row": 102,
+      "id": "B142B-87",
+      "key": 9710471,
+      "name": "Lost Communication with Front Left Air Outlet Damper Control Servo Motor LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        144712,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200310034003200420038003700000000000000000000000000000000000000000000000000000000000000872B9400483502003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 103,
+      "id": "B142C-7F",
+      "key": 9710719,
+      "name": "Front Left Air Outlet Damper Control Servo Motor",
+      "failure_type": "Actuator Stuck Off",
+      "comment": "",
+      "label_ids": [
+        144680,
+        64802,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100340032004300370046000000000000000000000000000000000000000000000000000000000000007F2C94002835020022FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 104,
+      "id": "B142E-87",
+      "key": 9711239,
+      "name": "Lost Communication with Front Right Air Outlet Damper Control Servo Motor LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        144713,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200310034003200450038003700000000000000000000000000000000000000000000000000000000000000872E9400493502003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 105,
+      "id": "B142F-7F",
+      "key": 9711487,
+      "name": "Front Right Air Outlet Damper Control Servo Motor",
+      "failure_type": "Actuator Stuck Off",
+      "comment": "",
+      "label_ids": [
+        144683,
+        64802,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100340032004600370046000000000000000000000000000000000000000000000000000000000000007F2F94002B35020022FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 106,
+      "id": "B143A-87",
+      "key": 9714311,
+      "name": "Lost Communication with Air Inlet Damper Control Servo Motor LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        136647,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200310034003300410038003700000000000000000000000000000000000000000000000000000000000000873A9400C71502003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 107,
+      "id": "B143B-7F",
+      "key": 9714559,
+      "name": "Air Inlet Damper Control Servo Motor",
+      "failure_type": "Actuator Stuck Off",
+      "comment": "",
+      "label_ids": [
+        136443,
+        64802,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100340033004200370046000000000000000000000000000000000000000000000000000000000000007F3B9400FB14020022FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 108,
+      "id": "B1440-88",
+      "key": 9715848,
+      "name": "Rear Servo Motor LIN Communication",
+      "failure_type": "Bus off",
+      "comment": "",
+      "label_ids": [
+        145851,
+        100338,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400340030003800380000000000000000000000000000000000000000000000000000000000000088409400BB390200F2870100000000000000000001000000"
+    },
+    {
+      "source_row": 109,
+      "id": "B144B-87",
+      "key": 9718663,
+      "name": "Lost Communication with Front Left Air Mix Damper Control Servo Motor LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        136657,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200310034003400420038003700000000000000000000000000000000000000000000000000000000000000874B9400D11502003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 110,
+      "id": "B144C-7F",
+      "key": 9718911,
+      "name": "Front Left Air Mix Damper Control Servo Motor",
+      "failure_type": "Actuator Stuck Off",
+      "comment": "",
+      "label_ids": [
+        136526,
+        64802,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100340034004300370046000000000000000000000000000000000000000000000000000000000000007F4C94004E15020022FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 111,
+      "id": "B144E-87",
+      "key": 9719431,
+      "name": "Lost Communication with Rear Left Air Mix Damper Control Servo Motor LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        145836,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200310034003400450038003700000000000000000000000000000000000000000000000000000000000000874E9400AC3902003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 112,
+      "id": "B144F-7F",
+      "key": 9719679,
+      "name": "Rear  Left Air Mix Damper Control Servo Motor",
+      "failure_type": "Actuator Stuck Off",
+      "comment": "",
+      "label_ids": [
+        145840,
+        64802,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100340034004600370046000000000000000000000000000000000000000000000000000000000000007F4F9400B039020022FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 113,
+      "id": "B1452-87",
+      "key": 9720455,
+      "name": "Lost Communication with Front Left FOOT/DEF Air Outlet Damper Control Servo Motor LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        158755,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400350032003800370000000000000000000000000000000000000000000000000000000000000087529400236C02003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 114,
+      "id": "B145A-87",
+      "key": 9722503,
+      "name": "Lost Communication with Front Right Air Mix Damper Control Servo Motor LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        136659,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200310034003500410038003700000000000000000000000000000000000000000000000000000000000000875A9400D31502003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 115,
+      "id": "B145B-7F",
+      "key": 9722751,
+      "name": "Front Right Air Mix Damper Control Servo Motor",
+      "failure_type": "Actuator Stuck Off",
+      "comment": "",
+      "label_ids": [
+        136527,
+        64802,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100340035004200370046000000000000000000000000000000000000000000000000000000000000007F5B94004F15020022FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 116,
+      "id": "B145D-87",
+      "key": 9723271,
+      "name": "Lost Communication with Rear Right Air Mix Damper Control Servo Motor LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        145838,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200310034003500440038003700000000000000000000000000000000000000000000000000000000000000875D9400AE3902003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 117,
+      "id": "B145E-7F",
+      "key": 9723519,
+      "name": "Rear Right Air Mix Damper Control Servo Motor",
+      "failure_type": "Actuator Stuck Off",
+      "comment": "",
+      "label_ids": [
+        145847,
+        64802,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100340035004500370046000000000000000000000000000000000000000000000000000000000000007F5E9400B739020022FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 118,
+      "id": "B1460-87",
+      "key": 9724039,
+      "name": "Lost Communication with Front Right FOOT/DEF Air Outlet Damper Control Servo Motor LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        158757,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400360030003800370000000000000000000000000000000000000000000000000000000000000087609400256C02003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 119,
+      "id": "B1461-11",
+      "key": 9724177,
+      "name": "Emission Gas Sensor (NOx)",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        158660,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400360031003100310000000000000000000000000000000000000000000000000000000000000011619400C46B02002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 120,
+      "id": "B1465-87",
+      "key": 9725319,
+      "name": "Lost Communication with Rear Left Air Outlet Damper Control Servo Motor LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        174443,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200310034003600350038003700000000000000000000000000000000000000000000000000000000000000876594006BA902003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 121,
+      "id": "B1466-87",
+      "key": 9725575,
+      "name": "Lost Communication with Rear Right Air Outlet Damper Control Servo Motor LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        174444,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200310034003600360038003700000000000000000000000000000000000000000000000000000000000000876694006CA902003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 122,
+      "id": "B1469-96",
+      "key": 9726358,
+      "name": "Infrared Rays Sensor",
+      "failure_type": "Component Internal Failure",
+      "comment": "",
+      "label_ids": [
+        180436,
+        64819,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400360039003900360000000000000000000000000000000000000000000000000000000000000096699400D4C0020033FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 123,
+      "id": "B146A-87",
+      "key": 9726599,
+      "name": "Lost Communication with Front DEF Air Outlet Damper Control Servo Motor LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        158753,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200310034003600410038003700000000000000000000000000000000000000000000000000000000000000876A9400216C02003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 124,
+      "id": "B146B-7F",
+      "key": 9726847,
+      "name": "Front DEF Air Outlet Damper Control Servo Motor",
+      "failure_type": "Actuator Stuck Off",
+      "comment": "",
+      "label_ids": [
+        158683,
+        64802,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100340036004200370046000000000000000000000000000000000000000000000000000000000000007F6B9400DB6B020022FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 125,
+      "id": "B146D-7F",
+      "key": 9727359,
+      "name": "Rear Left Air Outlet Damper Control Servo Motor",
+      "failure_type": "Actuator Stuck Off",
+      "comment": "",
+      "label_ids": [
+        174455,
+        64802,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100340036004400370046000000000000000000000000000000000000000000000000000000000000007F6D940077A9020022FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 126,
+      "id": "B146F-7F",
+      "key": 9727871,
+      "name": "Rear Right Air Outlet Damper Control Servo Motor",
+      "failure_type": "Actuator Stuck Off",
+      "comment": "",
+      "label_ids": [
+        174459,
+        64802,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100340036004600370046000000000000000000000000000000000000000000000000000000000000007F6F94007BA9020022FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 127,
+      "id": "B1471-1C",
+      "key": 9728284,
+      "name": "A/C Inverter High Voltage Power Resource",
+      "failure_type": "Circuit Voltage Out of Range",
+      "comment": "",
+      "label_ids": [
+        136438,
+        93869,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100340037003100310043000000000000000000000000000000000000000000000000000000000000001C719400F6140200AD6E0100000000000000000001000000"
+    },
+    {
+      "source_row": 128,
+      "id": "B1472-1C",
+      "key": 9728540,
+      "name": "A/C Inverter High Voltage Output",
+      "failure_type": "Circuit Voltage Out of Range",
+      "comment": "",
+      "label_ids": [
+        136437,
+        93869,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100340037003200310043000000000000000000000000000000000000000000000000000000000000001C729400F5140200AD6E0100000000000000000001000000"
+    },
+    {
+      "source_row": 129,
+      "id": "B1474-4B",
+      "key": 9729099,
+      "name": "A/C Inverter Cooling/Heating",
+      "failure_type": "Over Temperature",
+      "comment": "",
+      "label_ids": [
+        136436,
+        91747,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100340037003400340042000000000000000000000000000000000000000000000000000000000000004B749400F414020063660100000000000000000001000000"
+    },
+    {
+      "source_row": 130,
+      "id": "B1474-96",
+      "key": 9729174,
+      "name": "A/C Inverter",
+      "failure_type": "Component Internal Failure",
+      "comment": "",
+      "label_ids": [
+        136441,
+        64819,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400370034003900360000000000000000000000000000000000000000000000000000000000000096749400F914020033FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 131,
+      "id": "B147A-11",
+      "key": 9730577,
+      "name": "Rear Left Room Temperature Sensor",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        145844,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200310034003700410031003100000000000000000000000000000000000000000000000000000000000000117A9400B43902002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 132,
+      "id": "B147A-15",
+      "key": 9730581,
+      "name": "Rear Left Room Temperature Sensor",
+      "failure_type": "Circuit Short to Battery or Open",
+      "comment": "",
+      "label_ids": [
+        145844,
+        119157,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200310034003700410031003500000000000000000000000000000000000000000000000000000000000000157A9400B439020075D10100000000000000000001000000"
+    },
+    {
+      "source_row": 133,
+      "id": "B147D-11",
+      "key": 9731345,
+      "name": "Rear Right Room Temperature Sensor",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        145848,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200310034003700440031003100000000000000000000000000000000000000000000000000000000000000117D9400B83902002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 134,
+      "id": "B147D-15",
+      "key": 9731349,
+      "name": "Rear Right Room Temperature Sensor",
+      "failure_type": "Circuit Short to Battery or Open",
+      "comment": "",
+      "label_ids": [
+        145848,
+        119157,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200310034003700440031003500000000000000000000000000000000000000000000000000000000000000157D9400B839020075D10100000000000000000001000000"
+    },
+    {
+      "source_row": 135,
+      "id": "B1480-11",
+      "key": 9732113,
+      "name": "Front Left Duct Sensor",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        174425,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100340038003000310031000000000000000000000000000000000000000000000000000000000000001180940059A902002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 136,
+      "id": "B1480-15",
+      "key": 9732117,
+      "name": "Front Left Duct Sensor",
+      "failure_type": "Circuit Short to Battery or Open",
+      "comment": "",
+      "label_ids": [
+        174425,
+        119157,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100340038003000310035000000000000000000000000000000000000000000000000000000000000001580940059A9020075D10100000000000000000001000000"
+    },
+    {
+      "source_row": 137,
+      "id": "B1483-11",
+      "key": 9732881,
+      "name": "Front Right Duct Sensor",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        174427,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200310034003800330031003100000000000000000000000000000000000000000000000000000000000000118394005BA902002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 138,
+      "id": "B1483-15",
+      "key": 9732885,
+      "name": "Front Right Duct Sensor",
+      "failure_type": "Circuit Short to Battery or Open",
+      "comment": "",
+      "label_ids": [
+        174427,
+        119157,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200310034003800330031003500000000000000000000000000000000000000000000000000000000000000158394005BA9020075D10100000000000000000001000000"
+    },
+    {
+      "source_row": 139,
+      "id": "B148C-7F",
+      "key": 9735295,
+      "name": "Front Left FOOT/DEF Air Outlet Damper Control Servo Motor",
+      "failure_type": "Actuator Stuck Off",
+      "comment": "",
+      "label_ids": [
+        158687,
+        64802,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100340038004300370046000000000000000000000000000000000000000000000000000000000000007F8C9400DF6B020022FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 140,
+      "id": "B148E-7F",
+      "key": 9735807,
+      "name": "Front Right FOOT/DEF Air Outlet Damper Control Servo Motor",
+      "failure_type": "Actuator Stuck Off",
+      "comment": "",
+      "label_ids": [
+        158701,
+        64802,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100340038004500370046000000000000000000000000000000000000000000000000000000000000007F8E9400ED6B020022FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 141,
+      "id": "B1490-87",
+      "key": 9736327,
+      "name": "Heat Management Driver ECU",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        174429,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200310034003900300038003700000000000000000000000000000000000000000000000000000000000000879094005DA902003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 142,
+      "id": "B1492-87",
+      "key": 9736839,
+      "name": "Lost Communication with Infrared Rays Sensor LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        174442,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200310034003900320038003700000000000000000000000000000000000000000000000000000000000000879294006AA902003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 143,
+      "id": "B1498-87",
+      "key": 9738375,
+      "name": "A/C Inverter Local",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        136440,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400390038003800370000000000000000000000000000000000000000000000000000000000000087989400F81402003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 144,
+      "id": "B149B-87",
+      "key": 9739143,
+      "name": "Lost Communication with Front Left Air Mix Cool Damper Control Servo Motor LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        158754,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200310034003900420038003700000000000000000000000000000000000000000000000000000000000000879B9400226C02003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 145,
+      "id": "B149C-7F",
+      "key": 9739391,
+      "name": "Front Left Air Mix Cool Damper Control Servo Motor",
+      "failure_type": "Actuator Stuck Off",
+      "comment": "",
+      "label_ids": [
+        158686,
+        64802,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100340039004300370046000000000000000000000000000000000000000000000000000000000000007F9C9400DE6B020022FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 146,
+      "id": "B149E-87",
+      "key": 9739911,
+      "name": "Lost Communication with Front Right Air Mix Cool Damper Control Servo Motor LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        158756,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200310034003900450038003700000000000000000000000000000000000000000000000000000000000000879E9400246C02003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 147,
+      "id": "B149F-7F",
+      "key": 9740159,
+      "name": "Front Right Air Mix Cool Damper Control Servo Motor",
+      "failure_type": "Actuator Stuck Off",
+      "comment": "",
+      "label_ids": [
+        158700,
+        64802,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100340039004600370046000000000000000000000000000000000000000000000000000000000000007F9F9400EC6B020022FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 148,
+      "id": "B14AB-7F",
+      "key": 9743231,
+      "name": "Heating Three-way Valve",
+      "failure_type": "Actuator Stuck Off",
+      "comment": "",
+      "label_ids": [
+        145828,
+        64802,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100340041004200370046000000000000000000000000000000000000000000000000000000000000007FAB9400A439020022FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 149,
+      "id": "B14B0-87",
+      "key": 9744519,
+      "name": "Lost Communication with Heat Pump ECU (Local-CAN)",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        145832,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400420030003800370000000000000000000000000000000000000000000000000000000000000087B09400A83902003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 150,
+      "id": "B14B2-87",
+      "key": 9745031,
+      "name": "Lost Communication with Front Panel LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        136658,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400420032003800370000000000000000000000000000000000000000000000000000000000000087B29400D21502003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 151,
+      "id": "B14B3-87",
+      "key": 9745287,
+      "name": "Lost Communication with Rear Panel LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        145837,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400420033003800370000000000000000000000000000000000000000000000000000000000000087B39400AD3902003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 152,
+      "id": "B14B5-87",
+      "key": 9745799,
+      "name": "Lost Communication with Front Seat Temperature Adjustment Switch LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        144714,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400420035003800370000000000000000000000000000000000000000000000000000000000000087B594004A3502003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 153,
+      "id": "B14B9-7F",
+      "key": 9746815,
+      "name": "Ion Generator",
+      "failure_type": "Actuator Stuck Off",
+      "comment": "",
+      "label_ids": [
+        136634,
+        64802,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100340042003900370046000000000000000000000000000000000000000000000000000000000000007FB99400BA15020022FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 154,
+      "id": "B14BA-7F",
+      "key": 9747071,
+      "name": "Rear Ion Generator",
+      "failure_type": "Actuator Stuck Off",
+      "comment": "",
+      "label_ids": [
+        174454,
+        64802,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100340042004100370046000000000000000000000000000000000000000000000000000000000000007FBA940076A9020022FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 155,
+      "id": "B14BE-7F",
+      "key": 9748095,
+      "name": "Ion Generator (2nd)",
+      "failure_type": "Actuator Stuck Off",
+      "comment": "",
+      "label_ids": [
+        174436,
+        64802,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100340042004500370046000000000000000000000000000000000000000000000000000000000000007FBE940064A9020022FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 156,
+      "id": "B14BF-31",
+      "key": 9748273,
+      "name": "Heater Electric Water Pump",
+      "failure_type": "No Signal",
+      "comment": "",
+      "label_ids": [
+        174430,
+        64831,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400420046003300310000000000000000000000000000000000000000000000000000000000000031BF94005EA902003FFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 157,
+      "id": "B14C0-11",
+      "key": 9748497,
+      "name": "Front Right Seat Heat Sensor",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        144684,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400430030003100310000000000000000000000000000000000000000000000000000000000000011C094002C3502002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 158,
+      "id": "B14C0-15",
+      "key": 9748501,
+      "name": "Front Right Seat Heat Sensor",
+      "failure_type": "Circuit Short to Battery or Open",
+      "comment": "",
+      "label_ids": [
+        144684,
+        119157,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400430030003100350000000000000000000000000000000000000000000000000000000000000015C094002C35020075D10100000000000000000001000000"
+    },
+    {
+      "source_row": 159,
+      "id": "B14C1-11",
+      "key": 9748753,
+      "name": "Front Left Seat Heat Sensor",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        144681,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400430031003100310000000000000000000000000000000000000000000000000000000000000011C19400293502002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 160,
+      "id": "B14C1-15",
+      "key": 9748757,
+      "name": "Front Left Seat Heat Sensor",
+      "failure_type": "Circuit Short to Battery or Open",
+      "comment": "",
+      "label_ids": [
+        144681,
+        119157,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400430031003100350000000000000000000000000000000000000000000000000000000000000015C194002935020075D10100000000000000000001000000"
+    },
+    {
+      "source_row": 161,
+      "id": "B14C2-11",
+      "key": 9749009,
+      "name": "Rear Right Seat Heat Sensor",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        145849,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400430032003100310000000000000000000000000000000000000000000000000000000000000011C29400B93902002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 162,
+      "id": "B14C2-15",
+      "key": 9749013,
+      "name": "Rear Right Seat Heat Sensor",
+      "failure_type": "Circuit Short to Battery or Open",
+      "comment": "",
+      "label_ids": [
+        145849,
+        119157,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400430032003100350000000000000000000000000000000000000000000000000000000000000015C29400B939020075D10100000000000000000001000000"
+    },
+    {
+      "source_row": 163,
+      "id": "B14C3-11",
+      "key": 9749265,
+      "name": "Rear Left Seat Heat Sensor",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        145845,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400430033003100310000000000000000000000000000000000000000000000000000000000000011C39400B53902002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 164,
+      "id": "B14C3-15",
+      "key": 9749269,
+      "name": "Rear Left Seat Heat Sensor",
+      "failure_type": "Circuit Short to Battery or Open",
+      "comment": "",
+      "label_ids": [
+        145845,
+        119157,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400430033003100350000000000000000000000000000000000000000000000000000000000000015C39400B539020075D10100000000000000000001000000"
+    },
+    {
+      "source_row": 165,
+      "id": "B14C7-7F",
+      "key": 9750399,
+      "name": "Electric Water Pump",
+      "failure_type": "Actuator Stuck Off",
+      "comment": "",
+      "label_ids": [
+        145824,
+        64802,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100340043003700370046000000000000000000000000000000000000000000000000000000000000007FC79400A039020022FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 166,
+      "id": "B14C7-96",
+      "key": 9750422,
+      "name": "Heater Electric Water Pump",
+      "failure_type": "Component Internal Failure",
+      "comment": "",
+      "label_ids": [
+        174430,
+        64819,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400430037003900360000000000000000000000000000000000000000000000000000000000000096C794005EA9020033FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 167,
+      "id": "B14C8-87",
+      "key": 9750663,
+      "name": "Lost Communication with Rear Seat Heater Switch LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        161829,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400430038003800370000000000000000000000000000000000000000000000000000000000000087C89400257802003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 168,
+      "id": "B14C9-87",
+      "key": 9750919,
+      "name": "Lost Communication with PM Sensor LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        145833,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400430039003800370000000000000000000000000000000000000000000000000000000000000087C99400A93902003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 169,
+      "id": "B14D2-15",
+      "key": 9753109,
+      "name": "Front Left Solar Sensor",
+      "failure_type": "Circuit Short to Battery or Open",
+      "comment": "",
+      "label_ids": [
+        144682,
+        119157,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400440032003100350000000000000000000000000000000000000000000000000000000000000015D294002A35020075D10100000000000000000001000000"
+    },
+    {
+      "source_row": 170,
+      "id": "B14D5-15",
+      "key": 9753877,
+      "name": "Front Right Solar Sensor",
+      "failure_type": "Circuit Short to Battery or Open",
+      "comment": "",
+      "label_ids": [
+        145827,
+        119157,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400440035003100350000000000000000000000000000000000000000000000000000000000000015D59400A339020075D10100000000000000000001000000"
+    },
+    {
+      "source_row": 171,
+      "id": "B14D8-15",
+      "key": 9754645,
+      "name": "Rear Left Solar Sensor",
+      "failure_type": "Circuit Short to Battery or Open",
+      "comment": "",
+      "label_ids": [
+        145846,
+        119157,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400440038003100350000000000000000000000000000000000000000000000000000000000000015D89400B639020075D10100000000000000000001000000"
+    },
+    {
+      "source_row": 172,
+      "id": "B14DB-15",
+      "key": 9755413,
+      "name": "Rear Right Solar Sensor",
+      "failure_type": "Circuit Short to Battery or Open",
+      "comment": "",
+      "label_ids": [
+        145850,
+        119157,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400440042003100350000000000000000000000000000000000000000000000000000000000000015DB9400BA39020075D10100000000000000000001000000"
+    },
+    {
+      "source_row": 173,
+      "id": "B14DE-87",
+      "key": 9756295,
+      "name": "Lost Communication with Front Control Rear Left Air Mix Damper Control Servo Motor LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        158751,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400440045003800370000000000000000000000000000000000000000000000000000000000000087DE94001F6C02003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 174,
+      "id": "B14DF-7F",
+      "key": 9756543,
+      "name": "Front Control Rear Left Air Mix Damper Control Servo Motor",
+      "failure_type": "Actuator Stuck Off",
+      "comment": "",
+      "label_ids": [
+        158681,
+        64802,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100340044004600370046000000000000000000000000000000000000000000000000000000000000007FDF9400D96B020022FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 175,
+      "id": "B14E1-87",
+      "key": 9757063,
+      "name": "Lost Communication with Front Control Rear Right Air Mix Damper Control Servo Motor LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        158752,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400450031003800370000000000000000000000000000000000000000000000000000000000000087E19400206C02003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 176,
+      "id": "B14E2-7F",
+      "key": 9757311,
+      "name": "Front Control Rear Right Air Mix Damper Control Servo Motor",
+      "failure_type": "Actuator Stuck Off",
+      "comment": "",
+      "label_ids": [
+        158682,
+        64802,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100340045003200370046000000000000000000000000000000000000000000000000000000000000007FE29400DA6B020022FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 177,
+      "id": "B14E4-87",
+      "key": 9757831,
+      "name": "Lost Communication with Front Control Rear Left Air Outlet Damper Control Servo Motor LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        174438,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400450034003800370000000000000000000000000000000000000000000000000000000000000087E4940066A902003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 178,
+      "id": "B14E5-7F",
+      "key": 9758079,
+      "name": "Front Control Rear Left Air Outlet Damper Control Servo Motor",
+      "failure_type": "Actuator Stuck Off",
+      "comment": "",
+      "label_ids": [
+        174421,
+        64802,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100340045003500370046000000000000000000000000000000000000000000000000000000000000007FE5940055A9020022FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 179,
+      "id": "B14E7-87",
+      "key": 9758599,
+      "name": "Lost Communication with Front Control Rear Right Air Outlet Damper Control Servo Motor LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        174440,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400450037003800370000000000000000000000000000000000000000000000000000000000000087E7940068A902003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 180,
+      "id": "B14E8-7F",
+      "key": 9758847,
+      "name": "Front Control Rear Right Air Outlet Damper Control Servo Motor",
+      "failure_type": "Actuator Stuck Off",
+      "comment": "",
+      "label_ids": [
+        174423,
+        64802,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100340045003800370046000000000000000000000000000000000000000000000000000000000000007FE8940057A9020022FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 181,
+      "id": "B14EA-87",
+      "key": 9759367,
+      "name": "Lost Communication with Front Control Rear Left FOOT Air Outlet Damper Control Servo Motor LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        174439,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400450041003800370000000000000000000000000000000000000000000000000000000000000087EA940067A902003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 182,
+      "id": "B14EB-7F",
+      "key": 9759615,
+      "name": "Front Control Rear Left FOOT Air Outlet Damper Control Servo Motor",
+      "failure_type": "Actuator Stuck Off",
+      "comment": "",
+      "label_ids": [
+        174422,
+        64802,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100340045004200370046000000000000000000000000000000000000000000000000000000000000007FEB940056A9020022FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 183,
+      "id": "B14ED-87",
+      "key": 9760135,
+      "name": "Lost Communication with Front Control Rear Right FOOT Air Outlet Damper Control Servo Motor LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        174441,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400450044003800370000000000000000000000000000000000000000000000000000000000000087ED940069A902003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 184,
+      "id": "B14EE-7F",
+      "key": 9760383,
+      "name": "Front Control Rear Right FOOT Air Outlet Damper Control Servo Motor",
+      "failure_type": "Actuator Stuck Off",
+      "comment": "",
+      "label_ids": [
+        174424,
+        64802,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003100340045004500370046000000000000000000000000000000000000000000000000000000000000007FEE940058A9020022FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 185,
+      "id": "B14F9-11",
+      "key": 9763089,
+      "name": "Air Conditioning Coolant Temperature Sensor",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        145822,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400460039003100310000000000000000000000000000000000000000000000000000000000000011F994009E3902002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 186,
+      "id": "B14F9-15",
+      "key": 9763093,
+      "name": "Air Conditioning Coolant Temperature Sensor",
+      "failure_type": "Circuit Short to Battery or Open",
+      "comment": "",
+      "label_ids": [
+        145822,
+        119157,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400460039003100350000000000000000000000000000000000000000000000000000000000000015F994009E39020075D10100000000000000000001000000"
+    },
+    {
+      "source_row": 187,
+      "id": "B14FC-49",
+      "key": 9763913,
+      "name": "Three-way Flow Adjustment Valve (HT Coolant Circuit)",
+      "failure_type": "Internal Electronic Failure",
+      "comment": "",
+      "label_ids": [
+        174462,
+        120756,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400460043003400390000000000000000000000000000000000000000000000000000000000000049FC94007EA90200B4D70100000000000000000001000000"
+    },
+    {
+      "source_row": 188,
+      "id": "B14FC-71",
+      "key": 9763953,
+      "name": "Three-way Flow Adjustment Valve (HT Coolant Circuit)",
+      "failure_type": "Actuator Stuck",
+      "comment": "",
+      "label_ids": [
+        174462,
+        64805,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400460043003700310000000000000000000000000000000000000000000000000000000000000071FC94007EA9020025FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 189,
+      "id": "B14FC-87",
+      "key": 9763975,
+      "name": "Three-way Flow Adjustment Valve (HT Coolant Circuit)",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        174462,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "420031003400460043003800370000000000000000000000000000000000000000000000000000000000000087FC94007EA902003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 190,
+      "id": "B2925-4B",
+      "key": 11085131,
+      "name": "Rear A/C Inverter Cooling/Heating",
+      "failure_type": "Over Temperature",
+      "comment": "",
+      "label_ids": [
+        174448,
+        91747,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200390032003500340042000000000000000000000000000000000000000000000000000000000000004B25A90070A9020063660100000000000000000001000000"
+    },
+    {
+      "source_row": 191,
+      "id": "B2925-96",
+      "key": 11085206,
+      "name": "Rear A/C Inverter",
+      "failure_type": "Component Internal Failure",
+      "comment": "",
+      "label_ids": [
+        174453,
+        64819,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200390032003500390036000000000000000000000000000000000000000000000000000000000000009625A90075A9020033FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 192,
+      "id": "B2926-87",
+      "key": 11085447,
+      "name": "Rear A/C Inverter Local",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        174452,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200390032003600380037000000000000000000000000000000000000000000000000000000000000008726A90074A902003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 193,
+      "id": "B2927-1C",
+      "key": 11085596,
+      "name": "Rear A/C Inverter High Voltage Power Resource",
+      "failure_type": "Circuit Voltage Out of Range",
+      "comment": "",
+      "label_ids": [
+        174450,
+        93869,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200390032003700310043000000000000000000000000000000000000000000000000000000000000001C27A90072A90200AD6E0100000000000000000001000000"
+    },
+    {
+      "source_row": 194,
+      "id": "B2928-1C",
+      "key": 11085852,
+      "name": "Rear A/C Inverter High Voltage Output",
+      "failure_type": "Circuit Voltage Out of Range",
+      "comment": "",
+      "label_ids": [
+        174449,
+        93869,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200390032003800310043000000000000000000000000000000000000000000000000000000000000001C28A90071A90200AD6E0100000000000000000001000000"
+    },
+    {
+      "source_row": 195,
+      "id": "B2930-87",
+      "key": 11088007,
+      "name": "Lost Communication with Rear Right Seat Heater ECU LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        180457,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200390033003000380037000000000000000000000000000000000000000000000000000000000000008730A900E9C002003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 196,
+      "id": "B2931-87",
+      "key": 11088263,
+      "name": "Lost Communication with Rear Left Seat Heater ECU LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        180453,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200390033003100380037000000000000000000000000000000000000000000000000000000000000008731A900E5C002003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 197,
+      "id": "B2932-11",
+      "key": 11088401,
+      "name": "Rear Right Ottoman Heater Temperature Sensor",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        180507,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200390033003200310031000000000000000000000000000000000000000000000000000000000000001132A9001BC102002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 198,
+      "id": "B2932-15",
+      "key": 11088405,
+      "name": "Rear Right Ottoman Heater Temperature Sensor",
+      "failure_type": "Circuit Short to Battery or Open",
+      "comment": "",
+      "label_ids": [
+        180507,
+        119157,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200390033003200310035000000000000000000000000000000000000000000000000000000000000001532A9001BC1020075D10100000000000000000001000000"
+    },
+    {
+      "source_row": 199,
+      "id": "B2935-11",
+      "key": 11089169,
+      "name": "Rear Left Ottoman Heater Temperature Sensor",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        180503,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200390033003500310031000000000000000000000000000000000000000000000000000000000000001135A90017C102002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 200,
+      "id": "B2935-15",
+      "key": 11089173,
+      "name": "Rear Left Ottoman Heater Temperature Sensor",
+      "failure_type": "Circuit Short to Battery or Open",
+      "comment": "",
+      "label_ids": [
+        180503,
+        119157,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200390033003500310035000000000000000000000000000000000000000000000000000000000000001535A90017C1020075D10100000000000000000001000000"
+    },
+    {
+      "source_row": 201,
+      "id": "B2938-11",
+      "key": 11089937,
+      "name": "Rear Right Armrest Heater Temperature Sensor",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        180504,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200390033003800310031000000000000000000000000000000000000000000000000000000000000001138A90018C102002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 202,
+      "id": "B2938-15",
+      "key": 11089941,
+      "name": "Rear Right Armrest Heater Temperature Sensor",
+      "failure_type": "Circuit Short to Battery or Open",
+      "comment": "",
+      "label_ids": [
+        180504,
+        119157,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200390033003800310035000000000000000000000000000000000000000000000000000000000000001538A90018C1020075D10100000000000000000001000000"
+    },
+    {
+      "source_row": 203,
+      "id": "B293B-11",
+      "key": 11090705,
+      "name": "Rear Left Armrest Heater Temperature Sensor",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        180500,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200320039003300420031003100000000000000000000000000000000000000000000000000000000000000113BA90014C102002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 204,
+      "id": "B293B-15",
+      "key": 11090709,
+      "name": "Rear Left Armrest Heater Temperature Sensor",
+      "failure_type": "Circuit Short to Battery or Open",
+      "comment": "",
+      "label_ids": [
+        180500,
+        119157,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200320039003300420031003500000000000000000000000000000000000000000000000000000000000000153BA90014C1020075D10100000000000000000001000000"
+    },
+    {
+      "source_row": 205,
+      "id": "B293E-11",
+      "key": 11091473,
+      "name": "Rear Center Armrest Heater Sensor",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        180499,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200320039003300450031003100000000000000000000000000000000000000000000000000000000000000113EA90013C102002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 206,
+      "id": "B293E-15",
+      "key": 11091477,
+      "name": "Rear Center Armrest Heater Sensor",
+      "failure_type": "Circuit Short to Battery or Open",
+      "comment": "",
+      "label_ids": [
+        180499,
+        119157,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200320039003300450031003500000000000000000000000000000000000000000000000000000000000000153EA90013C1020075D10100000000000000000001000000"
+    },
+    {
+      "source_row": 207,
+      "id": "B2947-87",
+      "key": 11093895,
+      "name": "Lost Communication with Rear Right Seat Heater/Air Blow Switch LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        180458,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200390034003700380037000000000000000000000000000000000000000000000000000000000000008747A900EAC002003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 208,
+      "id": "B2948-87",
+      "key": 11094151,
+      "name": "Lost Communication with Rear Left Seat Heater/Air Blow Switch LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        180454,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200390034003800380037000000000000000000000000000000000000000000000000000000000000008748A900E6C002003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 209,
+      "id": "B2950-87",
+      "key": 11096199,
+      "name": "Lost Communication with Rear Right Electric Register Up/Down Servo Motor LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        180456,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200390035003000380037000000000000000000000000000000000000000000000000000000000000008750A900E8C002003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 210,
+      "id": "B2951-7F",
+      "key": 11096447,
+      "name": "Rear Right Electric Register Up/Down Servo Motor",
+      "failure_type": "Actuator Stuck Off",
+      "comment": "",
+      "label_ids": [
+        180506,
+        64802,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200390035003100370046000000000000000000000000000000000000000000000000000000000000007F51A9001AC1020022FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 211,
+      "id": "B2953-87",
+      "key": 11096967,
+      "name": "Lost Communication with Rear Left Electric Register Up/Down Servo Motor LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        180452,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200390035003300380037000000000000000000000000000000000000000000000000000000000000008753A900E4C002003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 212,
+      "id": "B2954-7F",
+      "key": 11097215,
+      "name": "Rear Left Electric Register Up/Down Servo Motor",
+      "failure_type": "Actuator Stuck Off",
+      "comment": "",
+      "label_ids": [
+        180502,
+        64802,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200390035003400370046000000000000000000000000000000000000000000000000000000000000007F54A90016C1020022FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 213,
+      "id": "B2956-87",
+      "key": 11097735,
+      "name": "Lost Communication with Rear Right Electric Register Open/Close Servo Motor LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        180455,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200390035003600380037000000000000000000000000000000000000000000000000000000000000008756A900E7C002003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 214,
+      "id": "B2957-7F",
+      "key": 11097983,
+      "name": "Rear Right Electric Register Open/Close Servo Motor",
+      "failure_type": "Actuator Stuck Off",
+      "comment": "",
+      "label_ids": [
+        180505,
+        64802,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200390035003700370046000000000000000000000000000000000000000000000000000000000000007F57A90019C1020022FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 215,
+      "id": "B2959-87",
+      "key": 11098503,
+      "name": "Lost Communication with Rear Left Electric Register Open/Close Servo Motor LIN",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        180451,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200390035003900380037000000000000000000000000000000000000000000000000000000000000008759A900E3C002003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 216,
+      "id": "B295A-7F",
+      "key": 11098751,
+      "name": "Rear Left Electric Register Open/Close Servo Motor",
+      "failure_type": "Actuator Stuck Off",
+      "comment": "",
+      "label_ids": [
+        180501,
+        64802,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003200390035004100370046000000000000000000000000000000000000000000000000000000000000007F5AA90015C1020022FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 217,
+      "id": "B3A01-12",
+      "key": 12189970,
+      "name": "A/C Evaporator Front Magnetic Valve",
+      "failure_type": "Circuit Short to Battery",
+      "comment": "",
+      "label_ids": [
+        145817,
+        64812,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003300410030003100310032000000000000000000000000000000000000000000000000000000000000001201BA00993902002CFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 218,
+      "id": "B3A01-14",
+      "key": 12189972,
+      "name": "A/C Evaporator Front Magnetic Valve",
+      "failure_type": "Circuit Short to Ground or Open",
+      "comment": "",
+      "label_ids": [
+        145817,
+        119158,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003300410030003100310034000000000000000000000000000000000000000000000000000000000000001401BA009939020076D10100000000000000000001000000"
+    },
+    {
+      "source_row": 219,
+      "id": "B3A06-12",
+      "key": 12191250,
+      "name": "A/C Rear Evaporator Front Magnetic Valve",
+      "failure_type": "Circuit Short to Battery",
+      "comment": "",
+      "label_ids": [
+        174412,
+        64812,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003300410030003600310032000000000000000000000000000000000000000000000000000000000000001206BA004CA902002CFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 220,
+      "id": "B3A06-14",
+      "key": 12191252,
+      "name": "A/C Rear Evaporator Front Magnetic Valve",
+      "failure_type": "Circuit Short to Ground or Open",
+      "comment": "",
+      "label_ids": [
+        174412,
+        119158,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003300410030003600310034000000000000000000000000000000000000000000000000000000000000001406BA004CA9020076D10100000000000000000001000000"
+    },
+    {
+      "source_row": 221,
+      "id": "B3A0A-71",
+      "key": 12192369,
+      "name": "A/C Heating Electric Expansion Valve",
+      "failure_type": "Actuator Stuck",
+      "comment": "",
+      "label_ids": [
+        145818,
+        64805,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200330041003000410037003100000000000000000000000000000000000000000000000000000000000000710ABA009A39020025FD0000000000000000000001000000"
+    },
+    {
+      "source_row": 222,
+      "id": "B3A0B-18",
+      "key": 12192536,
+      "name": "A/C Heating Electric Expansion Valve",
+      "failure_type": "Circuit Current Below Threshold",
+      "comment": "",
+      "label_ids": [
+        145818,
+        119156,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200330041003000420031003800000000000000000000000000000000000000000000000000000000000000180BBA009A39020074D10100000000000000000001000000"
+    },
+    {
+      "source_row": 223,
+      "id": "B3A0B-19",
+      "key": 12192537,
+      "name": "A/C Heating Electric Expansion Valve",
+      "failure_type": "Circuit Current Above Threshold",
+      "comment": "",
+      "label_ids": [
+        145818,
+        119155,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "4200330041003000420031003900000000000000000000000000000000000000000000000000000000000000190BBA009A39020073D10100000000000000000001000000"
+    },
+    {
+      "source_row": 224,
+      "id": "B3A61-11",
+      "key": 12214545,
+      "name": "Indoor Condenser Refrigerant Temperature Sensor",
+      "failure_type": "Circuit Short to Ground",
+      "comment": "",
+      "label_ids": [
+        182859,
+        64814,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003300410036003100310031000000000000000000000000000000000000000000000000000000000000001161BA004BCA02002EFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 225,
+      "id": "B3A61-15",
+      "key": 12214549,
+      "name": "Indoor Condenser Refrigerant Temperature Sensor",
+      "failure_type": "Circuit Short to Battery or Open",
+      "comment": "",
+      "label_ids": [
+        182859,
+        119157,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "42003300410036003100310035000000000000000000000000000000000000000000000000000000000000001561BA004BCA020075D10100000000000000000001000000"
+    },
+    {
+      "source_row": 226,
+      "id": "U0100-87",
+      "key": 12648583,
+      "name": "Lost Communication with ECM/PCM \"A\"",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        66493,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000310030003000380037000000000000000000000000000000000000000000000000000000000000008700C100BD0301003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 227,
+      "id": "U0111-87",
+      "key": 12652935,
+      "name": "Lost Communication with Battery Energy Control Module \"A\"",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        129017,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000310031003100380037000000000000000000000000000000000000000000000000000000000000008711C100F9F701003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 228,
+      "id": "U0131-87",
+      "key": 12661127,
+      "name": "Lost Communication with Power Steering Control Module",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        120726,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000310033003100380037000000000000000000000000000000000000000000000000000000000000008731C10096D701003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 229,
+      "id": "U0140-87",
+      "key": 12664967,
+      "name": "Lost Communication with Body Control Module",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        91663,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000310034003000380037000000000000000000000000000000000000000000000000000000000000008740C1000F6601003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 230,
+      "id": "U0151-87",
+      "key": 12669319,
+      "name": "Lost Communication with Restraints Control Module",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        91677,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000310035003100380037000000000000000000000000000000000000000000000000000000000000008751C1001D6601003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 231,
+      "id": "U0155-87",
+      "key": 12670343,
+      "name": "Lost Communication with Instrument Panel Cluster (IPC) Control Module",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        100160,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000310035003500380037000000000000000000000000000000000000000000000000000000000000008755C100408701003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 232,
+      "id": "U0163-87",
+      "key": 12673927,
+      "name": "Lost Communication with Navigation Control Module",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        100167,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000310036003300380037000000000000000000000000000000000000000000000000000000000000008763C100478701003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 233,
+      "id": "U0168-87",
+      "key": 12675207,
+      "name": "Lost Communication with Vehicle Security Control Module",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        129058,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000310036003800380037000000000000000000000000000000000000000000000000000000000000008768C10022F801003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 234,
+      "id": "U0198-87",
+      "key": 12687495,
+      "name": "Lost Communication with Telematic Control Module \"A\"",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        144719,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000310039003800380037000000000000000000000000000000000000000000000000000000000000008798C1004F3502003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 235,
+      "id": "U019B-87",
+      "key": 12688263,
+      "name": "Lost Communication with Battery Charger Control Module \"A\"",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        132996,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "5500300031003900420038003700000000000000000000000000000000000000000000000000000000000000879BC100840702003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 236,
+      "id": "U0201-87",
+      "key": 12714375,
+      "name": "Lost Communication with \"Door Control Module C\"",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        127273,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000320030003100380037000000000000000000000000000000000000000000000000000000000000008701C20029F101003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 237,
+      "id": "U0202-87",
+      "key": 12714631,
+      "name": "Lost Communication with \"Door Control Module D\"",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        127274,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000320030003200380037000000000000000000000000000000000000000000000000000000000000008702C2002AF101003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 238,
+      "id": "U0210-87",
+      "key": 12718215,
+      "name": "Lost Communication with \"Seat Control Module C\"",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        129016,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000320031003000380037000000000000000000000000000000000000000000000000000000000000008710C200F8F701003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 239,
+      "id": "U0293-87",
+      "key": 12751751,
+      "name": "Lost Communication with Hybrid/EV Powertrain Control Module",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        93842,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003000320039003300380037000000000000000000000000000000000000000000000000000000000000008793C200926E01003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 240,
+      "id": "U1103-87",
+      "key": 13697927,
+      "name": "Lost Communication with Stop and Start Control Module",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        66494,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003100310030003300380037000000000000000000000000000000000000000000000000000000000000008703D100BE0301003DFD0000000000000000000001000000"
+    },
+    {
+      "source_row": 241,
+      "id": "U1114-87",
+      "key": 13702279,
+      "name": "Lost Communication with Driver Seat Switch Control Module",
+      "failure_type": "Missing Message",
+      "comment": "",
+      "label_ids": [
+        136649,
+        64829,
+        0
+      ],
+      "display_enabled": true,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "raw_bytes_62_65": "00000100",
+      "raw_record": "55003100310031003400380037000000000000000000000000000000000000000000000000000000000000008714D100C91502003DFD0000000000000000000001000000"
+    }
+  ],
+  "status_masks": [
+    {
+      "source_row": 0,
+      "key": 1,
+      "secondary_key": 1,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "match_mask": 1,
+      "match_value": 1,
+      "raw_record": "010000000100000001010000"
+    },
+    {
+      "source_row": 1,
+      "key": 2,
+      "secondary_key": 1,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "match_mask": 8,
+      "match_value": 8,
+      "raw_record": "020000000100000008080000"
+    },
+    {
+      "source_row": 2,
+      "key": 16,
+      "secondary_key": 1,
+      "exception_id": 0,
+      "exception_flag": 0,
+      "match_mask": 16,
+      "match_value": 16,
+      "raw_record": "100000000100000010100000"
+    }
+  ]
+}

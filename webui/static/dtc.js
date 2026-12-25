@@ -30,23 +30,18 @@ const DTC_TEXT = {
   P2138: 'Pedal position sensors D/E voltage correlation', U0100: 'Lost communication with ECM/PCM',
   U0101: 'Lost communication with TCM', U0155: 'Lost communication with instrument cluster',
 };
-// Failure type bytes (the part after the dash) the bench ECM reports.
-const FTB_TEXT = {
-  0x04: 'internal failure', 0x07: 'mechanical failure', 0x11: 'short to ground', 0x12: 'short to battery',
-  0x13: 'open circuit', 0x14: 'short to ground or open', 0x15: 'short to battery or open', 0x18: 'current low',
-  0x19: 'current high', 0x1b: 'resistance high', 0x1c: 'voltage out of range', 0x1f: 'intermittent',
-  0x23: 'stuck low', 0x24: 'stuck high', 0x2a: 'stuck in range', 0x2b: 'signals cross-coupled', 0x31: 'no signal',
-  0x47: 'watchdog failure', 0x62: 'signal compare failure', 0x72: 'stuck open', 0x73: 'stuck closed',
-  0x77: 'position not reached', 0x81: 'invalid data received', 0x87: 'missing message',
-};
 
 let dtcs = [];
 let dtcRead = false;
 const dtcSelected = new Set();
 
 function describe(d) {
+  if (d.uds) {
+    if (!d.description) return 'No exact P5 description available';
+    return [d.description.name, d.description.failure_type].filter(Boolean).join(' ');
+  }
   const text = DTC_TEXT[d.code] || '—';
-  return d.uds && FTB_TEXT[d.ftb] ? `${text} · ${FTB_TEXT[d.ftb]}` : text;
+  return text;
 }
 
 function badge(text, kind) {
@@ -85,6 +80,9 @@ function renderDtcs() {
     }
     tr.cells[1].className = 'font-mono whitespace-nowrap';
     tr.cells[2].className = 'min-w-56';
+    if (d.description) {
+      tr.cells[2].title = 'Exact code and failure-type match in the engine diagnostic catalog. This does not establish freeze-frame availability.';
+    }
     tr.cells[4].className = 'min-w-32 text-xs text-base-content/60';
     return tr;
   });

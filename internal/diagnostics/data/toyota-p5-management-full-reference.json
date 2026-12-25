@@ -1,0 +1,3309 @@
+{
+  "schema_version": 1,
+  "executable": false,
+  "source_file": "Toyota.ddb",
+  "source_sha256": "63ee18391421a7b02996eef282bc8ea3251889981d9cf9e1722e89f4952cb19e",
+  "source_total_ecu_categories": 2002,
+  "source_p5_category_count": 366,
+  "scope": "Complete P5 ECU-category records exported from the manufacturer database. Names and database associations are references only; no route or request is implied.",
+  "categories": [
+    {
+      "ecu_number": 372,
+      "name": "Engine",
+      "database_file": "Engine_P5.ddb",
+      "short_name": "",
+      "label_id": 30760,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 373,
+      "name": "ECT",
+      "database_file": "ECT_P5.ddb",
+      "short_name": "",
+      "label_id": 30618,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 374,
+      "name": "Cruise Control",
+      "database_file": "CCS_P5.ddb",
+      "short_name": "",
+      "label_id": 30609,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 392,
+      "name": "Stop and Start",
+      "database_file": "Stop&Start_P5.ddb",
+      "short_name": "",
+      "label_id": 81369,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 395,
+      "name": "Motor Generator",
+      "database_file": "MG_P5.ddb",
+      "short_name": "",
+      "label_id": 81345,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 396,
+      "name": "Rear Motor Generator",
+      "database_file": "RearMG_P5.ddb",
+      "short_name": "",
+      "label_id": 89757,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 397,
+      "name": "Hybrid Control",
+      "database_file": "HV_P5.ddb",
+      "short_name": "",
+      "label_id": 30614,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 398,
+      "name": "HV Battery",
+      "database_file": "HV_Battery_P5.ddb",
+      "short_name": "",
+      "label_id": 30624,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 399,
+      "name": "Cruise Control",
+      "database_file": "HV_CCS_P5.ddb",
+      "short_name": "",
+      "label_id": 30609,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 400,
+      "name": "Plug-in Control",
+      "database_file": "PluginCtrlAC_P5.ddb",
+      "short_name": "",
+      "label_id": 44040,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 401,
+      "name": "DC Quick Charging Control",
+      "database_file": "PluginCtrlDC_P5.ddb",
+      "short_name": "",
+      "label_id": 96792,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 402,
+      "name": "Solar Charging Control",
+      "database_file": "Solar_P5.ddb",
+      "short_name": "",
+      "label_id": 96794,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 405,
+      "name": "EMPS",
+      "database_file": "EMPS_P5.ddb",
+      "short_name": "",
+      "label_id": 43342,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 406,
+      "name": "Tilt&Telescopic",
+      "database_file": "Tiltele_P5.ddb",
+      "short_name": "",
+      "label_id": 30643,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 407,
+      "name": "Air suspension",
+      "database_file": "AirSus_P5.ddb",
+      "short_name": "",
+      "label_id": 81293,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 408,
+      "name": "Head Up Display",
+      "database_file": "HeadUpDisp_P5.ddb",
+      "short_name": "",
+      "label_id": 89753,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 409,
+      "name": "Combination Meter",
+      "database_file": "Meter_P5.ddb",
+      "short_name": "",
+      "label_id": 30642,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 415,
+      "name": "Active Noise Control",
+      "database_file": "ActNoiseCtrl_P5.ddb",
+      "short_name": "",
+      "label_id": 98771,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 418,
+      "name": "Lane Departure Alert",
+      "database_file": "LDA_P5.ddb",
+      "short_name": "",
+      "label_id": 53443,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 426,
+      "name": "Radar Cruise2",
+      "database_file": "RCS2_P5.ddb",
+      "short_name": "",
+      "label_id": 69500,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 427,
+      "name": "Seat Belt Control",
+      "database_file": "PCS1_P5.ddb",
+      "short_name": "",
+      "label_id": 98777,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 428,
+      "name": "Driving Support System",
+      "database_file": "DSSystem_P5.ddb",
+      "short_name": "",
+      "label_id": 102175,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 429,
+      "name": "Front Radar Sensor",
+      "database_file": "Fr_RadSen_P5.ddb",
+      "short_name": "",
+      "label_id": 102176,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 430,
+      "name": "Front Recognition Camera",
+      "database_file": "Fr_Camera_P5.ddb",
+      "short_name": "",
+      "label_id": 74130,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 431,
+      "name": "Road Sign Assist",
+      "database_file": "RoadSign_P5.ddb",
+      "short_name": "",
+      "label_id": 74131,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 432,
+      "name": "Pre-Collision 2",
+      "database_file": "PCS2_P5.ddb",
+      "short_name": "",
+      "label_id": 81349,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 433,
+      "name": "Automatic High Beam",
+      "database_file": "AHB_P5.ddb",
+      "short_name": "",
+      "label_id": 55129,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 435,
+      "name": "Brake/EPB",
+      "database_file": "ABS_P5.ddb",
+      "short_name": "",
+      "label_id": 126970,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 438,
+      "name": "Intuitive P/A",
+      "database_file": "IPA_P5.ddb",
+      "short_name": "",
+      "label_id": 121617,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 439,
+      "name": "D-SEAT SW",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 30670,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 440,
+      "name": "Entry&Start",
+      "database_file": "SMART_P5.ddb",
+      "short_name": "",
+      "label_id": 81328,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 442,
+      "name": "Four Wheel Drive",
+      "database_file": "4WDS_P5.ddb",
+      "short_name": "",
+      "label_id": 55203,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 443,
+      "name": "Central Gateway",
+      "database_file": "CentralGW_P5.ddb",
+      "short_name": "",
+      "label_id": 81270,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 444,
+      "name": "SRS Airbag",
+      "database_file": "A_B_CAN_P5.ddb",
+      "short_name": "",
+      "label_id": 30617,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 445,
+      "name": "Steering Angle Sensor",
+      "database_file": "StrAngleSnsr_P5.ddb",
+      "short_name": "",
+      "label_id": 98778,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 447,
+      "name": "Electronic Shift Lever System",
+      "database_file": "SBW_P5.ddb",
+      "short_name": "",
+      "label_id": 178730,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 448,
+      "name": "Four Wheel Drive",
+      "database_file": "4WD_P5.ddb",
+      "short_name": "",
+      "label_id": 55203,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 449,
+      "name": "Main Body",
+      "database_file": "JBUnity_P5.ddb",
+      "short_name": "",
+      "label_id": 30673,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 450,
+      "name": "Air Conditioner",
+      "database_file": "A_C_P5.ddb",
+      "short_name": "",
+      "label_id": 30641,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 451,
+      "name": "Digital Side-View Monitor",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 125257,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 452,
+      "name": "Tire Pressure Monitor",
+      "database_file": "TPM_P5.ddb",
+      "short_name": "",
+      "label_id": 30596,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 454,
+      "name": "Power Source Control",
+      "database_file": "PSC_P5.ddb",
+      "short_name": "",
+      "label_id": 30611,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 455,
+      "name": "Remote Engine Starter",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 30746,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 456,
+      "name": "Engine and Transmission",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 128599,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 457,
+      "name": "Cruise Control",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 30609,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 458,
+      "name": "Vehicle Proximity Notification System",
+      "database_file": "VPNS_P5_CAN.ddb",
+      "short_name": "",
+      "label_id": 49794,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 459,
+      "name": "Telematics",
+      "database_file": "Telematics_P5.ddb",
+      "short_name": "",
+      "label_id": 125238,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 460,
+      "name": "Blind Spot Monitor \"B\"",
+      "database_file": "BSMM_P5.ddb",
+      "short_name": "",
+      "label_id": 133539,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 461,
+      "name": "Blind Spot Monitor \"A\"",
+      "database_file": "BSMS_P5.ddb",
+      "short_name": "",
+      "label_id": 133538,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 462,
+      "name": "Headlight Control",
+      "database_file": "LAMP_Main_P5.ddb",
+      "short_name": "",
+      "label_id": 133534,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 463,
+      "name": "Headlight Control (Sub)",
+      "database_file": "LAMP_Sub_P5.ddb",
+      "short_name": "",
+      "label_id": 133533,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 465,
+      "name": "ITS Connect",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93549,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 466,
+      "name": "Brake Booster",
+      "database_file": "Brk_Bst_P5.ddb",
+      "short_name": "",
+      "label_id": 130882,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 468,
+      "name": "Digital Rear-View Mirror",
+      "database_file": "IRVM_P5.ddb",
+      "short_name": "",
+      "label_id": 133108,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 470,
+      "name": "Circumference Monitoring Camera Control Module",
+      "database_file": "CMCCM_P5.ddb",
+      "short_name": "",
+      "label_id": 110035,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 471,
+      "name": "Urea Selective Catalytic Reduction",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 132308,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 473,
+      "name": "Power Integration No.1",
+      "database_file": "PowIntegr_1_P5.ddb",
+      "short_name": "",
+      "label_id": 98774,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 474,
+      "name": "Power Integration No.2",
+      "database_file": "PowIntegr_2_P5.ddb",
+      "short_name": "",
+      "label_id": 98775,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 475,
+      "name": "Power Distribution Box",
+      "database_file": "PowIntegr_4_P5.ddb",
+      "short_name": "",
+      "label_id": 132307,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 476,
+      "name": "Advanced Drive Control",
+      "database_file": "ADS_Eth_P5.ddb",
+      "short_name": "",
+      "label_id": 149970,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 477,
+      "name": "Advanced Drive eXtension Control",
+      "database_file": "ADeU_Eth_P5.ddb",
+      "short_name": "",
+      "label_id": 149971,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 478,
+      "name": "Spatial Information Service",
+      "database_file": "SIS_Eth_P5.ddb",
+      "short_name": "",
+      "label_id": 141643,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 479,
+      "name": "Ethernet Switch1",
+      "database_file": "Eth_Sw1_Eth_P5.ddb",
+      "short_name": "",
+      "label_id": 141637,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 480,
+      "name": "Ethernet Switch2",
+      "database_file": "Eth_Sw2_Eth_P5.ddb",
+      "short_name": "",
+      "label_id": 141638,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 481,
+      "name": "Front LiDAR",
+      "database_file": "LiD_Fro_Eth_P5.ddb",
+      "short_name": "",
+      "label_id": 149974,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 482,
+      "name": "Rear LiDAR",
+      "database_file": "LiD_Rea_Eth_P5.ddb",
+      "short_name": "",
+      "label_id": 149976,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 483,
+      "name": "Right Side LiDAR",
+      "database_file": "LiD_Rig_Eth_P5.ddb",
+      "short_name": "",
+      "label_id": 149977,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 484,
+      "name": "Left Side LiDAR",
+      "database_file": "LiD_Lef_Eth_P5.ddb",
+      "short_name": "",
+      "label_id": 149975,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 485,
+      "name": "Electric Parking Brake",
+      "database_file": "EPB_P5.ddb",
+      "short_name": "",
+      "label_id": 30719,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 486,
+      "name": "Roof",
+      "database_file": "Roof_P5.ddb",
+      "short_name": "",
+      "label_id": 137812,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 487,
+      "name": "RR Door/RH PSD",
+      "database_file": "RRD_RH_PSD_P5.ddb",
+      "short_name": "",
+      "label_id": 145273,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 488,
+      "name": "RL Door/LH PSD",
+      "database_file": "RLD_LH_PSD_P5.ddb",
+      "short_name": "",
+      "label_id": 145272,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 489,
+      "name": "Back Door",
+      "database_file": "PBD_P5.ddb",
+      "short_name": "",
+      "label_id": 30710,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 490,
+      "name": "FC",
+      "database_file": "FC_P5.ddb",
+      "short_name": "",
+      "label_id": 30754,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 492,
+      "name": "Driver Monitor Camera Control",
+      "database_file": "DMC_P5.ddb",
+      "short_name": "",
+      "label_id": 141636,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 493,
+      "name": "FCDC",
+      "database_file": "FCDC_P5.ddb",
+      "short_name": "",
+      "label_id": 69498,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 494,
+      "name": "Hydrogen Filling Control",
+      "database_file": "HF_P5.ddb",
+      "short_name": "",
+      "label_id": 145271,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 495,
+      "name": "Sub Battery Module",
+      "database_file": "SubBattery_P5.ddb",
+      "short_name": "",
+      "label_id": 98779,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 496,
+      "name": "Navigation System",
+      "database_file": "NaviSystem_P5.ddb",
+      "short_name": "",
+      "label_id": 30741,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 497,
+      "name": "Interface Box",
+      "database_file": "IFBox_Eth_P5.ddb",
+      "short_name": "",
+      "label_id": 149274,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 498,
+      "name": "Front Recognition Camera 2",
+      "database_file": "FRC_P5.ddb",
+      "short_name": "",
+      "label_id": 160671,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 499,
+      "name": "Steering Actuator",
+      "database_file": "EMPS2_P5.ddb",
+      "short_name": "",
+      "label_id": 157825,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 619,
+      "name": "",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 176439,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 620,
+      "name": "",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 176440,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 624,
+      "name": "Telematics",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 125238,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 944,
+      "name": "Gear Shift Control Module \"B\"",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 153070,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 945,
+      "name": "Gear Shift Control Module \"A\"",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 153069,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3867,
+      "name": "00",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93889,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3868,
+      "name": "01",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141572,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3869,
+      "name": "02",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93890,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3870,
+      "name": "03",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141573,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3871,
+      "name": "04",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93891,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3872,
+      "name": "05",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141574,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3873,
+      "name": "06",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93892,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3874,
+      "name": "07",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141575,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3875,
+      "name": "08",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93893,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3876,
+      "name": "09",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93894,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3877,
+      "name": "0A",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93895,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3878,
+      "name": "0B",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93896,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3879,
+      "name": "0C",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141576,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3880,
+      "name": "0D",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93897,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3881,
+      "name": "0E",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93898,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3882,
+      "name": "0F",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93899,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3883,
+      "name": "10",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93900,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3884,
+      "name": "11",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93901,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3885,
+      "name": "12",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93902,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3886,
+      "name": "13",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141577,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3887,
+      "name": "14",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93903,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3888,
+      "name": "15",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93904,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3889,
+      "name": "16",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141578,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3890,
+      "name": "17",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93905,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3891,
+      "name": "18",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93906,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3892,
+      "name": "19",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141579,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3893,
+      "name": "1A",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141580,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3894,
+      "name": "1B",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93907,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3895,
+      "name": "1C",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141581,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3896,
+      "name": "1D",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93908,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3897,
+      "name": "1E",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93909,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3898,
+      "name": "1F",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93910,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3899,
+      "name": "20",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93911,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3900,
+      "name": "21",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93912,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3901,
+      "name": "22",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93913,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3902,
+      "name": "23",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93914,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3903,
+      "name": "24",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93915,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3904,
+      "name": "25",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93916,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3905,
+      "name": "26",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93917,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3906,
+      "name": "27",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93918,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3907,
+      "name": "28",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93919,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3908,
+      "name": "29",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141582,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3909,
+      "name": "2A",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141583,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3910,
+      "name": "2B",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93920,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3911,
+      "name": "2C",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141584,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3912,
+      "name": "2D",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93921,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3913,
+      "name": "2E",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93922,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3914,
+      "name": "2F",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93923,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3915,
+      "name": "30",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141585,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3916,
+      "name": "31",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141586,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3917,
+      "name": "32",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141587,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3918,
+      "name": "33",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93924,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3919,
+      "name": "34",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141588,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3920,
+      "name": "35",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93925,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3921,
+      "name": "36",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141589,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3922,
+      "name": "37",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93926,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3923,
+      "name": "38",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141590,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3924,
+      "name": "39",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141591,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3925,
+      "name": "3A",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141592,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3926,
+      "name": "3B",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141593,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3927,
+      "name": "3C",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93927,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3928,
+      "name": "3D",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93928,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3929,
+      "name": "3E",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93929,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3930,
+      "name": "3F",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93930,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3931,
+      "name": "40",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141594,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3932,
+      "name": "41",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141595,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3933,
+      "name": "42",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141596,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3934,
+      "name": "43",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93931,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3935,
+      "name": "44",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93932,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3936,
+      "name": "45",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93933,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3937,
+      "name": "46",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141597,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3938,
+      "name": "47",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141598,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3939,
+      "name": "48",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93934,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3940,
+      "name": "49",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93935,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3941,
+      "name": "Power Integration No.1",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 98774,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3942,
+      "name": "Power Integration No.2",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 98775,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3943,
+      "name": "Power Integration No.3",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 98776,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3944,
+      "name": "Power Distribution Box",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 132307,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3945,
+      "name": "4E",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93940,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3946,
+      "name": "4F",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93941,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3947,
+      "name": "50",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93942,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3948,
+      "name": "51",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93943,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3949,
+      "name": "52",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93944,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3950,
+      "name": "53",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93945,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3951,
+      "name": "54",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93946,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3952,
+      "name": "55",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93947,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3953,
+      "name": "56",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93948,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3954,
+      "name": "57",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93949,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3955,
+      "name": "58",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93950,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3956,
+      "name": "59",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93951,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3957,
+      "name": "5A",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93952,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3958,
+      "name": "5B",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93953,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3959,
+      "name": "5C",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93954,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3960,
+      "name": "5D",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141599,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3961,
+      "name": "5E",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93955,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3962,
+      "name": "5F",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93956,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3963,
+      "name": "60",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93957,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3964,
+      "name": "61",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141600,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3965,
+      "name": "62",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141601,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3966,
+      "name": "63",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93958,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3967,
+      "name": "64",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93959,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3968,
+      "name": "65",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93960,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3969,
+      "name": "66",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93961,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3970,
+      "name": "67",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141602,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3971,
+      "name": "68",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141603,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3972,
+      "name": "69",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93962,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3973,
+      "name": "6A",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93963,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3974,
+      "name": "6B",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93964,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3975,
+      "name": "6C",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93965,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3976,
+      "name": "6D",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141604,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3977,
+      "name": "6E",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93966,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3978,
+      "name": "6F",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93967,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3979,
+      "name": "70",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141605,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3980,
+      "name": "71",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93968,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3981,
+      "name": "72",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93969,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3982,
+      "name": "73",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93970,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3983,
+      "name": "74",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93971,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3984,
+      "name": "75",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93972,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3985,
+      "name": "76",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93973,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3986,
+      "name": "77",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93974,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3987,
+      "name": "78",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93975,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3988,
+      "name": "79",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93976,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3989,
+      "name": "7A",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93977,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3990,
+      "name": "7B",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141606,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3991,
+      "name": "7C",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93978,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3992,
+      "name": "7D",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93979,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3993,
+      "name": "7E",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93980,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3994,
+      "name": "7F",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93981,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3995,
+      "name": "80",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141607,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3996,
+      "name": "RH Roof Shade",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 180880,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3997,
+      "name": "LH Roof Shade",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 180870,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3998,
+      "name": "83",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93984,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 3999,
+      "name": "84",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93985,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 5001,
+      "name": "Front Active Spoiler",
+      "database_file": "FAS_P5.ddb",
+      "short_name": "",
+      "label_id": 157824,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 5002,
+      "name": "Electronic-Kinetic Dynamic Suspension System (E-KDSS)",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 157823,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 5003,
+      "name": "Driver Seat",
+      "database_file": "D_Seat_P5.ddb",
+      "short_name": "",
+      "label_id": 30587,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 5004,
+      "name": "Trailer Brake Controller",
+      "database_file": "TBC_P5.ddb",
+      "short_name": "",
+      "label_id": 160672,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 5005,
+      "name": "Rear Camera",
+      "database_file": "RC_P5.ddb",
+      "short_name": "",
+      "label_id": 110036,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 5006,
+      "name": "Front Side Radar \"A\"",
+      "database_file": "FSR_A_P5.ddb",
+      "short_name": "",
+      "label_id": 168738,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 5007,
+      "name": "Front Side Radar \"B\"",
+      "database_file": "FSR_B_P5.ddb",
+      "short_name": "",
+      "label_id": 168739,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 5010,
+      "name": "Transmission",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 43357,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 5011,
+      "name": "Adaptive Variable Suspension System",
+      "database_file": "AVS_P5.ddb",
+      "short_name": "",
+      "label_id": 110033,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 5012,
+      "name": "DRS",
+      "database_file": "DRS_P5.ddb",
+      "short_name": "",
+      "label_id": 46032,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 5013,
+      "name": "EV",
+      "database_file": "FCHV_P5.ddb",
+      "short_name": "",
+      "label_id": 44041,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 5014,
+      "name": "Passenger Seat",
+      "database_file": "P_Seat_P5.ddb",
+      "short_name": "",
+      "label_id": 30588,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 5015,
+      "name": "Mirror R",
+      "database_file": "MR_FRD_P5.ddb",
+      "short_name": "",
+      "label_id": 30783,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 5016,
+      "name": "Mirror L",
+      "database_file": "ML_FLD_P5.ddb",
+      "short_name": "",
+      "label_id": 30598,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 5017,
+      "name": "FC",
+      "database_file": "FC2_P5.ddb",
+      "short_name": "",
+      "label_id": 30754,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 5018,
+      "name": "FCDC",
+      "database_file": "FCDC2_P5.ddb",
+      "short_name": "",
+      "label_id": 69498,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 5020,
+      "name": "ASC",
+      "database_file": "ASCtrl_P5.ddb",
+      "short_name": "",
+      "label_id": 58140,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 5023,
+      "name": "ETC",
+      "database_file": "ETC_P5.ddb",
+      "short_name": "",
+      "label_id": 179467,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 5024,
+      "name": "Right Double Door \"B\"",
+      "database_file": "SDR_P5.ddb",
+      "short_name": "",
+      "label_id": 179469,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 5025,
+      "name": "Left Double Door \"B\"",
+      "database_file": "SDL_P5.ddb",
+      "short_name": "",
+      "label_id": 179468,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 5026,
+      "name": "Slope",
+      "database_file": "Slope_P5.ddb",
+      "short_name": "",
+      "label_id": 179470,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 5027,
+      "name": "In-Vehicle Monitoring",
+      "database_file": "IVM_P5.ddb",
+      "short_name": "",
+      "label_id": 182275,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 5028,
+      "name": "High Level Communication",
+      "database_file": "HLC_P5.ddb",
+      "short_name": "",
+      "label_id": 182906,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7000,
+      "name": "85",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93986,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7001,
+      "name": "Rear 2 RH Side Shade",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 180875,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7002,
+      "name": "Rear 2 LH Side Shade",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 180874,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7003,
+      "name": "Rear 1 RH Side Shade",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 180873,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7004,
+      "name": "89",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93990,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7005,
+      "name": "8A",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93991,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7006,
+      "name": "8B",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93992,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7007,
+      "name": "8C",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93993,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7008,
+      "name": "8D",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93994,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7009,
+      "name": "8E",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141608,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7010,
+      "name": "8F",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93995,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7011,
+      "name": "D-Door Motor",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 30674,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7012,
+      "name": "P-Door Motor",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 30689,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7013,
+      "name": "RR-Door Motor",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 30690,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7014,
+      "name": "RL-Door Motor",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 30691,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7015,
+      "name": "Rear 1 LH Side Shade",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 180872,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7016,
+      "name": "95",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94001,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7017,
+      "name": "Wiper",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 93592,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7018,
+      "name": "97",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94003,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7019,
+      "name": "Wiper Module",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 127033,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7020,
+      "name": "Intrusion Sensor 1",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 161055,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7021,
+      "name": "Intrusion Sensor 2",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 161056,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7022,
+      "name": "9B",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94007,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7023,
+      "name": "9C",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94008,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7024,
+      "name": "Slant Sensor",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141630,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7025,
+      "name": "9E",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94010,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7026,
+      "name": "PRB",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 172958,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7027,
+      "name": "A0",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94012,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7028,
+      "name": "A1",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94013,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7029,
+      "name": "A2",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94014,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7030,
+      "name": "A3",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94015,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7031,
+      "name": "A4",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141609,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7032,
+      "name": "A5",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141610,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7033,
+      "name": "A6",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141611,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7034,
+      "name": "A7",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141612,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7035,
+      "name": "A8",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141613,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7036,
+      "name": "A9",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94016,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7037,
+      "name": "AA",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94017,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7038,
+      "name": "AB",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141614,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7039,
+      "name": "Sliding Sunshade",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 55130,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7040,
+      "name": "Sliding Roof",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 30583,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7041,
+      "name": "AE",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94020,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7042,
+      "name": "AF",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94021,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7043,
+      "name": "Rain and/or Humidity Sensor",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 99602,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7044,
+      "name": "B1",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94023,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7045,
+      "name": "B2",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94024,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7046,
+      "name": "B3",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94025,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7047,
+      "name": "B4",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94026,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7048,
+      "name": "B5",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141615,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7049,
+      "name": "B6",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141616,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7050,
+      "name": "B7",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94027,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7051,
+      "name": "B8",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141617,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7052,
+      "name": "D-Door e-Latch",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 161054,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7053,
+      "name": "P-Door e-Latch",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 161057,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7054,
+      "name": "RR-Door e-Latch",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 161059,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7055,
+      "name": "RL-Door e-Latch",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 161058,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7056,
+      "name": "BD",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94032,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7057,
+      "name": "BE",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94033,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7058,
+      "name": "BF",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94034,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7059,
+      "name": "C0",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94035,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7060,
+      "name": "C1",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94036,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7061,
+      "name": "C2",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141618,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7062,
+      "name": "C3",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94037,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7063,
+      "name": "C4",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94038,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7064,
+      "name": "C5",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94039,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7065,
+      "name": "C6",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94040,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7066,
+      "name": "C7",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141619,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7067,
+      "name": "C8",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141620,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7068,
+      "name": "C9",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94041,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7069,
+      "name": "Illumination Module \"A\"",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 129182,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7070,
+      "name": "Illumination Module \"B\"",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 129183,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7071,
+      "name": "LDM LH",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141627,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7072,
+      "name": "LDM RH",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141628,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7073,
+      "name": "Color Illumination Module \"A\"",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 161051,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7074,
+      "name": "Color Illumination Module \"B\"",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 161052,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7075,
+      "name": "Color Illumination Module \"C\"",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 161053,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7076,
+      "name": "D1",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94049,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7077,
+      "name": "D2",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94050,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7078,
+      "name": "D3",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94051,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7079,
+      "name": "D4",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94052,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7080,
+      "name": "D5",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94053,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7081,
+      "name": "D6",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94054,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7082,
+      "name": "D7",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94055,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7083,
+      "name": "D8",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94056,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7084,
+      "name": "D9",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94057,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7085,
+      "name": "DA",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94058,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7086,
+      "name": "DB",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94059,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7087,
+      "name": "DC",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141621,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7088,
+      "name": "DD",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94060,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7089,
+      "name": "DE",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94061,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7090,
+      "name": "DF",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94062,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7091,
+      "name": "E0",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94068,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7092,
+      "name": "E1",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94069,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7093,
+      "name": "E2",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94070,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7094,
+      "name": "E3",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94071,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7095,
+      "name": "E4",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94072,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7096,
+      "name": "Double Locking",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 30740,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7097,
+      "name": "E6",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94074,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7098,
+      "name": "E7",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94075,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7099,
+      "name": "E8",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94076,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7100,
+      "name": "E9",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94077,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7101,
+      "name": "EA",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94078,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7102,
+      "name": "EB",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94079,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7103,
+      "name": "Master Switch",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 30607,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7104,
+      "name": "ED",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94081,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7105,
+      "name": "EE",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94082,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7106,
+      "name": "EF",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94083,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7107,
+      "name": "F0",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141622,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7108,
+      "name": "F1",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141623,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7109,
+      "name": "F2",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94084,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7110,
+      "name": "F3",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 141624,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7111,
+      "name": "F4",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94085,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7112,
+      "name": "F5",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94086,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7113,
+      "name": "F6",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94087,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7114,
+      "name": "F7",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94088,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7115,
+      "name": "F8",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94089,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7116,
+      "name": "F9",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94090,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7117,
+      "name": "FA",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94091,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7118,
+      "name": "FB",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94092,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7119,
+      "name": "FC",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 30754,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7120,
+      "name": "FD",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94093,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7121,
+      "name": "FE",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94094,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    },
+    {
+      "ecu_number": 7122,
+      "name": "FF",
+      "database_file": "",
+      "short_name": "",
+      "label_id": 94095,
+      "protocol_code": 20,
+      "unresolved_field_64": 0
+    }
+  ],
+  "limitations": [
+    "ECU numbers are database identities and are not CAN addresses.",
+    "No record authorizes probing, writing, clearing, or active-test execution."
+  ]
+}

@@ -27,6 +27,30 @@ func TestDTCCodes(t *testing.T) {
 	}
 }
 
+func TestOBDDoesNotChooseBetweenMultipleFailureTypes(t *testing.T) {
+	v := NewVirtual(VirtualImage(0x200000))
+	var err error
+	v.Faults, err = NewVirtualFaultsFor([]string{"P2120-14", "P2120-1F", "P0171-00"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dtcs, err := ReadDTCs(context.Background(), v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(dtcs) != 4 {
+		t.Fatalf("expected separate OBD base-code row: %+v", dtcs)
+	}
+	for _, d := range dtcs {
+		if d.UDS && d.Code == "P2120" && len(d.OBD) != 0 {
+			t.Fatalf("ambiguous OBD association: %+v", d)
+		}
+		if (!d.UDS || d.Code == "P0171") && !slices.Equal(d.OBD, []string{"stored", "pending"}) {
+			t.Fatalf("lost OBD statuses: %+v", d)
+		}
+	}
+}
+
 // The virtual ECM answers as the bench 04B82 ECM did: UDS codes with their
 // own numbering, OBD codes in the legacy numbering, no UDS 14, and a
 // functional OBD mode 04 clear that leaves the permanent codes.

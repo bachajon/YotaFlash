@@ -115,7 +115,6 @@ type j2534Server struct {
 	port     *BenchPort
 	w        *bufio.Writer
 	channels map[uint16]uint32 // channel ID to protocol
-	next     uint16
 	filters  uint32
 	start    time.Time
 }
@@ -125,7 +124,7 @@ func serveJ2534Conn(conn net.Conn, port *BenchPort) error {
 		tcp.SetNoDelay(true)
 	}
 	r := bufio.NewReaderSize(conn, 64<<10)
-	s := &j2534Server{port: port, w: bufio.NewWriterSize(conn, 64<<10), channels: map[uint16]uint32{}, next: 1, start: time.Now()}
+	s := &j2534Server{port: port, w: bufio.NewWriterSize(conn, 64<<10), channels: map[uint16]uint32{}, start: time.Now()}
 	header := make([]byte, 12)
 	for {
 		if _, err := io.ReadFull(r, header); err != nil {
@@ -182,6 +181,11 @@ func (s *j2534Server) rx(channel uint16, protocol, status uint32, id uint16, pay
 
 var protocolNames = map[uint32]string{5: "CAN", 6: "ISO 15765"}
 
+// The WiCAN DLL uses channel IDs as indexes into eight receive queues. Reuse
+// released IDs: monotonically increasing IDs break clients after eight opens,
+// even when only one channel is active at a time.
+const virtualJ2534MaxChannels = 8
+
 // handle answers one wire request; it reports whether the tool closed the device.
 func (s *j2534Server) handle(kind byte, seq, channel uint16, body []byte) bool {
 	word := func(i int) uint32 {
@@ -202,8 +206,17 @@ func (s *j2534Server) handle(kind byte, seq, channel uint16, body []byte) bool {
 		return true
 	case wireConnect:
 		protocol := word(0)
-		id := s.next
-		s.next++
+		var id uint16
+		for candidate := uint16(1); candidate <= virtualJ2534MaxChannels; candidate++ {
+			if _, used := s.channels[candidate]; !used {
+				id = candidate
+				break
+			}
+		}
+		if id == 0 {
+			s.ack(seq, channel, 0x0c, 0) // ERR_EXCEEDED_LIMIT
+			return false
+		}
 		s.channels[id] = protocol
 		s.ack(seq, id, 0, uint32(id))
 		name := protocolNames[protocol]
@@ -212,6 +225,10 @@ func (s *j2534Server) handle(kind byte, seq, channel uint16, body []byte) bool {
 		}
 		s.port.Note(fmt.Sprintf("J2534 PassThruConnect protocol %d (%s), flags %#x, %d baud: channel %d", protocol, name, word(1), word(2), id))
 	case wireDisconnect:
+		if _, exists := s.channels[channel]; !exists {
+			s.ack(seq, channel, 2, 0) // ERR_INVALID_CHANNEL_ID
+			return false
+		}
 		delete(s.channels, channel)
 		s.ack(seq, channel, 0, 0)
 		s.port.Note(fmt.Sprintf("J2534 PassThruDisconnect channel %d", channel))
@@ -260,7 +277,8 @@ func (s *j2534Server) ioctl(seq, channel uint16, id uint32, body []byte) {
 func (s *j2534Server) write(seq, channel uint16, body []byte) {
 	protocol, known := s.channels[channel]
 	if !known {
-		protocol = passthruCAN
+		s.ack(seq, channel, 2, 0) // ERR_INVALID_CHANNEL_ID
+		return
 	}
 	type rxMessage struct {
 		protocol, status uint32
